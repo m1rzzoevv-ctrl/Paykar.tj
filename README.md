@@ -5,7 +5,9 @@ Backend for the Korzinka 3D shop. Web and mobile apps use it for categories, pro
 Stack: Node.js, NestJS 12, TypeORM, PostgreSQL, Swagger.
 
 **API docs (Swagger):** open `/docs` on the running server, for example `http://localhost:3000/docs`.
-The raw OpenAPI file is at `/docs/json`. You can import it into Postman or generate a client for Flutter or TypeScript from it.
+**Building the web or mobile app?** Read [API_GUIDE.md](API_GUIDE.md): screens, calls, errors and Flutter and TypeScript examples.
+
+The raw OpenAPI file is at `/docs/json` and in [openapi.json](openapi.json). You can import it into Postman or generate a client for Flutter or TypeScript from it.
 
 ## Admin panel
 

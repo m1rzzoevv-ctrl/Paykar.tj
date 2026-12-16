@@ -1,0 +1,3006 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "AppController_getInfo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "name": "Korzinka API",
+                    "version": "1.0.0",
+                    "docs": "/docs"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "API info",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "AppController_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "ok",
+                    "database": "up"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database is down"
+          }
+        },
+        "summary": "Health check (used by Railway)",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "description": "Returns a token. In Swagger press **Authorize** (top right) and paste the token to try admin routes.",
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong username or password"
+          },
+          "429": {
+            "description": "Too many failed tries, wait 15 minutes"
+          }
+        },
+        "summary": "Admin sign-in",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admin"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Who am I (the signed-in admin)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/password": {
+      "patch": {
+        "operationId": "AuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Current password is wrong or the new one is too short"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change my password",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/admin/admins": {
+      "post": {
+        "operationId": "AdminsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdminDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admin"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "409": {
+            "description": "Username taken"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add an admin (super admin only)",
+        "tags": [
+          "Admin: admins"
+        ]
+      },
+      "get": {
+        "operationId": "AdminsController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number, starts at 1",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List admins",
+        "tags": [
+          "Admin: admins"
+        ]
+      }
+    },
+    "/admin/admins/{id}": {
+      "get": {
+        "operationId": "AdminsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admin"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get an admin",
+        "tags": [
+          "Admin: admins"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admin"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cannot block yourself or remove the last super admin"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change name, role, password, or block/unblock an admin",
+        "tags": [
+          "Admin: admins"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Cannot delete yourself or the last super admin"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an admin",
+        "tags": [
+          "Admin: admins"
+        ]
+      }
+    },
+    "/admin/dashboard": {
+      "get": {
+        "description": "Totals, revenue, orders by status, daily sales, top products, low stock, latest orders.",
+        "operationId": "DashboardController_get",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "description": "Days for the sales chart",
+            "schema": {
+              "default": 30,
+              "example": 30,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lowStock",
+            "required": false,
+            "in": "query",
+            "description": "Products with stock at or below this are \"low\"",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Shop numbers for the admin home page",
+        "tags": [
+          "Admin: dashboard"
+        ]
+      }
+    },
+    "/categories": {
+      "post": {
+        "operationId": "CategoriesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "409": {
+            "description": "Slug already exists"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a category",
+        "tags": [
+          "Categories"
+        ]
+      },
+      "get": {
+        "operationId": "CategoriesController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number, starts at 1",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryListDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List categories with product counts",
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/categories/slug/{slug}": {
+      "get": {
+        "operationId": "CategoriesController_findBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "summary": "Get a category by slug",
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/categories/{id}": {
+      "get": {
+        "operationId": "CategoriesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "summary": "Get a category by id",
+        "tags": [
+          "Categories"
+        ]
+      },
+      "patch": {
+        "operationId": "CategoriesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Slug already exists"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a category",
+        "tags": [
+          "Categories"
+        ]
+      },
+      "delete": {
+        "operationId": "CategoriesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Category still has products"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a category (only when it has no products)",
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/products": {
+      "post": {
+        "operationId": "ProductsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or category does not exist"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "409": {
+            "description": "SKU already exists"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a product",
+        "tags": [
+          "Products"
+        ]
+      },
+      "get": {
+        "operationId": "ProductsController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number, starts at 1",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Search in name and brand",
+            "schema": {
+              "example": "sut",
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Category slug, instead of categoryId",
+            "schema": {
+              "example": "dairy",
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 5000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 50000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "onSale",
+            "required": false,
+            "in": "query",
+            "description": "Only products that have an old price",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "inStock",
+            "required": false,
+            "in": "query",
+            "description": "Only products with stock > 0",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "includeInactive",
+            "required": false,
+            "in": "query",
+            "description": "Include hidden products (default false)",
+            "schema": {
+              "example": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "newest",
+              "type": "string",
+              "enum": [
+                "newest",
+                "price_asc",
+                "price_desc",
+                "name"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductListDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List products with search, filters, sorting and pages",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/sku/{sku}": {
+      "get": {
+        "operationId": "ProductsController_findBySku",
+        "parameters": [
+          {
+            "name": "sku",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "summary": "Get a product by SKU",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "operationId": "ProductsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "summary": "Get a product by id",
+        "tags": [
+          "Products"
+        ]
+      },
+      "patch": {
+        "operationId": "ProductsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a product",
+        "tags": [
+          "Products"
+        ]
+      },
+      "delete": {
+        "operationId": "ProductsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a product",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/{id}/stock": {
+      "patch": {
+        "operationId": "ProductsController_changeStock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Stock would go below 0"
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add to or take from stock",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/customers": {
+      "post": {
+        "operationId": "CustomersController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "409": {
+            "description": "Phone already registered"
+          }
+        },
+        "summary": "Register a customer",
+        "tags": [
+          "Customers"
+        ]
+      },
+      "get": {
+        "operationId": "CustomersController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number, starts at 1",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Search in name, phone and email",
+            "schema": {
+              "example": "aziz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List customers",
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/customers/{id}": {
+      "get": {
+        "operationId": "CustomersController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a customer",
+        "tags": [
+          "Customers"
+        ]
+      },
+      "patch": {
+        "operationId": "CustomersController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Phone already registered"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a customer",
+        "tags": [
+          "Customers"
+        ]
+      },
+      "delete": {
+        "operationId": "CustomersController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Customer has orders"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a customer (only when they have no orders)",
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/customers/{id}/orders": {
+      "get": {
+        "operationId": "CustomersController_findOrders",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List one customer's orders",
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/orders": {
+      "post": {
+        "description": "Checks stock, takes items from stock and counts the total.",
+        "operationId": "OrdersController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, unknown customer or product"
+          },
+          "409": {
+            "description": "Not enough stock"
+          }
+        },
+        "summary": "Place an order",
+        "tags": [
+          "Orders"
+        ]
+      },
+      "get": {
+        "operationId": "OrdersController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number, starts at 1",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "confirmed",
+                "delivering",
+                "delivered",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "customerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List orders",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "operationId": "OrdersController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get an order with its items",
+        "tags": [
+          "Orders"
+        ]
+      },
+      "patch": {
+        "operationId": "OrdersController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Order is no longer new"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change address or note (new orders only)",
+        "tags": [
+          "Orders"
+        ]
+      },
+      "delete": {
+        "operationId": "OrdersController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Order is already being processed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an order (new or cancelled only)",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/orders/{id}/status": {
+      "patch": {
+        "description": "new → confirmed → delivering → delivered. Cancelling returns the items to stock.",
+        "operationId": "OrdersController_updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "This status change is not allowed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change order status",
+        "tags": [
+          "Orders"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Korzinka API",
+    "description": "Backend for the Korzinka 3D shop: categories, products, customers, orders and the admin panel.\n\n**Public** routes (no lock icon) are for the shop web and mobile apps.\n\n**Admin** routes (lock icon) need a token: call `POST /auth/login`, copy `accessToken`, press **Authorize** and paste it.\n\nRoles: `super_admin` (everything, manages admins), `admin` (catalog, customers, orders), `manager` (orders and stock).\n\nPrices are whole UZS (so'm). Lists return `{ data, meta }` and take `page` and `limit`.",
+    "version": "1.1.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Admin sign-in"
+    },
+    {
+      "name": "Admin: dashboard",
+      "description": "Numbers for the admin home page"
+    },
+    {
+      "name": "Admin: admins",
+      "description": "Managing admin accounts (super admin)"
+    },
+    {
+      "name": "Categories",
+      "description": "Shop sections"
+    },
+    {
+      "name": "Products",
+      "description": "Goods on the shelves"
+    },
+    {
+      "name": "Customers",
+      "description": "People who buy"
+    },
+    {
+      "name": "Orders",
+      "description": "Placing and tracking orders"
+    },
+    {
+      "name": "System",
+      "description": "Info and health"
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "Token from POST /auth/login"
+      }
+    },
+    "schemas": {
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "admin"
+          },
+          "password": {
+            "type": "string",
+            "example": "your-password"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ]
+      },
+      "Admin": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "username": {
+            "type": "string",
+            "example": "admin"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Bosh admin"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "super_admin",
+              "admin",
+              "manager"
+            ],
+            "example": "admin"
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true,
+            "description": "Blocked admins cannot sign in"
+          },
+          "lastLoginAt": {
+            "type": "object",
+            "example": "2026-12-16T10:00:00.000Z",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "username",
+          "fullName",
+          "role",
+          "isActive"
+        ]
+      },
+      "LoginResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            "description": "Send as: Authorization: Bearer <token>"
+          },
+          "expiresIn": {
+            "type": "string",
+            "example": "7d",
+            "description": "How long the token works"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/Admin"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresIn",
+          "admin"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "example": "old-password"
+          },
+          "newPassword": {
+            "type": "string",
+            "example": "new-strong-password",
+            "minLength": 8
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "CreateAdminDto": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "manager1",
+            "description": "3-50 characters: a-z, 0-9, _ . -"
+          },
+          "password": {
+            "type": "string",
+            "example": "strong-password-1",
+            "minLength": 8
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Dilshod Rahimov"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "super_admin",
+              "admin",
+              "manager"
+            ],
+            "default": "admin"
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true,
+            "default": true
+          }
+        },
+        "required": [
+          "username",
+          "password",
+          "fullName"
+        ]
+      },
+      "PageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "example": 20
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "totalPages"
+        ]
+      },
+      "AdminListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Admin"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateAdminDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "example": "strong-password-1",
+            "minLength": 8
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Dilshod Rahimov"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "super_admin",
+              "admin",
+              "manager"
+            ],
+            "default": "admin"
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true,
+            "default": true
+          }
+        }
+      },
+      "TotalsDto": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "number",
+            "example": 26
+          },
+          "activeProducts": {
+            "type": "number",
+            "example": 24
+          },
+          "categories": {
+            "type": "number",
+            "example": 8
+          },
+          "customers": {
+            "type": "number",
+            "example": 120
+          },
+          "orders": {
+            "type": "number",
+            "example": 340
+          }
+        },
+        "required": [
+          "products",
+          "activeProducts",
+          "categories",
+          "customers",
+          "orders"
+        ]
+      },
+      "RevenueDto": {
+        "type": "object",
+        "properties": {
+          "delivered": {
+            "type": "number",
+            "example": 1250000,
+            "description": "Delivered orders, UZS"
+          },
+          "pending": {
+            "type": "number",
+            "example": 380000,
+            "description": "Not yet delivered, not cancelled"
+          },
+          "today": {
+            "type": "number",
+            "example": 95000,
+            "description": "Orders placed today (not cancelled)"
+          },
+          "thisMonth": {
+            "type": "number",
+            "example": 2100000,
+            "description": "Orders placed this month (not cancelled)"
+          },
+          "averageOrder": {
+            "type": "number",
+            "example": 36500,
+            "description": "Average order (not cancelled)"
+          }
+        },
+        "required": [
+          "delivered",
+          "pending",
+          "today",
+          "thisMonth",
+          "averageOrder"
+        ]
+      },
+      "StatusCountDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "confirmed",
+              "delivering",
+              "delivered",
+              "cancelled"
+            ]
+          },
+          "count": {
+            "type": "number",
+            "example": 12
+          }
+        },
+        "required": [
+          "status",
+          "count"
+        ]
+      },
+      "DaySalesDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-12-16"
+          },
+          "orders": {
+            "type": "number",
+            "example": 5
+          },
+          "revenue": {
+            "type": "number",
+            "example": 180000
+          }
+        },
+        "required": [
+          "date",
+          "orders",
+          "revenue"
+        ]
+      },
+      "TopProductDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "object",
+            "example": 6,
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "example": "Sut 3.2%"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 42
+          },
+          "revenue": {
+            "type": "number",
+            "example": 629580
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "quantity",
+          "revenue"
+        ]
+      },
+      "LowStockDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 20
+          },
+          "sku": {
+            "type": "string",
+            "example": "halva-sunflower-350"
+          },
+          "name": {
+            "type": "string",
+            "example": "Kungaboqar holvasi"
+          },
+          "stock": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "id",
+          "sku",
+          "name",
+          "stock"
+        ]
+      },
+      "Customer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Aziz Karimov"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+998901234567",
+            "description": "Unique phone number"
+          },
+          "email": {
+            "type": "object",
+            "example": "aziz@example.com",
+            "nullable": true
+          },
+          "address": {
+            "type": "object",
+            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "fullName",
+          "phone"
+        ]
+      },
+      "OrderItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "productId": {
+            "type": "object",
+            "example": 3,
+            "nullable": true,
+            "description": "Null if the product was later deleted"
+          },
+          "productName": {
+            "type": "string",
+            "example": "Sut 3.2%",
+            "description": "Product name at the time of the order"
+          },
+          "price": {
+            "type": "number",
+            "example": 14990,
+            "description": "Unit price at the time of the order"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 3
+          },
+          "lineTotal": {
+            "type": "number",
+            "example": 44970
+          }
+        },
+        "required": [
+          "id",
+          "productId",
+          "productName",
+          "price",
+          "quantity",
+          "lineTotal"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "customerId": {
+            "type": "number",
+            "example": 1
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Customer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "confirmed",
+              "delivering",
+              "delivered",
+              "cancelled"
+            ],
+            "example": "new"
+          },
+          "total": {
+            "type": "number",
+            "example": 44970,
+            "description": "Sum of all items in UZS"
+          },
+          "deliveryAddress": {
+            "type": "string",
+            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy"
+          },
+          "note": {
+            "type": "object",
+            "example": "Call before coming",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "customerId",
+          "status",
+          "total",
+          "deliveryAddress",
+          "items"
+        ]
+      },
+      "DashboardDto": {
+        "type": "object",
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/TotalsDto"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/RevenueDto"
+          },
+          "ordersByStatus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusCountDto"
+            }
+          },
+          "salesByDay": {
+            "description": "One row per day, oldest first, days without orders included",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DaySalesDto"
+            }
+          },
+          "topProducts": {
+            "description": "Top 10 by quantity (not cancelled)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopProductDto"
+            }
+          },
+          "lowStock": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LowStockDto"
+            }
+          },
+          "recentOrders": {
+            "description": "Last 5 orders",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          }
+        },
+        "required": [
+          "totals",
+          "revenue",
+          "ordersByStatus",
+          "salesByDay",
+          "topProducts",
+          "lowStock",
+          "recentOrders"
+        ]
+      },
+      "CreateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "example": "dairy",
+            "description": "Lowercase letters, digits and dashes"
+          },
+          "nameUz": {
+            "type": "string",
+            "example": "Sut mahsulotlari"
+          },
+          "nameRu": {
+            "type": "string",
+            "example": "Молочные продукты"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Dairy"
+          },
+          "sortOrder": {
+            "type": "number",
+            "example": 1,
+            "default": 0
+          }
+        },
+        "required": [
+          "slug",
+          "nameUz",
+          "nameRu",
+          "nameEn"
+        ]
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "slug": {
+            "type": "string",
+            "example": "dairy",
+            "description": "Unique short code used in URLs"
+          },
+          "nameUz": {
+            "type": "string",
+            "example": "Sut mahsulotlari",
+            "description": "Name in Uzbek"
+          },
+          "nameRu": {
+            "type": "string",
+            "example": "Молочные продукты",
+            "description": "Name in Russian"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Dairy",
+            "description": "Name in English"
+          },
+          "sortOrder": {
+            "type": "number",
+            "example": 1,
+            "description": "Display order, smaller comes first"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "slug",
+          "nameUz",
+          "nameRu",
+          "nameEn",
+          "sortOrder"
+        ]
+      },
+      "CategoryWithCountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "slug": {
+            "type": "string",
+            "example": "dairy",
+            "description": "Unique short code used in URLs"
+          },
+          "nameUz": {
+            "type": "string",
+            "example": "Sut mahsulotlari",
+            "description": "Name in Uzbek"
+          },
+          "nameRu": {
+            "type": "string",
+            "example": "Молочные продукты",
+            "description": "Name in Russian"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Dairy",
+            "description": "Name in English"
+          },
+          "sortOrder": {
+            "type": "number",
+            "example": 1,
+            "description": "Display order, smaller comes first"
+          },
+          "productCount": {
+            "type": "number",
+            "example": 12,
+            "description": "Number of products in this category"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "slug",
+          "nameUz",
+          "nameRu",
+          "nameEn",
+          "sortOrder",
+          "productCount"
+        ]
+      },
+      "CategoryListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryWithCountDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "example": "dairy",
+            "description": "Lowercase letters, digits and dashes"
+          },
+          "nameUz": {
+            "type": "string",
+            "example": "Sut mahsulotlari"
+          },
+          "nameRu": {
+            "type": "string",
+            "example": "Молочные продукты"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Dairy"
+          },
+          "sortOrder": {
+            "type": "number",
+            "example": 1,
+            "default": 0
+          }
+        }
+      },
+      "CreateProductDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "example": "milk-nestle-1l"
+          },
+          "name": {
+            "type": "string",
+            "example": "Sut 3.2%"
+          },
+          "brand": {
+            "type": "string",
+            "example": "Nestle"
+          },
+          "size": {
+            "type": "string",
+            "example": "1 L"
+          },
+          "price": {
+            "type": "number",
+            "example": 14990,
+            "description": "Price in UZS"
+          },
+          "oldPrice": {
+            "type": "object",
+            "example": 16990,
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "pc",
+              "kg"
+            ],
+            "default": "pc"
+          },
+          "imageUrl": {
+            "type": "object",
+            "example": "https://example.com/milk.png",
+            "nullable": true
+          },
+          "stock": {
+            "type": "number",
+            "example": 50,
+            "default": 0
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true,
+            "default": true
+          },
+          "categoryId": {
+            "type": "number",
+            "example": 1,
+            "description": "Category id"
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "price",
+          "categoryId"
+        ]
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "sku": {
+            "type": "string",
+            "example": "milk-nestle-1l",
+            "description": "Unique product code"
+          },
+          "name": {
+            "type": "string",
+            "example": "Sut 3.2%"
+          },
+          "brand": {
+            "type": "string",
+            "example": "Nestle"
+          },
+          "size": {
+            "type": "string",
+            "example": "1 L",
+            "description": "Pack size as printed on the label"
+          },
+          "price": {
+            "type": "number",
+            "example": 14990,
+            "description": "Price in UZS (so'm), per piece or per kg"
+          },
+          "oldPrice": {
+            "type": "object",
+            "example": 16990,
+            "nullable": true,
+            "description": "Old price before discount"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "pc",
+              "kg"
+            ],
+            "example": "pc"
+          },
+          "imageUrl": {
+            "type": "object",
+            "example": "https://example.com/milk.png",
+            "nullable": true
+          },
+          "stock": {
+            "type": "number",
+            "example": 50,
+            "description": "How many are in stock"
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true,
+            "description": "Hidden from the shop when false"
+          },
+          "categoryId": {
+            "type": "number",
+            "example": 1
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "sku",
+          "name",
+          "price",
+          "unit",
+          "stock",
+          "isActive",
+          "categoryId"
+        ]
+      },
+      "ProductListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateProductDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "example": "milk-nestle-1l"
+          },
+          "name": {
+            "type": "string",
+            "example": "Sut 3.2%"
+          },
+          "brand": {
+            "type": "string",
+            "example": "Nestle"
+          },
+          "size": {
+            "type": "string",
+            "example": "1 L"
+          },
+          "price": {
+            "type": "number",
+            "example": 14990,
+            "description": "Price in UZS"
+          },
+          "oldPrice": {
+            "type": "object",
+            "example": 16990,
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "pc",
+              "kg"
+            ],
+            "default": "pc"
+          },
+          "imageUrl": {
+            "type": "object",
+            "example": "https://example.com/milk.png",
+            "nullable": true
+          },
+          "stock": {
+            "type": "number",
+            "example": 50,
+            "default": 0
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true,
+            "default": true
+          },
+          "categoryId": {
+            "type": "number",
+            "example": 1,
+            "description": "Category id"
+          }
+        }
+      },
+      "StockChangeDto": {
+        "type": "object",
+        "properties": {
+          "delta": {
+            "type": "number",
+            "example": 10,
+            "description": "Positive adds to stock, negative takes away"
+          }
+        },
+        "required": [
+          "delta"
+        ]
+      },
+      "CreateCustomerDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Aziz Karimov"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+998901234567",
+            "description": "Phone with country code"
+          },
+          "email": {
+            "type": "object",
+            "example": "aziz@example.com",
+            "nullable": true
+          },
+          "address": {
+            "type": "object",
+            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fullName",
+          "phone"
+        ]
+      },
+      "CustomerListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Customer"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateCustomerDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Aziz Karimov"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+998901234567",
+            "description": "Phone with country code"
+          },
+          "email": {
+            "type": "object",
+            "example": "aziz@example.com",
+            "nullable": true
+          },
+          "address": {
+            "type": "object",
+            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "nullable": true
+          }
+        }
+      },
+      "OrderItemInputDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "number",
+            "example": 1
+          },
+          "quantity": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "productId",
+          "quantity"
+        ]
+      },
+      "CreateOrderDto": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "number",
+            "example": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemInputDto"
+            }
+          },
+          "deliveryAddress": {
+            "type": "string",
+            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "description": "Leave empty to use the customer's saved address"
+          },
+          "note": {
+            "type": "string",
+            "example": "Call before coming"
+          }
+        },
+        "required": [
+          "customerId",
+          "items"
+        ]
+      },
+      "OrderListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateOrderDto": {
+        "type": "object",
+        "properties": {
+          "deliveryAddress": {
+            "type": "string",
+            "example": "Toshkent, Yunusobod 4-kvartal, 7-uy"
+          },
+          "note": {
+            "type": "object",
+            "example": "Leave at the door",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateOrderStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "confirmed",
+              "delivering",
+              "delivered",
+              "cancelled"
+            ],
+            "example": "confirmed",
+            "description": "new → confirmed → delivering → delivered. new or confirmed → cancelled."
+          }
+        },
+        "required": [
+          "status"
+        ]
+      }
+    }
+  }
+}
