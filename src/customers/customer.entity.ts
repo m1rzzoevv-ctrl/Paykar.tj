@@ -1,0 +1,26 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Column, Entity, OneToMany, type Relation } from 'typeorm';
+import { BaseEntity } from '../common/base.entity.js';
+import type { Order } from '../orders/order.entity.js';
+
+@Entity('customers')
+export class Customer extends BaseEntity {
+  @ApiProperty({ example: 'Aziz Karimov' })
+  @Column({ length: 120 })
+  fullName: string;
+
+  @ApiProperty({ example: '+998901234567', description: 'Unique phone number' })
+  @Column({ length: 20, unique: true })
+  phone: string;
+
+  @ApiPropertyOptional({ example: 'aziz@example.com', nullable: true })
+  @Column({ type: 'varchar', length: 160, nullable: true })
+  email: string | null;
+
+  @ApiPropertyOptional({ example: 'Toshkent, Chilonzor 5-kvartal, 12-uy', nullable: true })
+  @Column({ type: 'varchar', length: 300, nullable: true })
+  address: string | null;
+
+  @OneToMany('Order', (o: Order) => o.customer)
+  orders: Relation<Order[]>;
+}
