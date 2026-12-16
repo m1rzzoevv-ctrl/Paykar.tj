@@ -11,6 +11,8 @@ import {
 } from '@nestjs/swagger';
 import { Product } from './product.entity.js';
 import { ProductsService } from './products.service.js';
+import { AdminOnly, Public } from '../auth/auth.decorators.js';
+import { AdminRole } from '../admins/admin.entity.js';
 import {
   CreateProductDto,
   ProductListDto,
@@ -29,6 +31,7 @@ export class ProductsController {
   @ApiCreatedResponse({ type: Product })
   @ApiBadRequestResponse({ description: 'Validation failed or category does not exist' })
   @ApiConflictResponse({ description: 'SKU already exists' })
+  @AdminOnly(AdminRole.ADMIN)
   create(@Body() dto: CreateProductDto) {
     return this.service.create(dto);
   }
@@ -36,6 +39,7 @@ export class ProductsController {
   @Get()
   @ApiOperation({ summary: 'List products with search, filters, sorting and pages' })
   @ApiOkResponse({ type: ProductListDto })
+  @Public()
   findAll(@Query() q: ProductQueryDto) {
     return this.service.findAll(q);
   }
@@ -44,6 +48,7 @@ export class ProductsController {
   @ApiOperation({ summary: 'Get a product by SKU' })
   @ApiOkResponse({ type: Product })
   @ApiNotFoundResponse()
+  @Public()
   findBySku(@Param('sku') sku: string) {
     return this.service.findBySku(sku);
   }
@@ -52,6 +57,7 @@ export class ProductsController {
   @ApiOperation({ summary: 'Get a product by id' })
   @ApiOkResponse({ type: Product })
   @ApiNotFoundResponse()
+  @Public()
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.service.findOne(id);
   }
@@ -61,6 +67,7 @@ export class ProductsController {
   @ApiOkResponse({ type: Product })
   @ApiNotFoundResponse()
   @ApiBadRequestResponse()
+  @AdminOnly(AdminRole.ADMIN)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateProductDto) {
     return this.service.update(id, dto);
   }
@@ -70,6 +77,7 @@ export class ProductsController {
   @ApiOkResponse({ type: Product })
   @ApiNotFoundResponse()
   @ApiBadRequestResponse({ description: 'Stock would go below 0' })
+  @AdminOnly(AdminRole.ADMIN, AdminRole.MANAGER)
   changeStock(@Param('id', ParseIntPipe) id: number, @Body() dto: StockChangeDto) {
     return this.service.changeStock(id, dto.delta);
   }
@@ -79,6 +87,7 @@ export class ProductsController {
   @ApiOperation({ summary: 'Delete a product' })
   @ApiNoContentResponse()
   @ApiNotFoundResponse()
+  @AdminOnly(AdminRole.ADMIN)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.service.remove(id);
   }

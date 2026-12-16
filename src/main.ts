@@ -20,10 +20,19 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('Korzinka API')
     .setDescription(
-      'Backend for the Korzinka 3D shop: categories, products, customers and orders. ' +
-        'Prices are whole UZS (so\'m). Lists return `{ data, meta }` and take `page` and `limit`.',
+      'Backend for the Korzinka 3D shop: categories, products, customers, orders and the admin panel.\n\n' +
+        '**Public** routes (no lock icon) are for the shop web and mobile apps.\n\n' +
+        '**Admin** routes (lock icon) need a token: call `POST /auth/login`, copy `accessToken`, ' +
+        'press **Authorize** and paste it.\n\n' +
+        'Roles: `super_admin` (everything, manages admins), `admin` (catalog, customers, orders), ' +
+        '`manager` (orders and stock).\n\n' +
+        "Prices are whole UZS (so'm). Lists return `{ data, meta }` and take `page` and `limit`.",
     )
-    .setVersion('1.0.0')
+    .setVersion('1.1.0')
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Token from POST /auth/login' })
+    .addTag('Auth', 'Admin sign-in')
+    .addTag('Admin: dashboard', 'Numbers for the admin home page')
+    .addTag('Admin: admins', 'Managing admin accounts (super admin)')
     .addTag('Categories', 'Shop sections')
     .addTag('Products', 'Goods on the shelves')
     .addTag('Customers', 'People who buy')
@@ -34,6 +43,7 @@ async function bootstrap() {
   SwaggerModule.setup('docs', app, document, {
     jsonDocumentUrl: 'docs/json',
     customSiteTitle: 'Korzinka API docs',
+    swaggerOptions: { persistAuthorization: true, tagsSorter: 'none', docExpansion: 'none' },
   });
 
   await app.listen(process.env.PORT ?? 3000, '0.0.0.0');

@@ -12,6 +12,8 @@ import {
 import { PaginationQueryDto } from '../common/pagination.js';
 import { Category } from './category.entity.js';
 import { CategoriesService } from './categories.service.js';
+import { AdminOnly, Public } from '../auth/auth.decorators.js';
+import { AdminRole } from '../admins/admin.entity.js';
 import { CategoryListDto, CreateCategoryDto, UpdateCategoryDto } from './categories.dto.js';
 
 @ApiTags('Categories')
@@ -24,6 +26,7 @@ export class CategoriesController {
   @ApiCreatedResponse({ type: Category })
   @ApiBadRequestResponse({ description: 'Validation failed' })
   @ApiConflictResponse({ description: 'Slug already exists' })
+  @AdminOnly(AdminRole.ADMIN)
   create(@Body() dto: CreateCategoryDto) {
     return this.service.create(dto);
   }
@@ -31,6 +34,7 @@ export class CategoriesController {
   @Get()
   @ApiOperation({ summary: 'List categories with product counts' })
   @ApiOkResponse({ type: CategoryListDto })
+  @Public()
   findAll(@Query() q: PaginationQueryDto) {
     return this.service.findAll(q);
   }
@@ -39,6 +43,7 @@ export class CategoriesController {
   @ApiOperation({ summary: 'Get a category by slug' })
   @ApiOkResponse({ type: Category })
   @ApiNotFoundResponse()
+  @Public()
   findBySlug(@Param('slug') slug: string) {
     return this.service.findBySlug(slug);
   }
@@ -47,6 +52,7 @@ export class CategoriesController {
   @ApiOperation({ summary: 'Get a category by id' })
   @ApiOkResponse({ type: Category })
   @ApiNotFoundResponse()
+  @Public()
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.service.findOne(id);
   }
@@ -56,6 +62,7 @@ export class CategoriesController {
   @ApiOkResponse({ type: Category })
   @ApiNotFoundResponse()
   @ApiConflictResponse({ description: 'Slug already exists' })
+  @AdminOnly(AdminRole.ADMIN)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateCategoryDto) {
     return this.service.update(id, dto);
   }
@@ -66,6 +73,7 @@ export class CategoriesController {
   @ApiNoContentResponse()
   @ApiNotFoundResponse()
   @ApiConflictResponse({ description: 'Category still has products' })
+  @AdminOnly(AdminRole.ADMIN)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.service.remove(id);
   }

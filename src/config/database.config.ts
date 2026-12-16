@@ -4,8 +4,9 @@ import { Product } from '../products/product.entity.js';
 import { Customer } from '../customers/customer.entity.js';
 import { Order } from '../orders/order.entity.js';
 import { OrderItem } from '../orders/order-item.entity.js';
+import { Admin } from '../admins/admin.entity.js';
 
-export const ENTITIES = [Category, Product, Customer, Order, OrderItem];
+export const ENTITIES = [Category, Product, Customer, Order, OrderItem, Admin];
 
 const isTrue = (v: string | undefined, fallback: boolean) =>
   v === undefined || v === '' ? fallback : ['1', 'true', 'yes'].includes(v.toLowerCase());

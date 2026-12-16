@@ -10,6 +10,9 @@ import { ProductsModule } from './products/products.module.js';
 import { CustomersModule } from './customers/customers.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { SeedService } from './seed/seed.service.js';
+import { AuthModule } from './auth/auth.module.js';
+import { AdminsModule } from './admins/admins.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -23,6 +26,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'korzinka-backend',
     }),
     TypeOrmModule.forRootAsync({ useFactory: () => databaseConfig() }),
+    AuthModule,
+    AdminsModule,
+    DashboardModule,
     CategoriesModule,
     ProductsModule,
     CustomersModule,

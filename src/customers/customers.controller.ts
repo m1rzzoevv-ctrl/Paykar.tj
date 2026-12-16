@@ -12,6 +12,8 @@ import {
 import { Order } from '../orders/order.entity.js';
 import { Customer } from './customer.entity.js';
 import { CustomersService } from './customers.service.js';
+import { AdminOnly, Public } from '../auth/auth.decorators.js';
+import { AdminRole } from '../admins/admin.entity.js';
 import { CreateCustomerDto, CustomerListDto, CustomerQueryDto, UpdateCustomerDto } from './customers.dto.js';
 
 @ApiTags('Customers')
@@ -24,6 +26,7 @@ export class CustomersController {
   @ApiCreatedResponse({ type: Customer })
   @ApiBadRequestResponse({ description: 'Validation failed' })
   @ApiConflictResponse({ description: 'Phone already registered' })
+  @Public()
   create(@Body() dto: CreateCustomerDto) {
     return this.service.create(dto);
   }
@@ -31,6 +34,7 @@ export class CustomersController {
   @Get()
   @ApiOperation({ summary: 'List customers' })
   @ApiOkResponse({ type: CustomerListDto })
+  @AdminOnly(AdminRole.ADMIN, AdminRole.MANAGER)
   findAll(@Query() q: CustomerQueryDto) {
     return this.service.findAll(q);
   }
@@ -39,6 +43,7 @@ export class CustomersController {
   @ApiOperation({ summary: 'Get a customer' })
   @ApiOkResponse({ type: Customer })
   @ApiNotFoundResponse()
+  @AdminOnly(AdminRole.ADMIN, AdminRole.MANAGER)
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.service.findOne(id);
   }
@@ -47,6 +52,7 @@ export class CustomersController {
   @ApiOperation({ summary: "List one customer's orders" })
   @ApiOkResponse({ type: [Order] })
   @ApiNotFoundResponse()
+  @AdminOnly(AdminRole.ADMIN, AdminRole.MANAGER)
   findOrders(@Param('id', ParseIntPipe) id: number) {
     return this.service.findOrders(id);
   }
@@ -56,6 +62,7 @@ export class CustomersController {
   @ApiOkResponse({ type: Customer })
   @ApiNotFoundResponse()
   @ApiConflictResponse({ description: 'Phone already registered' })
+  @AdminOnly(AdminRole.ADMIN)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateCustomerDto) {
     return this.service.update(id, dto);
   }
@@ -66,6 +73,7 @@ export class CustomersController {
   @ApiNoContentResponse()
   @ApiNotFoundResponse()
   @ApiConflictResponse({ description: 'Customer has orders' })
+  @AdminOnly(AdminRole.ADMIN)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.service.remove(id);
   }

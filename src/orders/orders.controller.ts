@@ -11,6 +11,8 @@ import {
 } from '@nestjs/swagger';
 import { Order } from './order.entity.js';
 import { OrdersService } from './orders.service.js';
+import { AdminOnly, Public } from '../auth/auth.decorators.js';
+import { AdminRole } from '../admins/admin.entity.js';
 import { CreateOrderDto, OrderListDto, OrderQueryDto, UpdateOrderDto, UpdateOrderStatusDto } from './orders.dto.js';
 
 @ApiTags('Orders')
@@ -23,6 +25,7 @@ export class OrdersController {
   @ApiCreatedResponse({ type: Order })
   @ApiBadRequestResponse({ description: 'Validation failed, unknown customer or product' })
   @ApiConflictResponse({ description: 'Not enough stock' })
+  @Public()
   create(@Body() dto: CreateOrderDto) {
     return this.service.create(dto);
   }
@@ -30,6 +33,7 @@ export class OrdersController {
   @Get()
   @ApiOperation({ summary: 'List orders' })
   @ApiOkResponse({ type: OrderListDto })
+  @AdminOnly(AdminRole.ADMIN, AdminRole.MANAGER)
   findAll(@Query() q: OrderQueryDto) {
     return this.service.findAll(q);
   }
@@ -38,6 +42,7 @@ export class OrdersController {
   @ApiOperation({ summary: 'Get an order with its items' })
   @ApiOkResponse({ type: Order })
   @ApiNotFoundResponse()
+  @AdminOnly(AdminRole.ADMIN, AdminRole.MANAGER)
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.service.findOne(id);
   }
@@ -47,6 +52,7 @@ export class OrdersController {
   @ApiOkResponse({ type: Order })
   @ApiNotFoundResponse()
   @ApiConflictResponse({ description: 'Order is no longer new' })
+  @AdminOnly(AdminRole.ADMIN, AdminRole.MANAGER)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateOrderDto) {
     return this.service.update(id, dto);
   }
@@ -59,6 +65,7 @@ export class OrdersController {
   @ApiOkResponse({ type: Order })
   @ApiNotFoundResponse()
   @ApiConflictResponse({ description: 'This status change is not allowed' })
+  @AdminOnly(AdminRole.ADMIN, AdminRole.MANAGER)
   updateStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateOrderStatusDto) {
     return this.service.updateStatus(id, dto.status);
   }
@@ -69,6 +76,7 @@ export class OrdersController {
   @ApiNoContentResponse()
   @ApiNotFoundResponse()
   @ApiConflictResponse({ description: 'Order is already being processed' })
+  @AdminOnly(AdminRole.ADMIN)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.service.remove(id);
   }
