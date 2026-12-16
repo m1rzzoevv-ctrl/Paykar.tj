@@ -1,0 +1,14 @@
+# Who must approve changes to each folder before they go into main.
+# Later lines win. Use GitHub usernames.
+
+*                   @m1rzzoevv-ctrl
+
+/backend/           @m1rzzoevv-ctrl
+/API_GUIDE.md       @m1rzzoevv-ctrl
+/openapi.json       @m1rzzoevv-ctrl
+/.github/           @m1rzzoevv-ctrl
+
+# TODO: put each person's GitHub username here once known
+/admin/             @m1rzzoevv-ctrl
+/web/               @m1rzzoevv-ctrl
+/mobile/            @m1rzzoevv-ctrl
