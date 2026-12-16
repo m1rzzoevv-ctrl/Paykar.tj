@@ -5,9 +5,9 @@ Korzinka shop: one repo, four parts. Each part has one owner.
 | Folder | What | Owner | Branch |
 |---|---|---|---|
 | [`backend/`](backend/) | API: NestJS + TypeORM + PostgreSQL + Swagger | @m1rzzoevv-ctrl | `main` |
-| [`admin/`](admin/) | Admin panel (web) | Abdullo | `Admin-Abdullo` |
-| [`web/`](web/) | Shop website | Rajabali | `Web-Rajabali` |
-| [`mobile/`](mobile/) | Shop mobile app (Flutter) | Abubakr | `Mobile-Abubakr` |
+| [`admin/`](admin/) | Admin panel (web) | Abdullo (@abdullomobile-dev) | `Admin-Abdullo` |
+| [`web/`](web/) | Shop website | Rajabali (@RAJABALI924) | `Web-Rajabali` |
+| [`mobile/`](mobile/) | Shop mobile app (Flutter) | Abubakr (@Abubakr-maker) | `Mobile-Abubakr` |
 
 **Everyone building a client starts here:** [API_GUIDE.md](API_GUIDE.md): which calls each screen makes, answers, errors, Flutter and TypeScript examples. The full API description is [openapi.json](openapi.json); the live docs are at `<API address>/docs`.
 
