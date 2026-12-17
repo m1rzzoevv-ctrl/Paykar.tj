@@ -85,7 +85,9 @@ Content-Type: application/json
 
 ## Run locally
 
-Needs Node.js 22+ and PostgreSQL.
+**Windows, quickest:** double-click `start.bat`. It needs Node.js 22+ and PostgreSQL 18 installed, creates its own database in `.localdb` (no PostgreSQL password needed), builds and starts the API on port 3000, and prints the Swagger address for this computer and for others on the same Wi-Fi. Put `ADMIN_PASSWORD` and `JWT_SECRET` in `.env` first (see `.env.example`), and use `DATABASE_URL=postgres://postgres@localhost:5433/korzinka`. `stop-db.bat` stops the database.
+
+**Any system:** needs Node.js 22+ and PostgreSQL.
 
 ```bash
 npm install
