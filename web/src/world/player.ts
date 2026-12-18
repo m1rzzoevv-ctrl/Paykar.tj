@@ -19,12 +19,13 @@ export class Player {
   private vz = 0;
   private phase = 0;
   private solids: Rect[] = [];
+  extra: Rect[] = []; // things that move, like the parked trolley
 
   place(x: number, z: number, yaw: number) {
     this.x = x;
     this.z = z;
     this.yaw = yaw;
-    this.pitch = -0.2;
+    this.pitch = -0.3; // a little down: the trolley handle and your hands are in view
     this.vx = this.vz = 0;
   }
 
@@ -75,9 +76,10 @@ export class Player {
   }
 
   private collide() {
-    // the body, and two circles covering the trolley in front of it
-    const bodies = this.cart ? [[0, R], [0.62, 0.3], [1.0, 0.27]] : [[0, R]];
-    for (let pass = 0; pass < 3; pass++) {
+    // The body, and circles covering the whole trolley in front of it. The trolley
+    // reaches from 0.62 m (handle) to 1.65 m (front wheels) ahead and is 0.62 m wide.
+    const bodies = this.cart ? [[0, R], [0.74, 0.34], [1.04, 0.34], [1.34, 0.33], [1.58, 0.3]] : [[0, R]];
+    for (let pass = 0; pass < 4; pass++) {
       for (const [off, rad] of bodies) {
         this.push(off, rad);
       }
@@ -86,7 +88,7 @@ export class Player {
 
   private push(off: number, rad: number) {
     {
-      for (const r of this.solids) {
+      for (const r of this.extra.length ? [...this.solids, ...this.extra] : this.solids) {
         const bx = this.x - Math.sin(this.yaw) * off;
         const bz = this.z - Math.cos(this.yaw) * off;
         if (bx < r.x0 - rad || bx > r.x1 + rad || bz < r.z0 - rad || bz > r.z1 + rad) continue;

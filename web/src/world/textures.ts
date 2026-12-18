@@ -2,7 +2,7 @@
 import type { Category, Product } from '../api';
 import { money } from '../i18n';
 
-export type Shape = 'box' | 'carton' | 'bottle' | 'bag' | 'bar' | 'loaf' | 'flat' | 'fruit' | 'tray';
+export type Shape = 'box' | 'carton' | 'bottle' | 'bag' | 'bar' | 'loaf' | 'flat' | 'fruit' | 'tray' | 'cake';
 
 const has = (s: string, ...words: string[]) => words.some((w) => s.includes(w));
 
@@ -18,13 +18,14 @@ export function shapeOf(p: Product, cat?: Category): Shape {
   const size = p.size.toLowerCase();
   const liquid = /\d\s*(l|ml|л|мл|litr)\b/.test(size);
   if (has(slug, 'fruit', 'veg', 'meva', 'sabzavot', 'produce')) return 'fruit';
+  if (has(slug, 'cake', 'tort', 'торт', 'dessert') || has(name, 'торт', 'cake')) return 'cake';
   if (has(slug, 'meat', 'goʻsht', "go'sht", 'мяс', 'fish', 'baliq')) return 'tray';
   if (has(slug, 'bread', 'bak', 'non', 'хлеб')) {
-    if (has(name, 'non', 'лепёш', 'lepyosh', 'patir', 'flat')) return 'flat';
+    if (has(name, 'non', 'лепёш', 'lepyosh', 'patir', 'flat', 'нон', 'кулча', 'фатир')) return 'flat';
     return 'loaf';
   }
   if (has(slug, 'dairy', 'sut', 'молоч')) {
-    if (liquid || has(name, 'qatiq', 'kefir', 'sut', 'milk', 'молок')) return 'carton';
+    if (liquid || has(name, 'qatiq', 'kefir', 'sut', 'milk', 'молок', 'чакка', 'ҷурғот')) return 'carton';
     return 'bar';
   }
   if (liquid) return 'bottle';
@@ -62,6 +63,8 @@ export function dimsOf(shape: Shape, p: Product): [number, number, number] {
       return [0.085, 0.085, 0.085];
     case 'tray':
       return [0.24, 0.06, 0.17];
+    case 'cake':
+      return [0.24, 0.12, 0.24];
     default:
       return [0.16, 0.22, 0.06];
   }
@@ -75,6 +78,25 @@ export function productColor(p: Product): string {
 
 const FRUIT: [string[], string, number?][] = [
   [['banan', 'банан'], '#f1cf3b', 1.9],
+  // Tajik names
+  [['анор', 'anor', 'pomegran', 'гранат'], '#a3192a', 1.15],
+  [['зардолу', 'apricot', "o'rik", 'курага'], '#e39a3a', 0.7],
+  [['мавиз', 'raisin', 'изюм'], '#3b1f22', 0.45],
+  [['бодом', 'almond', 'миндал'], '#b98a5c', 0.5],
+  [['чормағз', 'walnut', 'орех'], '#8a6a45', 0.85],
+  [['санҷид', 'jida'], '#a86a3a', 0.55],
+  [['ангур'], '#6d2f6d'],
+  [['себ'], '#c62a2f'],
+  [['лимӯ'], '#f4d63a', 1.15],
+  [['харбуз'], '#e3c360', 2.2],
+  [['пиёз'], '#c99a52'],
+  [['апелсин'], '#f08a1c'],
+  [['хурмо', 'persimmon', 'хурма'], '#e8701a'],
+  [['нок'], '#c5c447', 1.2],
+  [['бодиринг'], '#3e8a30', 1.8],
+  [['сабзӣ'], '#e8772a', 2.2],
+  [['қаламфур'], '#d43b22', 1.1],
+  [['карам'], '#a9c97a', 2.3],
   [['olma', 'apple', 'яблок'], '#c62a2f'],
   [['pomidor', 'tomat', 'помидор'], '#d9372a'],
   [['bodring', 'cucumber', 'огур'], '#3e8a30', 1.8],
@@ -166,48 +188,97 @@ function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
 
 // ---- product label: the printed front of a pack ----
 export function drawLabel(ctx: CanvasRenderingContext2D, p: Product, x: number, y: number, w: number, h: number) {
-  const base = productColor(p);
-  const hsh = hash(p.sku);
+  // colour gradient, brand band, emblem, a white wave with the name, size badge,
+  // then gloss and edge shading so the pack reads as a printed 3D box
+  const hsh = hash(p.sku + p.name);
+  const hue = hash(p.name + p.brand) % 360;
+  const sat = 52 + ((hsh >> 9) % 28);
+  const lit = 36 + ((hsh >> 15) % 14);
+  const accent = (hue + 150 + ((hsh >> 4) % 60)) % 360;
+  const style = hsh % 3;
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
-  ctx.fillStyle = base;
+  const g = ctx.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, `hsl(${hue}, ${sat}%, ${lit + 12}%)`);
+  g.addColorStop(0.55, `hsl(${hue}, ${sat}%, ${lit}%)`);
+  g.addColorStop(1, `hsl(${hue}, ${sat + 4}%, ${lit - 12}%)`);
+  ctx.fillStyle = g;
   ctx.fillRect(x, y, w, h);
-  // a soft diagonal stripe so packs don't look flat
-  ctx.fillStyle = 'rgba(255,255,255,.13)';
-  ctx.beginPath();
-  ctx.moveTo(x, y + h * 0.62);
-  ctx.lineTo(x + w, y + h * (0.32 + (hsh % 20) / 100));
-  ctx.lineTo(x + w, y + h * 0.5);
-  ctx.lineTo(x, y + h * 0.8);
-  ctx.fill();
-  // brand
+  // fine diagonal print pattern
+  ctx.strokeStyle = 'rgba(255,255,255,.07)';
+  ctx.lineWidth = Math.max(1, w * 0.012);
+  for (let k = 0; k < w + h; k += w * 0.11) {
+    ctx.beginPath();
+    ctx.moveTo(x + k, y);
+    ctx.lineTo(x + k - h * 0.5, y + h);
+    ctx.stroke();
+  }
+  // brand band
+  const bandY = y + h * 0.04;
+  const bandH = h * 0.17;
+  ctx.fillStyle = style === 1 ? '#fffaf0' : `hsl(${hue}, ${sat}%, ${Math.max(12, lit - 20)}%)`;
+  ctx.fillRect(x, bandY, w, bandH);
+  ctx.fillStyle = `hsl(${accent}, 80%, 55%)`;
+  ctx.fillRect(x, bandY + bandH, w, h * 0.012);
   if (p.brand) {
-    fitText(ctx, p.brand.toUpperCase(), x + w / 2, y + h * 0.13, w * 0.86, h * 0.14, {
-      size: Math.round(w * 0.17), min: 8, weight: 800, italic: true, lines: 1, color: '#fff',
+    fitText(ctx, p.brand.toUpperCase(), x + w / 2, bandY + bandH / 2, w * 0.86, bandH * 0.8, {
+      size: Math.round(w * 0.18), min: 8, weight: 800, italic: true, lines: 1,
+      color: style === 1 ? `hsl(${hue}, ${sat}%, ${Math.max(18, lit - 10)}%)` : '#fff',
     });
   }
-  // name on a white oval
-  ctx.fillStyle = '#fffdf8';
+  // emblem: a lit disc with a ring
+  const ex = x + w * (style === 2 ? 0.3 : 0.7);
+  const ey = y + h * 0.36;
+  const er = w * 0.19;
+  const rg = ctx.createRadialGradient(ex - er * 0.3, ey - er * 0.3, er * 0.1, ex, ey, er);
+  rg.addColorStop(0, `hsl(${accent}, 90%, 78%)`);
+  rg.addColorStop(1, `hsl(${accent}, 75%, 46%)`);
+  ctx.fillStyle = rg;
   ctx.beginPath();
-  ctx.ellipse(x + w / 2, y + h * 0.48, w * 0.46, h * 0.2, 0, 0, Math.PI * 2);
+  ctx.arc(ex, ey, er, 0, Math.PI * 2);
   ctx.fill();
-  fitText(ctx, p.name, x + w / 2, y + h * 0.48, w * 0.78, h * 0.3, {
-    size: Math.round(w * 0.16), min: 8, weight: 700, lines: 3,
+  ctx.strokeStyle = 'rgba(255,255,255,.75)';
+  ctx.lineWidth = Math.max(1.5, w * 0.02);
+  ctx.beginPath();
+  ctx.arc(ex, ey, er * 1.18, 0, Math.PI * 2);
+  ctx.stroke();
+  // white wave with the name
+  const wy = y + h * 0.5;
+  ctx.fillStyle = '#fffdf7';
+  ctx.beginPath();
+  ctx.moveTo(x, wy + h * 0.03);
+  ctx.bezierCurveTo(x + w * 0.35, wy - h * 0.05, x + w * 0.65, wy + h * 0.06, x + w, wy - h * 0.01);
+  ctx.lineTo(x + w, wy + h * 0.25);
+  ctx.bezierCurveTo(x + w * 0.65, wy + h * 0.3, x + w * 0.35, wy + h * 0.2, x, wy + h * 0.27);
+  ctx.closePath();
+  ctx.fill();
+  fitText(ctx, p.name, x + w / 2, wy + h * 0.13, w * 0.84, h * 0.19, {
+    size: Math.round(w * 0.16), min: 8, weight: 700, lines: 3, color: `hsl(${hue}, 45%, 20%)`,
   });
   // size badge
   if (p.size) {
-    ctx.font = `700 ${Math.round(w * 0.12)}px ${FONT}`;
-    const tw = ctx.measureText(p.size).width + w * 0.12;
-    ctx.fillStyle = 'rgba(0,0,0,.28)';
-    rrect(ctx, x + w / 2 - tw / 2, y + h * 0.79, tw, h * 0.11, h * 0.05);
+    ctx.font = `800 ${Math.round(w * 0.12)}px ${FONT}`;
+    const tw = ctx.measureText(p.size).width + w * 0.14;
+    ctx.fillStyle = `hsl(${accent}, 80%, 50%)`;
+    rrect(ctx, x + w / 2 - tw / 2, y + h * 0.82, tw, h * 0.1, h * 0.05);
     ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(p.size, x + w / 2, y + h * 0.845);
+    ctx.fillText(p.size, x + w / 2, y + h * 0.872);
   }
+  // gloss streak and darker edges
+  const gl = ctx.createLinearGradient(x, 0, x + w, 0);
+  gl.addColorStop(0, 'rgba(0,0,0,.28)');
+  gl.addColorStop(0.08, 'rgba(0,0,0,0)');
+  gl.addColorStop(0.16, 'rgba(255,255,255,.16)');
+  gl.addColorStop(0.26, 'rgba(255,255,255,0)');
+  gl.addColorStop(0.9, 'rgba(0,0,0,0)');
+  gl.addColorStop(1, 'rgba(0,0,0,.3)');
+  ctx.fillStyle = gl;
+  ctx.fillRect(x, y, w, h);
   ctx.restore();
 }
 
@@ -226,8 +297,8 @@ function bottleCanvas(p: Product): HTMLCanvasElement {
   const n = `${p.name} ${p.brand}`.toLowerCase();
   const liquid = has(n, 'cola', 'кола', 'pepsi')
     ? '#3a1a10'
-    : has(n, 'suv', 'water', 'вода', 'hydro')
-      ? '#bfe3f2'
+    : isWater(p)
+      ? 'rgba(200,232,246,.38)'
       : has(n, 'sharbat', 'juice', 'сок', 'нектар')
         ? '#f3a430'
         : has(n, 'yogʻ', "yog'", 'oil', 'масло')
@@ -235,8 +306,16 @@ function bottleCanvas(p: Product): HTMLCanvasElement {
           : productColor(p);
   ctx.fillStyle = liquid;
   ctx.fillRect(0, 0, 256, 256);
-  ctx.fillStyle = 'rgba(255,255,255,.25)';
-  ctx.fillRect(20, 0, 18, 256);
+  // round-bottle shading: dark sides, bright highlight
+  const sh = ctx.createLinearGradient(0, 0, 256, 0);
+  sh.addColorStop(0, 'rgba(0,0,0,.35)');
+  sh.addColorStop(0.12, 'rgba(255,255,255,.35)');
+  sh.addColorStop(0.2, 'rgba(255,255,255,0)');
+  sh.addColorStop(0.62, 'rgba(255,255,255,.12)');
+  sh.addColorStop(0.7, 'rgba(0,0,0,0)');
+  sh.addColorStop(1, 'rgba(0,0,0,.35)');
+  ctx.fillStyle = sh;
+  ctx.fillRect(0, 0, 256, 256);
   // label band (texture v runs bottom→top, canvas y top→bottom)
   drawLabel(ctx, p, 0, 256 * 0.3, 256, 256 * 0.4);
   // cap
@@ -247,7 +326,7 @@ function bottleCanvas(p: Product): HTMLCanvasElement {
 
 function trayCanvas(p: Product): HTMLCanvasElement {
   const [c, ctx] = canvas(256, 256);
-  ctx.fillStyle = '#f4f1ec';
+  ctx.fillStyle = '#1f1f22';
   ctx.fillRect(0, 0, 256, 256);
   const n = p.name.toLowerCase();
   const meat = has(n, 'tovuq', 'chicken', 'кур') ? '#e9b48f' : has(n, 'baliq', 'fish', 'рыб') ? '#d9a08a' : '#a8312f';
@@ -358,6 +437,17 @@ export function thumb(p: Product, shape: Shape): string {
     }
     case 'tray': {
       ctx.drawImage(trayCanvas(p), 8, 24, 112, 84);
+      break;
+    }
+    case 'cake': {
+      const [side, top] = cakeCanvas(p);
+      ctx.drawImage(side, 0, 0, 512, 128, 14, 66, 100, 34);
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(64, 66, 50, 22, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(top, 14, 44, 100, 44);
+      ctx.restore();
       break;
     }
     default: {
@@ -544,15 +634,15 @@ export function floorCanvas(): HTMLCanvasElement {
   const [c, ctx] = canvas(S, S);
   let seed = 11;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  ctx.fillStyle = '#8a5a44';
+  ctx.fillStyle = '#b3a397';
   ctx.fillRect(0, 0, S, S);
   for (let i = 0; i < N; i++) {
     for (let j = 0; j < N; j++) {
-      const l = 30 + rnd() * 6;
-      const hue = 13 + rnd() * 6;
+      const l = 35 + rnd() * 5;
+      const hue = 14 + rnd() * 5;
       const g = ctx.createLinearGradient(i * T, j * T, (i + 1) * T, (j + 1) * T);
-      g.addColorStop(0, `hsl(${hue}, 50%, ${l + 3}%)`);
-      g.addColorStop(1, `hsl(${hue + 2}, 48%, ${l - 3}%)`);
+      g.addColorStop(0, `hsl(${hue}, 33%, ${l + 3}%)`);
+      g.addColorStop(1, `hsl(${hue + 2}, 30%, ${l - 3}%)`);
       ctx.fillStyle = g;
       ctx.fillRect(i * T + 3, j * T + 3, T - 6, T - 6);
       // clay speckle and worn patches
@@ -577,32 +667,122 @@ export function floorCanvas(): HTMLCanvasElement {
   return c;
 }
 
-// Woven wood panel (shelf ends and backs in the fresh area).
-export function latticeCanvas(): HTMLCanvasElement {
-  const [c, ctx] = canvas(256, 256);
-  ctx.fillStyle = '#5a3a22';
-  ctx.fillRect(0, 0, 256, 256);
-  const strip = (horiz: boolean, k: number) => {
-    const g = horiz ? ctx.createLinearGradient(0, k, 0, k + 28) : ctx.createLinearGradient(k, 0, k + 28, 0);
-    g.addColorStop(0, '#8a5a32');
-    g.addColorStop(0.5, '#c08a55');
-    g.addColorStop(1, '#7a4c28');
-    ctx.fillStyle = g;
-  };
+// Graphite perforated steel for the shelf backs.
+export function pegboardCanvas(): HTMLCanvasElement {
+  const [c, ctx] = canvas(128, 128);
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, '#45484f');
+  g.addColorStop(1, '#3a3c42');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
   for (let i = 0; i < 8; i++) {
     for (let j = 0; j < 8; j++) {
-      const over = (i + j) % 2 === 0;
-      const x = i * 32;
-      const y = j * 32;
-      strip(over, over ? y + 2 : x + 2);
-      if (over) ctx.fillRect(x, y + 2, 32, 28);
-      else ctx.fillRect(x + 2, y, 28, 32);
-      ctx.fillStyle = 'rgba(30,15,5,.35)';
-      if (over) ctx.fillRect(x + 30, y + 2, 2, 28);
-      else ctx.fillRect(x + 2, y + 30, 28, 2);
+      ctx.fillStyle = '#1d1e22';
+      ctx.beginPath();
+      ctx.arc(8 + i * 16, 8 + j * 16, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.08)';
+      ctx.fillRect(6 + i * 16, 10.5 + j * 16, 4, 1);
     }
   }
   return c;
+}
+
+// Fruit skin: soft blotches, pores and a highlight; tinted per instance by colour.
+export function fruitSkinCanvas(kind: 'smooth' | 'pored' | 'striped'): HTMLCanvasElement {
+  const [c, ctx] = canvas(256, 128);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 256, 128);
+  let seed = kind === 'pored' ? 7 : kind === 'striped' ? 3 : 5;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 60; k++) {
+    const x = rnd() * 256;
+    const y = 10 + rnd() * 108;
+    const r = 8 + rnd() * 26;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const warm = rnd() < 0.5;
+    g.addColorStop(0, warm ? 'rgba(255,230,160,.35)' : 'rgba(120,60,40,.18)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  if (kind === 'striped') {
+    for (let i = 0; i < 16; i++) {
+      ctx.fillStyle = 'rgba(40,70,20,.35)';
+      ctx.fillRect(i * 16 + rnd() * 4, 0, 4 + rnd() * 3, 128);
+    }
+  }
+  const dots = kind === 'pored' ? 900 : 260;
+  for (let k = 0; k < dots; k++) {
+    ctx.fillStyle = kind === 'pored' ? 'rgba(90,60,10,.22)' : 'rgba(255,245,210,.5)';
+    ctx.fillRect(rnd() * 256, rnd() * 128, 1.4, 1.4);
+  }
+  // darker near the stem and the bottom
+  const v = ctx.createLinearGradient(0, 0, 0, 128);
+  v.addColorStop(0, 'rgba(60,40,10,.35)');
+  v.addColorStop(0.12, 'rgba(0,0,0,0)');
+  v.addColorStop(0.88, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(40,20,10,.3)');
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, 256, 128);
+  return c;
+}
+
+// A cake: cream sides with piping, a glazed top with berries.
+export function cakeCanvas(p: Product): [HTMLCanvasElement, HTMLCanvasElement] {
+  const n = p.name.toLowerCase();
+  const choc = has(n, 'шоколад', 'choco', 'прага', 'наполеон') ;
+  const berry = has(n, 'клубник', 'малин', 'berry', 'гелос', 'олу');
+  const cream = choc ? '#5a3020' : berry ? '#f6d3dc' : '#f7ecd8';
+  const glaze = choc ? '#3a1d12' : berry ? '#e05472' : '#f3e1bf';
+  const [side, s] = canvas(512, 128);
+  s.fillStyle = cream;
+  s.fillRect(0, 0, 512, 128);
+  // sponge layers
+  for (const y of [40, 80]) {
+    s.fillStyle = choc ? '#2b140c' : '#e2b46a';
+    s.fillRect(0, y, 512, 10);
+  }
+  // piping on top edge and bottom edge
+  for (let i = 0; i < 32; i++) {
+    for (const [y, r] of [[8, 9], [120, 8]] as const) {
+      const g = s.createRadialGradient(i * 16 + 6, y - 3, 1, i * 16 + 8, y, r);
+      g.addColorStop(0, '#fffaf0');
+      g.addColorStop(1, choc ? '#7a4a30' : '#ead9bd');
+      s.fillStyle = g;
+      s.beginPath();
+      s.arc(i * 16 + 8, y, r, 0, Math.PI * 2);
+      s.fill();
+    }
+  }
+  const [top, t] = canvas(256, 256);
+  const g = t.createRadialGradient(110, 110, 10, 128, 128, 128);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.2, glaze);
+  g.addColorStop(1, glaze);
+  t.fillStyle = g;
+  t.fillRect(0, 0, 256, 256);
+  // berries / rosettes round the rim
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const x = 128 + Math.cos(a) * 92;
+    const y = 128 + Math.sin(a) * 92;
+    t.fillStyle = '#fff6ea';
+    t.beginPath();
+    t.arc(x, y, 14, 0, Math.PI * 2);
+    t.fill();
+    t.fillStyle = berry ? '#c8102e' : choc ? '#f1d9a8' : '#d8232a';
+    t.beginPath();
+    t.arc(x, y - 2, 7, 0, Math.PI * 2);
+    t.fill();
+  }
+  // a name in chocolate script
+  t.save();
+  t.translate(128, 128);
+  t.rotate(-0.12);
+  fitText(t, p.name, 0, 0, 150, 60, { size: 26, min: 12, weight: 700, italic: true, lines: 2, color: choc ? '#f3e1bf' : '#5a2a18' });
+  t.restore();
+  return [side, top];
 }
 
 // Brand plate on the trolley handle.
@@ -640,5 +820,90 @@ export function shadowCanvas(): HTMLCanvasElement {
   g.addColorStop(1, 'rgba(40,25,15,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
+  return c;
+}
+
+// Clear water bottles get a see-through material.
+export function isWater(p: Product): boolean {
+  return has(`${p.name} ${p.brand}`.toLowerCase(), 'suv', 'water', 'вода', 'hydro', 'об ', 'оби ');
+}
+
+// Bread crust: golden-brown with lighter scores and a dusting of flour.
+export function crustCanvas(): HTMLCanvasElement {
+  const [c, ctx] = canvas(256, 128);
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, '#8a4a1c');
+  g.addColorStop(0.5, '#c27a36');
+  g.addColorStop(1, '#8a4a1c');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 128);
+  let seed = 9;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 5; i++) {
+    const x = 30 + i * 48;
+    const sg = ctx.createLinearGradient(x - 10, 0, x + 10, 0);
+    sg.addColorStop(0, 'rgba(240,200,140,0)');
+    sg.addColorStop(0.5, 'rgba(240,200,140,.85)');
+    sg.addColorStop(1, 'rgba(240,200,140,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.ellipse(x, 64, 9, 40, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let k = 0; k < 500; k++) {
+    ctx.fillStyle = rnd() < 0.6 ? 'rgba(255,245,225,.35)' : 'rgba(70,30,5,.25)';
+    ctx.fillRect(rnd() * 256, rnd() * 128, 1.5, 1.5);
+  }
+  return c;
+}
+
+// The top of a round Tajik non: a glossy golden rim, a pale stamped centre, sesame.
+export function nonTopCanvas(sesame: boolean): HTMLCanvasElement {
+  const [c, ctx] = canvas(256, 256);
+  ctx.fillStyle = '#9a541e';
+  ctx.fillRect(0, 0, 256, 256);
+  const g = ctx.createRadialGradient(128, 128, 30, 128, 128, 128);
+  g.addColorStop(0, '#e8c088');
+  g.addColorStop(0.42, '#dfae6a');
+  g.addColorStop(0.55, '#b86a28');
+  g.addColorStop(0.8, '#c97c34');
+  g.addColorStop(1, '#8a4a1c');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(128, 128, 128, 0, Math.PI * 2);
+  ctx.fill();
+  // stamped pattern in rings
+  ctx.fillStyle = 'rgba(120,60,20,.55)';
+  for (const [r, n] of [[0, 1], [18, 8], [36, 14], [52, 20]] as const) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  let seed = 4;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  if (sesame) {
+    for (let k = 0; k < 160; k++) {
+      const a = rnd() * Math.PI * 2;
+      const r = 70 + rnd() * 45;
+      ctx.save();
+      ctx.translate(128 + Math.cos(a) * r, 128 + Math.sin(a) * r);
+      ctx.rotate(rnd() * 3);
+      ctx.fillStyle = '#f6e7c4';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 3.2, 1.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  // glaze sheen on the rim
+  const sh = ctx.createRadialGradient(100, 90, 10, 128, 128, 128);
+  sh.addColorStop(0.55, 'rgba(255,230,190,0)');
+  sh.addColorStop(0.75, 'rgba(255,230,190,.25)');
+  sh.addColorStop(0.95, 'rgba(255,230,190,0)');
+  ctx.fillStyle = sh;
+  ctx.fillRect(0, 0, 256, 256);
   return c;
 }

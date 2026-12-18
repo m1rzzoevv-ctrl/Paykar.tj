@@ -4,7 +4,7 @@ Owner: **Rajabali** · branch `Web-Rajabali`
 
 The customer shop as a 3D supermarket you walk through: shelves built from the catalog, a basket, search, a store map, a till that places a real order, and a receipt. Languages: Uzbek, Russian, English.
 
-Stack: Vite + TypeScript + three.js. No UI framework.
+Stack: Vite + TypeScript + React (screens and panels) + three.js (the 3D store).
 
 ## Run it
 
@@ -40,11 +40,22 @@ The basket, the saved customer and past receipts are kept in `localStorage` (key
 The floor plan is made from the catalog every time it loads ([src/world/layout.ts](src/world/layout.ts)):
 
 - Fruit and vegetable categories go on wooden produce tables by the entrance.
-- Dairy, meat and frozen categories go into chillers along the back wall.
-- Every other category gets shelf faces in the aisles; bigger categories get more shelf.
-- Tills are at the front left, the entrance at the front right.
+- Dairy, bread, cakes, meat and frozen categories go into chillers along the back wall.
+- Every other category gets shelf faces in the aisles (at least 8 aisles, 19 m long); bigger categories get more shelf.
+- Tills with cashiers are at the front left, the entrance at the front right, with a shop window between them.
+- New Year decor: hanging stars, garlands, a big tree by the tills and small trees at the shelf ends ([src/world/decor.ts](src/world/decor.ts)).
+- Six other shoppers walk the aisles and fill their baskets ([src/world/shoppers.ts](src/world/shoppers.ts)).
+- Outside the window and the door: a snowy street with moving cars, lamps, fir trees and houses ([src/world/outside.ts](src/world/outside.ts)).
 
-Packs, price tags, signs and posters are drawn on canvases ([src/world/textures.ts](src/world/textures.ts)); the pack shape (box, carton, bottle, bag, bread, fruit, meat tray) is chosen from the category and the size text. If a product has `imageUrl`, that picture is put on the front of the pack.
+Packs, price tags, signs and posters are drawn on canvases ([src/world/textures.ts](src/world/textures.ts)); the pack shape (box, carton, bottle, bag, loaf, round non, fruit, meat tray, cake) is chosen from the category, the name and the size text. If a product has `imageUrl`, that picture is put on the front of the pack.
+
+### Tajik products
+
+[scripts/tajik-products.json](scripts/tajik-products.json) holds about 100 Tajik goods (bread, cakes, meat, dairy, drinks, grocery, sweets, fruit, household) and two extra categories (`dried-fruits`, `cakes`). To add them to a running backend through the admin API (existing SKUs are skipped):
+
+```
+API_URL=http://localhost:3000 ADMIN_USER=admin ADMIN_PASSWORD=... node scripts/add-tajik-products.mjs
+```
 
 ## Controls
 
@@ -56,6 +67,7 @@ Packs, price tags, signs and posters are drawn on canvases ([src/world/textures.
 | Put back | Right click or Q | "Put back" button |
 | Basket · Search · Map | B · F · M | Buttons at the top |
 | Leave / take the trolley | T | — |
+| Music on / off | N | — |
 | Pay | Enter at the tills | "Till: pay" button |
 | Menu | Esc | ☰ |
 
@@ -63,13 +75,14 @@ Packs, price tags, signs and posters are drawn on canvases ([src/world/textures.
 
 ```
 src/
-  main.ts, app.ts     start-up, game loop, input, panels, routes
+  main.tsx            start-up: creates the engine and mounts React
+  engine.ts           game loop, input, picking, routes; state the screens read (useSyncExternalStore)
   api.ts              backend calls and types
   store.ts            catalog, basket, settings, saved customer and orders
   i18n.ts             texts in uz / ru / en, money format
-  sound.ts            synthesised sounds
+  sound.ts, music.ts  synthesised sounds and New Year dance music (Jingle Bells, Deck the Halls, В лесу родилась ёлочка; all public domain)
   world/              3D: layout, scene, player, path finding, 2D map
-  ui/                 HUD, basket, search, map, menu, till, receipt, title screen
+  ui/                 React: App, Hud, Title, Panels (basket, search, map, menu), Checkout (till, receipt)
   style.css
 ```
 

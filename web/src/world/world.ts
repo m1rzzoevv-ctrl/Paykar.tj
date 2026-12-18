@@ -1,57 +1,19 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Product } from '../api';
 import type { Store } from '../store';
 import { catName } from '../i18n';
 import { frontPoint, type Face, type Layout, type Slot } from './layout';
+import { at, Batch, faceMatrix, lambert, tmpM, tmpP, tmpQ, tmpS, UP } from './util';
+import { buildDecor, type Decor } from './decor';
+import { buildShoppers, type Shoppers } from './shoppers';
+import { buildOutside, type Outside } from './outside';
 import {
-  brandPlate, canvas, dimsOf, latticeCanvas, drawBoard, drawPoster, drawSign, drawTag, floorCanvas, fruitLook, hash, labelCanvas, productColor,
+  brandPlate, canvas, dimsOf, pegboardCanvas, drawBoard, drawPoster, drawSign, drawTag, floorCanvas, fruitLook, fruitSkinCanvas, cakeCanvas, isWater, crustCanvas, nonTopCanvas, hash, labelCanvas, productColor,
   shadowCanvas, shapeOf, type Shape, type TagText,
 } from './textures';
 
 const EYE = 1.62;
-
-// Collects static pieces and merges them into one mesh per material.
-class Batch {
-  private groups = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  add(geo: THREE.BufferGeometry, mat: THREE.Material, m: THREE.Matrix4) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    g.applyMatrix4(m);
-    if (!this.groups.has(mat)) this.groups.set(mat, []);
-    this.groups.get(mat)!.push(g);
-  }
-  build(parent: THREE.Object3D) {
-    for (const [mat, list] of this.groups) {
-      const merged = mergeGeometries(list, false);
-      list.forEach((g) => g.dispose());
-      if (!merged) continue;
-      const mesh = new THREE.Mesh(merged, mat);
-      mesh.matrixAutoUpdate = false;
-      parent.add(mesh);
-    }
-    this.groups.clear();
-  }
-}
-
-const tmpM = new THREE.Matrix4();
-const tmpQ = new THREE.Quaternion();
-const tmpS = new THREE.Vector3();
-const tmpP = new THREE.Vector3();
-const UP = new THREE.Vector3(0, 1, 0);
-
-function at(x: number, y: number, z: number, sx = 1, sy = 1, sz = 1, rotY = 0) {
-  tmpQ.setFromAxisAngle(UP, rotY);
-  return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), tmpQ, new THREE.Vector3(sx, sy, sz));
-}
-function faceMatrix(f: Face) {
-  return at(f.x, 0, f.z, 1, 1, 1, f.rot);
-}
-
-// Physically based materials, lit by a soft room environment.
-function lambert(color: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialParameters = {}) {
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0, ...extra });
-}
 
 export const BRAND = 'Paykar.tj';
 
@@ -69,6 +31,9 @@ interface ProductVisual {
   mat: THREE.Material | THREE.Material[];
   mesh: THREE.InstancedMesh;
   slots: Slot[]; // slot of each instance
+  base: THREE.Matrix4[]; // where each pack stands when the shelf is full
+  order: number[]; // which pack goes first when one is taken
+  hidden: number[]; // packs taken off the shelf, in the order they were taken
   tagCanvas: HTMLCanvasElement;
   tagTex: THREE.CanvasTexture;
   tagMesh: THREE.InstancedMesh;
@@ -97,6 +62,11 @@ export class World {
   private cartYaw = 0;
   carrying = true;
   private parked = { x: 0, z: 0, yaw: 0 };
+  private decor: Decor | null = null;
+  private shoppers: Shoppers | null = null;
+  private outside: Outside | null = null;
+  private time = 0;
+  private hands: THREE.Group | null = null;
 
   constructor(
     canvasEl: HTMLCanvasElement,
@@ -105,12 +75,14 @@ export class World {
     this.renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.95;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
     this.maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     this.camera = new THREE.PerspectiveCamera(store.settings.fov, 1, 0.05, 90);
     this.camera.rotation.order = 'YXZ';
-    this.scene.background = new THREE.Color('#171413');
+    this.scene.background = new THREE.Color('#1c1b1d');
+    // a faint haze gives the long aisles depth
+    this.scene.fog = new THREE.Fog('#cfc6bc', 22, 70);
     this.scene.add(this.root);
 
     const hl = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
@@ -153,9 +125,9 @@ export class World {
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.55;
-    this.scene.add(new THREE.HemisphereLight('#fff6ea', '#7a4a34', 0.9));
-    const sun = new THREE.DirectionalLight('#fff4e4', 1.0);
+    this.scene.environmentIntensity = 0.75;
+    this.scene.add(new THREE.HemisphereLight('#fffaf2', '#5e5650', 0.85));
+    const sun = new THREE.DirectionalLight('#fff6ea', 1.25);
     sun.position.set(0.4, 1, 0.65);
     this.scene.add(sun);
     this.trolley = this.buildTrolley();
@@ -199,6 +171,12 @@ export class World {
     this.buildProducts();
     this.buildSigns();
     b.build(this.root);
+    this.decor = buildDecor(layout, (c) => this.tex(c));
+    this.root.add(this.decor.group);
+    this.shoppers = buildShoppers(layout, 6);
+    this.root.add(this.shoppers.group);
+    this.outside = buildOutside(layout, (c) => this.tex(c));
+    this.root.add(this.outside.group);
   }
 
   private buildRoom(b: Batch) {
@@ -207,18 +185,14 @@ export class World {
     const ft = this.tex(floorCanvas());
     ft.wrapS = ft.wrapT = THREE.RepeatWrapping;
     ft.repeat.set(W / 2.4, D / 2.4); // tiles of 60 cm
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), lambert('#ffffff', { map: ft, roughness: 0.5 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), lambert('#ffffff', { map: ft, roughness: 0.42 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(W / 2, 0, -D / 2);
     this.root.add(floor);
-    // ceiling
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), lambert('#d9d4cc'));
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(W / 2, H, -D / 2);
-    this.root.add(ceil);
 
     const box = new THREE.BoxGeometry(1, 1, 1);
-    const wall = lambert('#f3ece0');
+    const wall = lambert('#ead3bb', { roughness: 0.85 });
+    const lowWall = lambert('#3c3d43', { roughness: 0.7 });
     const red = lambert('#d8232a');
     const skirting = lambert('#3b3b42');
     // north, west, east walls
@@ -226,7 +200,29 @@ export class World {
     b.add(box, wall, at(-0.1, H / 2, -D / 2, 0.2, H, D));
     b.add(box, wall, at(W + 0.1, H / 2, -D / 2, 0.2, H, D));
     // south wall with the door gap
-    b.add(box, wall, at(door.x0 / 2, H / 2, 0.1, door.x0, H, 0.2));
+    // a long shop window between the tills and the door looks out on the street
+    const wx0 = this.layout.tills[this.layout.tills.length - 1].x + 2.2;
+    const wx1 = door.x0 - 0.8;
+    const wy0 = 1.35;
+    const wy1 = 3.4;
+    b.add(box, wall, at(wx0 / 2, H / 2, 0.1, wx0, H, 0.2));
+    b.add(box, wall, at((wx0 + wx1) / 2, wy0 / 2, 0.1, wx1 - wx0, wy0, 0.2));
+    b.add(box, wall, at((wx0 + wx1) / 2, (H + wy1) / 2, 0.1, wx1 - wx0, H - wy1, 0.2));
+    b.add(box, wall, at((wx1 + door.x0) / 2, H / 2, 0.1, door.x0 - wx1, H, 0.2));
+    {
+      const glassW = new THREE.MeshStandardMaterial({ color: '#dceef6', transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.2, depthWrite: false });
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(wx1 - wx0, wy1 - wy0), glassW);
+      pane.position.set((wx0 + wx1) / 2, (wy0 + wy1) / 2, 0.02);
+      pane.rotation.y = Math.PI;
+      this.root.add(pane);
+      const mull = lambert('#2c2e33', { roughness: 0.4, metalness: 0.4 });
+      const n = Math.max(2, Math.round((wx1 - wx0) / 2.2));
+      for (let i = 0; i <= n; i++) b.add(box, mull, at(wx0 + ((wx1 - wx0) / n) * i, (wy0 + wy1) / 2, 0.03, 0.07, wy1 - wy0, 0.1));
+      b.add(box, mull, at((wx0 + wx1) / 2, wy0, 0.03, wx1 - wx0, 0.08, 0.14));
+      b.add(box, mull, at((wx0 + wx1) / 2, wy1, 0.03, wx1 - wx0, 0.08, 0.14));
+      // a garland of snow-white frost painted along the bottom of the glass
+      b.add(box, lambert('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.2 }), at((wx0 + wx1) / 2, wy0 + 0.08, 0.005, wx1 - wx0, 0.06, 0.01));
+    }
     b.add(box, wall, at((door.x1 + W) / 2, H / 2, 0.1, W - door.x1, H, 0.2));
     b.add(box, wall, at((door.x0 + door.x1) / 2, (H + 2.4) / 2, 0.1, door.x1 - door.x0, H - 2.4, 0.2));
     // red band and dark skirting all round
@@ -235,6 +231,12 @@ export class World {
     ]) {
       b.add(box, red, at(x, H - 0.14, z, sx, 0.22, sz));
       b.add(box, skirting, at(x, 0.06, z, sx, 0.12, sz));
+      // the dark lower part of the walls
+      if (z === -0.01) {
+        // south wall: leave the doorway open
+        b.add(box, lowWall, at(door.x0 / 2, 0.65, z, door.x0, 1.3, sz));
+        b.add(box, lowWall, at((door.x1 + W) / 2, 0.65, z, W - door.x1, 1.3, sz));
+      } else b.add(box, lowWall, at(x, 0.65, z, sx, 1.3, sz));
     }
     // glass doors and the bright street behind them
     const glass = new THREE.MeshStandardMaterial({ color: '#cfe8f2', transparent: true, opacity: 0.28, depthWrite: false });
@@ -250,19 +252,9 @@ export class World {
     b.add(box, frame, at(door.x0, 1.2, 0.03, 0.08, 2.4, 0.1));
     b.add(box, frame, at(door.x1, 1.2, 0.03, 0.08, 2.4, 0.1));
     b.add(box, frame, at(door.x0 + dw / 2, 2.36, 0.03, dw, 0.08, 0.1));
-    const street = new THREE.Mesh(new THREE.PlaneGeometry(dw + 2, 3), new THREE.MeshBasicMaterial({ color: '#dfeef5' }));
-    street.position.set(door.x0 + dw / 2, 1.4, 1.2);
-    street.rotation.y = Math.PI;
-    this.root.add(street);
     // doormat
     b.add(box, lambert('#4a4a52'), at(door.x0 + dw / 2, 0.005, -1.1, dw, 0.01, 1.8));
 
-    // ceiling light panels
-    const lamp = new THREE.MeshBasicMaterial({ color: '#fffdf6' });
-    const lampGeo = new THREE.BoxGeometry(0.4, 0.04, 2.2);
-    for (let x = 2; x < W - 1; x += 3.2) {
-      for (let z = -2.5; z > -D + 1.5; z -= 3.2) b.add(lampGeo, lamp, at(x, H - 0.02, z));
-    }
 
     // fake soft shadows under fixtures
     const sh = new THREE.MeshBasicMaterial({ map: this.tex(shadowCanvas()), transparent: true, depthWrite: false });
@@ -275,6 +267,8 @@ export class World {
     // store name board above the tills and a sale poster wall
     this.board(BRAND.toUpperCase(), 6, 1.1, (this.layout.tills[0].x + this.layout.tills[this.layout.tills.length - 1].x) / 2, H - 1.0, -0.05, Math.PI, '3D', '#d8232a');
     this.posters();
+    // the New Year banner over the main walkway, facing the entrance
+    this.board('Соли нав муборак!', 6.4, 1.15, W / 2 + 2, H - 1.05, -7.6, 0, 'Yangi yilingiz bilan! · С Новым годом! · Happy New Year!', '#9e1520', '#ffe27a');
   }
 
   // A flat board with text on it, facing direction rot.
@@ -329,25 +323,28 @@ export class World {
     const mats = this.mats();
     const dept = this.deptMat(color);
     if (f.kind === 'shelf') {
-      add(mats.rail, 0, 0.06, -d / 2, L, 0.12, d);
+      // graphite gondola: kick plate, perforated back, solid end panels
+      add(mats.rail, 0, 0.07, -d / 2 + 0.02, L, 0.14, d - 0.04);
       add(mats.back, 0, f.height / 2, -d + 0.015, L, f.height, 0.03);
-      if (f.outer) add(mats.lattice, 0, f.height / 2 + 0.06, -d - 0.012, L, f.height - 0.1, 0.02);
-      // woven wood end panels in a dark frame
+      if (f.outer) add(mats.frame, 0, f.height / 2, -d - 0.012, L, f.height, 0.02);
       for (const e of [-1, 1]) {
-        add(mats.lattice, e * (L / 2 + 0.02), f.height / 2 + 0.06, -d / 2, 0.03, f.height - 0.1, d - 0.04);
-        add(mats.frame, e * (L / 2 + 0.03), f.height / 2, -d / 2, 0.05, f.height + 0.04, 0.05);
-        add(mats.frame, e * (L / 2 + 0.03), f.height / 2, 0, 0.05, f.height + 0.04, 0.05);
+        add(mats.frame, e * (L / 2 + 0.02), f.height / 2 + 0.01, -d / 2, 0.04, f.height + 0.02, d);
+        // white end-cap trim
+        add(mats.white, e * (L / 2 + 0.042), f.height / 2, 0.002, 0.006, f.height, 0.02);
       }
       for (const y of f.levels) {
         add(mats.metal, 0, y - 0.0125, -(d - 0.04) / 2, L, 0.025, d - 0.04);
-        add(dept, 0, y - 0.035, 0.004, L, 0.05, 0.01);
+        // white price rail with a thin department accent line
+        add(mats.white, 0, y - 0.04, 0.006, L, 0.06, 0.014);
+        add(dept, 0, y - 0.072, 0.012, L, 0.006, 0.004);
       }
       add(mats.metal, 0, f.height - 0.01, -(d - 0.04) / 2, L, 0.02, d - 0.04);
       const bays = Math.round(L / f.bay);
-      for (let k = 0; k <= bays; k++) add(mats.frame, -L / 2 + (L / bays) * k, f.height / 2, -d + 0.05, 0.035, f.height, 0.06);
-      // department strip on top
-      add(mats.frame, 0, f.height + 0.02, -d / 2, L + 0.1, 0.04, d);
-      add(dept, 0, f.height + 0.14, -0.05, L, 0.2, 0.06);
+      for (let k = 0; k <= bays; k++) add(mats.frame, -L / 2 + (L / bays) * k, f.height / 2, -d + 0.05, 0.04, f.height, 0.06);
+      // graphite header with a department line
+      add(mats.frame, 0, f.height + 0.02, -d / 2, L + 0.08, 0.04, d);
+      add(mats.frame, 0, f.height + 0.14, -0.05, L + 0.08, 0.2, 0.05);
+      add(dept, 0, f.height + 0.05, -0.022, L + 0.08, 0.025, 0.006);
     } else if (f.kind === 'chiller') {
       add(mats.white, 0, 0.12, -d / 2, L, 0.24, d);
       add(mats.coldBack, 0, f.height / 2, -d + 0.02, L, f.height, 0.04);
@@ -377,16 +374,15 @@ export class World {
   private mats() {
     if (!this._mats) {
       this._mats = {
-        rail: lambert('#2e2d31'),
-        back: lambert('#ece6dc'),
-        metal: lambert('#cfc9bf', { roughness: 0.5, metalness: 0.2 }),
-        frame: lambert('#2b2a2e', { roughness: 0.55 }),
-        lattice: (() => {
-          const t = this.tex(latticeCanvas());
+        rail: lambert('#26282d', { roughness: 0.5, metalness: 0.3 }),
+        back: (() => {
+          const t = this.tex(pegboardCanvas());
           t.wrapS = t.wrapT = THREE.RepeatWrapping;
-          t.repeat.set(2, 6);
-          return lambert('#ffffff', { map: t, roughness: 0.8 });
+          t.repeat.set(12, 2);
+          return lambert('#ffffff', { map: t, roughness: 0.55, metalness: 0.25 });
         })(),
+        metal: lambert('#d6d8dc', { roughness: 0.38, metalness: 0.45 }),
+        frame: lambert('#2c2e33', { roughness: 0.45, metalness: 0.35 }),
         white: lambert('#f7f6f2'),
         coldBack: lambert('#dfeef5', { emissive: '#4a6a78', emissiveIntensity: 0.35 }),
         coldLight: new THREE.MeshBasicMaterial({ color: '#f4fbff' }),
@@ -466,16 +462,23 @@ export class World {
       const cat = this.store.catById.get(p.categoryId);
       const shape = shapeOf(p, cat);
       const dims = dimsOf(shape, p);
-      const key = `${shape}:${dims.map((v) => v.toFixed(3)).join(',')}`;
-      if (!geoCache.has(key)) geoCache.set(key, this.geometry(shape, dims));
+      const key = `${shape}:${shape === 'fruit' ? skinOf(p) : ''}:${dims.map((v) => v.toFixed(3)).join(',')}`;
+      if (!geoCache.has(key)) geoCache.set(key, this.geometry(shape, dims, p));
       const geo = geoCache.get(key)!;
       const mat = this.material(p, shape);
       const matrices: THREE.Matrix4[] = [];
       const colors: THREE.Color[] = [];
       const instSlots: Slot[] = [];
-      for (const s of slots) this.fill(s, shape, dims, matrices, colors, instSlots, p);
+      const prio: number[] = [];
+      for (const s of slots) this.fill(s, shape, dims, matrices, colors, instSlots, p, prio);
       const mesh = new THREE.InstancedMesh(geo, mat, matrices.length);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
+      // Taking order: top and front packs first, one slot after another,
+      // so every slot of the product thins out evenly.
+      const perSlot = slots.map((s) => instSlots.map((x, i) => (x === s ? i : -1)).filter((i) => i >= 0).sort((a, b) => prio[a] - prio[b]));
+      const order: number[] = [];
+      for (let r = 0; order.length < matrices.length; r++) for (const list of perSlot) if (r < list.length) order.push(list[r]);
       if (shape === 'fruit') colors.forEach((c, i) => mesh.setColorAt(i, c));
       mesh.computeBoundingSphere();
       mesh.userData.pid = pid;
@@ -498,11 +501,11 @@ export class World {
       tagMesh.userData.tag = true;
       this.root.add(tagMesh);
       this.pickables.push(tagMesh);
-      this.visuals.set(pid, { shape, geo, mat, mesh, slots: instSlots, tagCanvas: tc, tagTex, tagMesh, tagSlots: slots });
+      this.visuals.set(pid, { shape, geo, mat, mesh, slots: instSlots, base: matrices, order, hidden: [], tagCanvas: tc, tagTex, tagMesh, tagSlots: slots });
     }
   }
 
-  private geometry(shape: Shape, [w, h, d]: [number, number, number]): THREE.BufferGeometry {
+  private geometry(shape: Shape, [w, h, d]: [number, number, number], p?: Product): THREE.BufferGeometry {
     let g: THREE.BufferGeometry;
     switch (shape) {
       case 'bottle': {
@@ -517,10 +520,32 @@ export class World {
         g = new THREE.LatheGeometry(pts, 16);
         break;
       }
-      case 'fruit':
-        g = new THREE.SphereGeometry(w / 2, 12, 8);
+      case 'fruit': {
+        // a slightly lumpy, squashed sphere; apples and the like get dimples at both poles
+        const kind = p ? skinOf(p) : 'smooth';
+        g = new THREE.SphereGeometry(w / 2, 22, 16);
+        const pos = g.attributes.position as THREE.BufferAttribute;
+        const v = new THREE.Vector3();
+        const r = w / 2;
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i);
+          const yy = v.y / r;
+          let k = 1 + 0.025 * Math.sin(v.x * 90 + v.z * 70) * Math.cos(v.y * 80);
+          if (kind === 'smooth') k *= 1 - 0.16 * Math.exp(-(((1 - Math.abs(yy)) / 0.12) ** 2));
+          if (kind === 'pored') k *= 1 + 0.012 * Math.sin(v.x * 400) * Math.sin(v.z * 400);
+          v.multiplyScalar(k);
+          v.y *= kind === 'smooth' ? 0.9 : 0.95;
+          pos.setXYZ(i, v.x, v.y, v.z);
+        }
+        g.computeVertexNormals();
         g.translate(0, w / 2, 0);
         return g;
+      }
+      case 'cake': {
+        g = new THREE.CylinderGeometry(w / 2, w / 2, h, 32);
+        g.translate(0, h / 2, 0);
+        return g;
+      }
       case 'loaf':
         g = new THREE.CapsuleGeometry(h / 2, w - h, 4, 10);
         g.rotateZ(Math.PI / 2);
@@ -541,23 +566,46 @@ export class World {
 
   private material(p: Product, shape: Shape): THREE.Material | THREE.Material[] {
     switch (shape) {
-      case 'fruit':
-        return lambert('#ffffff');
-      case 'loaf':
-        return lambert('#c98a4a');
-      case 'flat':
-        return lambert('#d29a58');
-      case 'bottle':
-        return lambert('#ffffff', { map: this.tex(labelCanvas(p, shape)) });
+      case 'fruit': {
+        const kind = skinOf(p);
+        const t = this.tex(fruitSkinCanvas(kind));
+        return lambert('#ffffff', { map: t, roughness: kind === 'pored' ? 0.62 : kind === 'striped' ? 0.45 : 0.3 });
+      }
+      case 'cake': {
+        const [side, top] = cakeCanvas(p);
+        const sideT = this.tex(side);
+        sideT.wrapS = THREE.RepeatWrapping;
+        return [
+          lambert('#ffffff', { map: sideT, roughness: 0.55 }),
+          lambert('#ffffff', { map: this.tex(top), roughness: 0.3 }),
+          lambert('#e8dccb'),
+        ];
+      }
+      case 'loaf': {
+        const t = this.tex(crustCanvas());
+        return lambert('#ffffff', { map: t, roughness: 0.55 });
+      }
+      case 'flat': {
+        const sesame = p.name.toLowerCase().includes('кунҷид') || hash(p.sku) % 2 === 0;
+        const crust = lambert('#ffffff', { map: this.tex(crustCanvas()), roughness: 0.55 });
+        return [crust, lambert('#ffffff', { map: this.tex(nonTopCanvas(sesame)), roughness: 0.4 }), lambert('#b8743a')];
+      }
+      case 'bottle': {
+        const water = isWater(p);
+        return lambert('#ffffff', {
+          map: this.tex(labelCanvas(p, shape)), roughness: water ? 0.08 : 0.22, metalness: water ? 0.1 : 0,
+          transparent: water, depthWrite: !water,
+        });
+      }
       case 'tray': {
-        const white = lambert('#f4f1ec');
+        const white = lambert('#232326', { roughness: 0.35 });
         const top = lambert('#ffffff', { map: this.tex(labelCanvas(p, shape)) });
         return [white, white, top, white, white, white];
       }
       default: {
-        const label = lambert('#ffffff', { map: this.tex(labelCanvas(p, shape)) });
+        const label = lambert('#ffffff', { map: this.tex(labelCanvas(p, shape)), roughness: 0.5 });
         if (p.imageUrl) this.loadPhoto(p.imageUrl, label);
-        const side = lambert(new THREE.Color().setStyle(productColor(p)).multiplyScalar(0.85));
+        const side = lambert(new THREE.Color().setStyle(productColor(p)).multiplyScalar(0.85), { roughness: 0.5 });
         return shape === 'carton' || shape === 'bag'
           ? [label, label, side, side, label, label]
           : [side, side, side, side, label, label];
@@ -585,7 +633,7 @@ export class World {
   }
 
   // Places copies of a product in a slot: facings across, rows into the depth, stacks for flat goods.
-  private fill(s: Slot, shape: Shape, [w, h, d]: [number, number, number], out: THREE.Matrix4[], colors: THREE.Color[], slots: Slot[], p: Product) {
+  private fill(s: Slot, shape: Shape, [w, h, d]: [number, number, number], out: THREE.Matrix4[], colors: THREE.Color[], slots: Slot[], p: Product, prio: number[]) {
     const f = s.face;
     const F = faceMatrix(f);
     const rnd = mulberry(hash(`${p.id}:${f.id}:${s.u}:${s.level}`));
@@ -609,6 +657,7 @@ export class World {
             out.push(F.clone().multiply(tmpM.compose(tmpP, tmpQ, tmpS)));
             colors.push(base.clone().offsetHSL((rnd() - 0.5) * 0.03, (rnd() - 0.5) * 0.1, (rnd() - 0.5) * 0.1));
             slots.push(s);
+            prio.push((1 - layer) * 10000 + j * 100 + Math.abs(i - (cols - layer - 1) / 2) * 2);
           }
         }
       }
@@ -619,7 +668,7 @@ export class World {
     const gap = 0.012;
     const across = Math.max(1, Math.floor((s.w - 0.04) / (w + gap)));
     const deep = Math.max(1, Math.min(2, Math.floor((f.depth - 0.08) / (d + gap))));
-    const stack = shape === 'loaf' || shape === 'flat' || shape === 'tray' ? Math.max(1, Math.min(4, Math.floor(clear / (h + 0.005)))) : 1;
+    const stack = shape === 'loaf' || shape === 'flat' || shape === 'tray' || shape === 'cake' ? Math.max(1, Math.min(shape === 'flat' ? 3 : 2, Math.floor(clear / (h + 0.005)))) : 1;
     const span = across * (w + gap) - gap;
     for (let i = 0; i < across; i++) {
       for (let j = 0; j < deep; j++) {
@@ -629,6 +678,8 @@ export class World {
           const turn = (rnd() - 0.5) * (shape === 'bottle' ? 3 : 0.06);
           out.push(F.clone().multiply(at(u, y0 + k * (h + 0.004), zz, 1, 1, 1, turn)));
           slots.push(s);
+          // top of the stack first, then the front row, then the pack nearest the tag (slot middle)
+          prio.push((stack - 1 - k) * 10000 + j * 100 + Math.abs(i - (across - 1) / 2) * 2);
         }
       }
     }
@@ -723,6 +774,8 @@ export class World {
       const mesh = h.object as THREE.InstancedMesh;
       const v = this.visuals.get(mesh.userData.pid);
       if (!v || h.instanceId === undefined) continue;
+      // a pack already taken is not on the shelf: look through it
+      if (!mesh.userData.tag && v.hidden.includes(h.instanceId)) continue;
       const slot = mesh.userData.tag ? v.tagSlots[h.instanceId] : v.slots[h.instanceId];
       const product = this.store.byId.get(mesh.userData.pid);
       if (!product) continue;
@@ -753,17 +806,55 @@ export class World {
     this.highlight.visible = true;
   }
 
+  // Each pack in the basket leaves a gap on the shelf; putting it back fills the gap.
+  // The pack the shopper is aiming at when they take one: that exact pack leaves the shelf.
+  private aim: Pick | null = null;
+  aimAt(pick: Pick | null) {
+    this.aim = pick;
+  }
+
+  private thinShelves(lines: { p: Product; q: number }[]) {
+    const q = new Map(lines.map((l) => [l.p.id, l.q]));
+    const gone = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (const [pid, v] of this.visuals) {
+      const n = Math.min(q.get(pid) ?? 0, v.order.length);
+      if (n === v.hidden.length) continue;
+      while (v.hidden.length < n) {
+        const inst = this.packToTake(pid, v);
+        v.hidden.push(inst);
+        v.mesh.setMatrixAt(inst, gone);
+      }
+      // putting back: the last pack taken goes back to its own place
+      while (v.hidden.length > n) {
+        const inst = v.hidden.pop()!;
+        v.mesh.setMatrixAt(inst, v.base[inst]);
+      }
+      v.mesh.instanceMatrix.needsUpdate = true;
+    }
+    this.aim = null;
+  }
+
+  // The aimed pack if it is still there; a click on the price tag takes a pack
+  // from that tag's slot; otherwise (basket, search) the next pack in order.
+  private packToTake(pid: number, v: ProductVisual): number {
+    const a = this.aim;
+    const free = (i: number) => i >= 0 && !v.hidden.includes(i);
+    if (a && a.product.id === pid) {
+      if (a.mesh === v.mesh && free(a.instance)) return a.instance;
+      const inSlot = v.order.find((i) => v.slots[i] === a.slot && free(i));
+      if (inSlot !== undefined) return inSlot;
+    }
+    return v.order.find(free)!;
+  }
+
   // A copy of the pack flies from the shelf towards the bottom of the screen.
   flyToBasket(pick: Pick) {
     const v = this.visuals.get(pick.product.id);
-    if (!v || pick.mesh !== v.mesh) {
-      // a tag was clicked: fly the first pack of that slot
-      const i = v ? v.slots.indexOf(pick.slot) : -1;
-      if (!v || i < 0) return;
-      pick = { ...pick, mesh: v.mesh, instance: i };
-    }
-    const from = new THREE.Matrix4();
-    v.mesh.getMatrixAt(pick.instance, from);
+    if (!v) return;
+    // the shelf has already lost the pack: it flies from the gap it left
+    const inst = v.hidden.length ? v.hidden[v.hidden.length - 1] : pick.mesh === v.mesh ? pick.instance : v.slots.indexOf(pick.slot);
+    if (inst < 0) return;
+    const from = v.base[inst].clone();
     const obj = new THREE.Mesh(v.geo, v.shape === 'fruit' ? lambert(fruitLook(pick.product).color) : v.mat);
     obj.matrixAutoUpdate = false;
     this.scene.add(obj);
@@ -866,7 +957,64 @@ export class World {
     plate.position.set(0, 1.0, 0.105);
     plate.rotation.x = -0.35;
     g.add(plate, this.cartLoad);
+    this.hands = this.buildHands();
+    g.add(this.hands);
     return g;
+  }
+
+  // The shopper's own arms and hands gripping the handle (trolley space: the eye is at z = +0.7).
+  private buildHands(): THREE.Group {
+    const g = new THREE.Group();
+    const b = new Batch();
+    const skin = lambert('#e2b08c', { roughness: 0.55 });
+    const sleeve = lambert('#2c3f5e', { roughness: 0.8 });
+    const cuff = lambert('#1f2d44', { roughness: 0.8 });
+    const seg = (a: number[], c: number[], r: number, mat: THREE.Material) => {
+      const A = new THREE.Vector3(a[0], a[1], a[2]);
+      const C = new THREE.Vector3(c[0], c[1], c[2]);
+      const dir = C.clone().sub(A);
+      const len = dir.length();
+      const geo = new THREE.CapsuleGeometry(r, Math.max(0.001, len), 4, 10);
+      const q = new THREE.Quaternion().setFromUnitVectors(UP, dir.normalize());
+      b.add(geo, mat, new THREE.Matrix4().compose(A.add(C).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)));
+    };
+    for (const sd of [-1, 1]) {
+      const hx = sd * 0.18;
+      // upper arm and forearm in sleeves, a cuff at the wrist
+      seg([sd * 0.21, 1.4, 0.74], [sd * 0.26, 1.16, 0.5], 0.05, sleeve);
+      seg([sd * 0.26, 1.16, 0.5], [hx * 1.05, 1.075, 0.16], 0.043, sleeve);
+      seg([hx * 1.06, 1.078, 0.19], [hx * 1.04, 1.072, 0.15], 0.047, cuff);
+      // palm on top of the bar, fingers curled over its far side, thumb underneath
+      seg([hx - 0.045, 1.062, 0.1], [hx + 0.045, 1.062, 0.1], 0.034, skin);
+      for (let f = 0; f < 4; f++) {
+        const fx = hx - 0.036 + f * 0.024;
+        seg([fx, 1.062, 0.075], [fx, 1.045, 0.052], 0.0125, skin);
+        seg([fx, 1.045, 0.052], [fx, 1.018, 0.06], 0.0115, skin);
+      }
+      seg([hx - sd * 0.05, 1.05, 0.1], [hx - sd * 0.075, 1.015, 0.075], 0.014, skin);
+    }
+    b.build(g);
+    return g;
+  }
+
+  // The cashier at till i scans goods (null: everybody rests).
+  setScanning(i: number | null) {
+    this.decor?.setScanning(i);
+  }
+
+  // Where the other shoppers stand, so you cannot walk through them.
+  shopperBodies() {
+    return this.shoppers?.bodies() ?? [];
+  }
+
+  // Floor area of the parked trolley, so you cannot walk through it.
+  parkedRect() {
+    if (this.carrying) return null;
+    const { x, z, yaw } = this.parked;
+    const cx = x - Math.sin(yaw) * 0.5;
+    const cz = z - Math.cos(yaw) * 0.5;
+    const r = 0.42;
+    return { x0: cx - r, z0: cz - r, x1: cx + r, z1: cz + r };
   }
 
   // Leave the trolley where it stands, or take it back when it is near.
@@ -884,6 +1032,7 @@ export class World {
 
   // Piles the basket's goods into the trolley.
   setCart(lines: { p: Product; q: number }[]) {
+    this.thinShelves(lines);
     for (const c of [...this.cartLoad.children]) {
       this.cartLoad.remove(c);
       (c as THREE.InstancedMesh).dispose?.();
@@ -944,6 +1093,7 @@ export class World {
   }
 
   private moveTrolley(dt: number, eye: { x: number; z: number; yaw: number }) {
+    if (this.hands) this.hands.visible = this.carrying;
     if (!this.carrying) {
       this.trolley.position.set(this.parked.x, 0, this.parked.z);
       this.trolley.rotation.y = this.parked.yaw;
@@ -951,8 +1101,9 @@ export class World {
     }
     let d = eye.yaw - this.cartYaw;
     d = Math.atan2(Math.sin(d), Math.cos(d));
-    this.cartYaw += d * Math.min(1, dt * 12);
-    const off = 0.52;
+    // follows the view closely, so it never swings outside the collision circles
+    this.cartYaw += d * Math.min(1, dt * 30);
+    const off = 0.7;
     this.trolley.position.set(eye.x - Math.sin(this.cartYaw) * off, 0, eye.z - Math.cos(this.cartYaw) * off);
     this.trolley.rotation.y = this.cartYaw;
   }
@@ -1000,6 +1151,10 @@ export class World {
     this.camera.rotation.set(eye.pitch, eye.yaw, 0);
     this.camera.updateMatrixWorld();
     this.moveTrolley(dt, eye);
+    this.time += dt;
+    this.decor?.update(this.time, dt);
+    this.outside?.update(this.time, dt);
+    this.shoppers?.update(dt, this.time, eye);
     for (let i = this.anims.length - 1; i >= 0; i--) {
       const a = this.anims[i];
       a.t += dt;
@@ -1029,4 +1184,13 @@ function mulberry(a: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+// Which skin a fruit gets: citrus is pored, melons striped, the rest smooth.
+function skinOf(p: Product): 'smooth' | 'pored' | 'striped' {
+  const n = p.name.toLowerCase();
+  const has = (...w: string[]) => w.some((x) => n.includes(x));
+  if (has('limon', 'lemon', 'лимон', 'лимӯ', 'apelsin', 'orange', 'апельс', 'mandarin', 'мандарин')) return 'pored';
+  if (has('tarvuz', 'арбуз', 'qovun', 'melon', 'дын', 'харбуз', 'watermelon')) return 'striped';
+  return 'smooth';
 }

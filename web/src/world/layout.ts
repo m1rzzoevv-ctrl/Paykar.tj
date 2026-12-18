@@ -66,20 +66,22 @@ export interface Layout {
   solids: Rect[]; // what you cannot walk through
   aisles: { x: number; z0: number; z1: number; num: number; faces: Face[] }[];
   produce: Rect | null;
+  tree: { x: number; z: number } | null; // the New Year tree
+  minis: { x: number; z: number; s: number }[]; // small decorated trees round the shop
   // where a product (first slot) can be looked at from
   spotOf: Map<number, { x: number; z: number; face: Face; u: number }>;
 }
 
-const CHILLED = ['dairy', 'meat', 'sut', 'goʻsht', "go'sht", 'мяс', 'молоч', 'frozen', 'muzlat', 'замор', 'fish', 'baliq', 'ice'];
+const CHILLED = ['bread', 'хлеб', 'cake', 'tort', 'торт', 'dessert', 'dairy', 'meat', 'sut', 'goʻsht', "go'sht", 'мяс', 'молоч', 'frozen', 'muzlat', 'замор', 'fish', 'baliq', 'ice'];
 const FRESH = ['fruit', 'veg', 'meva', 'sabzavot', 'фрукт', 'овощ'];
 const any = (c: Category, words: string[]) => {
   const s = `${c.slug} ${c.nameEn} ${c.nameUz} ${c.nameRu}`.toLowerCase();
   return words.some((w) => s.includes(w));
 };
 
-const SHELF_LEVELS = [0.14, 0.56, 0.98, 1.4];
+const SHELF_LEVELS = [0.14, 0.53, 0.92, 1.31, 1.7];
 const CHILL_LEVELS = [0.3, 0.78, 1.26];
-const AISLE_LEN = 10;
+const AISLE_LEN = 19;
 const BAY = 1.25;
 
 export function planStore(categories: Category[], products: Product[], colorOf: Map<number, string>): Layout {
@@ -96,7 +98,7 @@ export function planStore(categories: Category[], products: Product[], colorOf: 
   // ---- aisles: how many faces each dry category gets ----
   const perFace = (AISLE_LEN / BAY) * SHELF_LEVELS.length;
   const need = dry.map((c) => Math.max(1, Math.ceil(byCat.get(c.id)!.length / perFace)));
-  const A = Math.max(3, Math.ceil(need.reduce((a, b) => a + b, 0) / 2));
+  const A = Math.max(8, Math.ceil(need.reduce((a, b) => a + b, 0) / 2));
   const faceCount = A * 2;
   // hand out spare faces to the biggest categories
   let spare = faceCount - need.reduce((a, b) => a + b, 0);
@@ -109,19 +111,19 @@ export function planStore(categories: Category[], products: Product[], colorOf: 
   while (faceCats.length < faceCount) faceCats.push(null);
 
   // ---- widths ----
-  const freshW = fresh.length ? 7.5 : 0;
-  const tillsN = 4;
+  const freshW = fresh.length ? 10 : 0;
+  const tillsN = 6;
   const minFront = 2 + tillsN * 2.6 + 3 + 5; // tills + gap + door
-  const aislesMin = 1.2 * A + 2.6 * A;
-  const W = Math.max(aislesMin + freshW, minFront, 20);
+  const aislesMin = 1.2 * A + 2.9 * A;
+  const W = Math.max(aislesMin + freshW, minFront, 44);
   const AX = W - freshW; // aisle block x ∈ [0, AX]
   const aisleW = (AX - 1.2 - 1.2 * (A - 1)) / A;
 
-  const Z1 = -7; // aisles start
+  const Z1 = -8; // aisles start
   const Z2 = Z1 - AISLE_LEN; // aisles end
   const backDepth = 0.9;
   const D = -Z2 + 2.6 + backDepth;
-  const H = 3.4;
+  const H = 4.4;
 
   const faces: Face[] = [];
   const aisles: Layout['aisles'] = [];
@@ -142,7 +144,7 @@ export function planStore(categories: Category[], products: Product[], colorOf: 
       if (!cat) return;
       const f: Face = {
         id: fid++, kind: 'shelf', cat, x: fx, z: zMid, rot, length: AISLE_LEN, depth: 0.6,
-        height: 1.95, levels: SHELF_LEVELS, bay: BAY, aisle: k + 1,
+        height: 2.25, levels: SHELF_LEVELS, bay: BAY, aisle: k + 1,
         outer: rot < 0 && k === A - 1,
       };
       faces.push(f);
@@ -252,10 +254,27 @@ export function planStore(categories: Category[], products: Product[], colorOf: 
   // ---- tills (south-west), door (south-east) ----
   const tills: Till[] = [];
   for (let i = 0; i < tillsN; i++) tills.push({ x: 2.2 + i * 2.6, z0: -2.0, z1: -4.4, num: i + 1 });
-  for (const t of tills) solids.push({ x0: t.x - 0.35, z0: t.z1, x1: t.x + 0.35, z1: t.z0 });
+  for (const t of tills) {
+    solids.push({ x0: t.x - 0.35, z0: t.z1, x1: t.x + 0.35, z1: t.z0 });
+    // the cashier standing west of the counter
+    solids.push({ x0: t.x - 1.0, z0: t.z0 - 0.88, x1: t.x - 0.5, z1: t.z0 - 0.36 });
+  }
   const tillZone: Rect = { x0: 0.6, z0: -5.4, x1: 2.2 + tillsN * 2.6, z1: -0.6 };
   const door = { x0: W - 5, x1: W - 1.4 };
   const start = { x: (door.x0 + door.x1) / 2, z: -1.6, yaw: 0 };
+  // the tree stands in the open floor between the last till and the door
+  const lastTill = tills[tills.length - 1].x;
+  const tree = door.x0 - lastTill > 6 ? { x: (lastTill + 1.5 + door.x0 - 1.2) / 2, z: -4.2 } : null;
+  if (tree) solids.push({ x0: tree.x - 1.35, z0: tree.z - 1.35, x1: tree.x + 1.35, z1: tree.z + 1.35 });
+  // small trees at the ends of every other double shelf, and either side of the door
+  const minis: Layout['minis'] = [];
+  for (let k = 0; k + 1 < aisles.length; k += 2) minis.push({ x: (aisles[k].x + aisles[k + 1].x) / 2, z: Z1 + 0.55, s: 0.5 });
+  minis.push({ x: W - 0.75, z: -0.85, s: 0.55 });
+  minis.push({ x: door.x0 - 0.2, z: -0.75, s: 0.45 });
+  for (const m of minis) {
+    const r = 1.15 * m.s;
+    solids.push({ x0: m.x - r, z0: m.z - r, x1: m.x + r, z1: m.z + r });
+  }
 
   // walls (thin boxes around the room)
   const walls: Rect[] = [
@@ -268,7 +287,7 @@ export function planStore(categories: Category[], products: Product[], colorOf: 
   return {
     W, D, H, faces, slots, depts, tills, tillZone,
     tillSpot: { x: tills[tills.length - 1].x + 1.3, z: -5.6 },
-    door, start, walls, solids: [...walls, ...solids], aisles, produce, spotOf,
+    door, start, walls, solids: [...walls, ...solids], aisles, produce, tree, minis, spotOf,
   };
 }
 

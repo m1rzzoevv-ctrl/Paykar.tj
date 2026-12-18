@@ -61,9 +61,11 @@ export class Store {
 
   private listeners = new Map<string, Set<Listener>>();
 
+  // returns a function that removes the listener
   on(ev: string, fn: Listener) {
     if (!this.listeners.has(ev)) this.listeners.set(ev, new Set());
     this.listeners.get(ev)!.add(fn);
+    return () => void this.listeners.get(ev)!.delete(fn);
   }
   emit(ev: string, data?: unknown) {
     this.listeners.get(ev)?.forEach((fn) => fn(data));
@@ -155,6 +157,7 @@ export class Store {
   setCustomer(c: Customer | null) {
     this.customer = c;
     save('customer', c);
+    this.emit('customer');
     if (c) {
       this.knownCustomers = [c, ...this.knownCustomers.filter((k) => k.id !== c.id)].slice(0, 10);
       save('customers', this.knownCustomers);
@@ -167,5 +170,6 @@ export class Store {
   addOrder(o: SavedOrder) {
     this.orders = [o, ...this.orders].slice(0, 30);
     save('orders', this.orders);
+    this.emit('customer');
   }
 }

@@ -324,7 +324,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-touch-callou
 .till .head{background:0 0}
 .tl-n{font-size:15px;opacity:.8}
 .belt{flex:0 1 auto;min-height:60px;max-height:38vh;background:#232226;margin:0 14px;border-radius:8px;padding:6px 10px;box-shadow:inset 0 2px 8px #0008}
-.till.is-ready .belt{max-height:22vh}
+.till .is-ready .belt{max-height:22vh}
 .tl-line{border-bottom:1px dashed #ffffff26;align-items:center;gap:10px;padding:6px 0;font-size:15px;line-height:1.2;display:flex;animation:.25s ease-out drop}
 .tl-line .thumb{width:40px;height:40px}
 .tl-line span{flex:1;min-width:0;display:grid}
@@ -343,7 +343,7 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-touch-callou
 .pays{grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 10px;display:grid}
 .pay{color:#fff;background:var(--red);text-align:center;border-radius:14px 22px;align-content:center;justify-items:center;gap:6px;min-height:84px;padding:10px 4px;font-size:16px;font-style:italic;font-weight:700;line-height:1.1;display:grid}
 .pay:hover:not(:disabled){background:var(--red-d)}
-.till:not(.is-ready) .pay,.till.is-busy .pay{background:#6b6460}
+.till :not(.is-ready)>.tl-pay .pay,.till .is-busy .pay{background:#6b6460}
 .pay .ico{width:30px;height:30px}
 .tl-err{color:#ffb3a8;font-weight:500;white-space:pre-line}
 .tl-err:empty{display:none}
@@ -403,3 +403,18 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior:none;-webkit-touch-callou
   .rc-feed{filter:none}
 }
 .poster h1 small{font-size:.55em;margin-left:2px;color:var(--band)}
+/* people who ask their system for less motion: panels, toasts and the tape appear without sliding */
+@media (prefers-reduced-motion:reduce){.ui *,.ui :before,.ui :after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+.card-in span+span{margin-left:10px}
+.card-in span+span:before{content:"";border-left:1px solid currentColor;opacity:.4;margin-right:10px}
+/* ---- motion: lists rise in one after another when a panel opens ---- */
+.rise{animation:rise .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 32ms)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+/* buttons give a little under the finger */
+.ui :is(.btn,.rnd,.bag,.chip,.pay,.step-b,.mp-item,.bk-offer,.link,.mini,.use){transition:scale .12s ease,filter .15s ease}
+.ui :is(.btn,.rnd,.bag,.chip,.pay,.step-b,.mp-item,.bk-offer,.mini,.use):active{scale:.96}
+@media (hover:hover){.ui :is(.btn,.pay,.bk-offer,.mp-item):hover{filter:brightness(1.06)}.sr-item{transition:translate .18s ease,box-shadow .18s ease}.sr-item:hover{translate:0 -2px}}
+/* skeleton pictures on the poster while the catalog loads */
+.pp-skel{display:block;width:18%;aspect-ratio:1;border-radius:14px;background:linear-gradient(100deg,#ffffff38 20%,#ffffff8c 40%,#ffffff38 60%) 0 0/300% 100%;translate:0 var(--drop,0);animation:skel 1.3s linear infinite;animation-delay:calc(var(--i,0) * 90ms)}
+@keyframes skel{to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.rise,.pp-skel{animation:none}}

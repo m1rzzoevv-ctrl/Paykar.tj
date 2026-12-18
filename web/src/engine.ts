@@ -1,50 +1,70 @@
 import * as THREE from 'three';
-import { loadCatalog } from './api';
+import { loadCatalog, type Product } from './api';
 import { catName, money } from './i18n';
+import { musicOn, startMusic, stopMusic } from './music';
 import { setSound, sfx } from './sound';
 import { Store, type SavedOrder } from './store';
-import { ReceiptPanel, TillPanel } from './ui/checkout';
-import { h, mountToasts, toast } from './ui/dom';
-import { Hud } from './ui/hud';
-import { BasketPanel, MapPanel, MenuPanel, SearchPanel, type AppActions, type Panel, type PanelName, type RouteTarget } from './ui/panels';
-import { errorScreen, TitleScreen } from './ui/title';
+import { toast } from './ui/toast';
 import { planStore, type Layout } from './world/layout';
 import { PathGrid, pathLength } from './world/path';
 import { Player } from './world/player';
 import { World, type Pick } from './world/world';
 
-type State = 'loading' | 'title' | 'walk' | 'error';
+export type Phase = 'loading' | 'title' | 'walk' | 'error';
+export type PanelName = 'basket' | 'search' | 'map' | 'menu' | 'till' | 'receipt';
+export type RouteTarget = { kind: 'product'; id: number } | { kind: 'dept'; catId: number } | { kind: 'tills' };
+type Pt = { x: number; z: number };
+
+// Everything the React screens show. A new object each time something changes.
+export interface Snap {
+  phase: Phase;
+  step: { key: string; progress: number };
+  error: { why: string; detail: string; retry: (() => void) | null } | null;
+  view: PanelName | null;
+  hover: Product | null;
+  aim: boolean;
+  near: boolean;
+  free: boolean;
+  dept: { name: string; color: string } | null;
+  guide: { title: string; m: number; here: boolean } | null;
+  receipt: SavedOrder | null;
+  layout: Layout | null;
+}
 
 const CENTER = new THREE.Vector2(0, 0);
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
 
-export class App implements AppActions {
+// The 3D store, the walking and the shopping rules. It owns no DOM except the canvas;
+// the React components read `snap` and call the methods below.
+export class Engine {
   readonly store = new Store();
   readonly player = new Player();
   readonly touch = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
-  private canvas = document.getElementById('view') as HTMLCanvasElement;
-  private ui: HTMLElement;
-  private scrim: HTMLElement;
+  readonly canvas = document.getElementById('view') as HTMLCanvasElement;
+  snap: Snap = {
+    phase: 'loading', step: { key: 'title.catalog', progress: 0 }, error: null, view: null, hover: null,
+    aim: false, near: false, free: false, dept: null, guide: null, receipt: null, layout: null,
+  };
+  // set by components
+  tillBusy = false;
+  miniDraw: ((x: number, z: number, yaw: number, route: Pt[]) => void) | null = null;
+  stickEl: { box: HTMLElement; knob: HTMLElement } | null = null;
+
+  private subs = new Set<() => void>();
   private world!: World;
-  private hud: Hud;
-  private title: TitleScreen;
-  private panels: Record<PanelName, Panel>;
-  private till: TillPanel;
-  private receipt: ReceiptPanel;
-  private state: State = 'loading';
-  private view: PanelName | null = null;
   private lay!: Layout;
   private grid!: PathGrid;
   private locked = false;
+  private wantMusic = true; // N turns the New Year song off and on
   private mouse = new THREE.Vector2();
   private mouseIn = false;
   private hover: Pick | null = null;
   private last = performance.now();
   private clock = 0;
   // route
-  private goal: { x: number; z: number } | null = null;
+  private goal: Pt | null = null;
   private goalTitle: () => string = () => '';
-  private routePts: { x: number; z: number }[] = [];
+  private routePts: Pt[] = [];
   private routeAt = 0;
   private routeFrom = { x: 0, z: 0 };
   private hereSince = 0;
@@ -60,28 +80,6 @@ export class App implements AppActions {
     const s = this.store;
     setSound(s.settings.sound);
     document.documentElement.lang = s.lang;
-    this.scrim = h('div', { class: 'scrim', onclick: () => this.close() });
-    this.hud = new Hud(s, { open: (p) => this.open(p), take: () => this.take(), put: () => this.put(), clearRoute: () => this.clearRoute(true) }, this.touch);
-    this.title = new TitleScreen(s, () => this.enter(), this.touch);
-    this.till = new TillPanel(s, this, (o) => this.showReceipt(o));
-    this.receipt = new ReceiptPanel(s, this);
-    this.panels = {
-      basket: new BasketPanel(s, this),
-      search: new SearchPanel(s, this),
-      map: new MapPanel(s, this),
-      menu: new MenuPanel(s, this),
-      till: this.till,
-      receipt: this.receipt,
-    };
-    this.ui = h('div', { class: `ui${this.touch ? ' is-touch' : ''}` }, this.hud.el, this.scrim, this.title.el);
-    for (const p of Object.values(this.panels)) {
-      p.el.hidden = true;
-      this.ui.appendChild(p.el);
-    }
-    mountToasts(this.ui);
-    document.body.appendChild(this.ui);
-    this.ui.dataset.state = 'loading';
-
     try {
       this.world = new World(this.canvas, s);
     } catch (e) {
@@ -92,15 +90,12 @@ export class App implements AppActions {
     addEventListener('resize', () => this.resize());
     this.bindInput();
 
-    s.on('cart', (d) => {
-      this.hud.updateBag(d as { type: string; id?: number });
-      this.world.setCart(s.lines);
-      if (this.view) this.panels[this.view].onCart();
-      if (this.nearTill) this.hud.setNear(true);
-    });
+    s.on('cart', () => this.world.setCart(s.lines));
     s.on('lang', () => this.relabel());
     s.on('settings', () => {
       setSound(s.settings.sound);
+      if (!s.settings.sound) stopMusic();
+      else if (this.wantMusic && this.snap.phase === 'walk') startMusic();
       this.world.setFov(s.settings.fov);
     });
 
@@ -108,13 +103,41 @@ export class App implements AppActions {
     void this.boot();
   }
 
+  // ---------------------------------------------------------------- state for React
+  subscribe = (fn: () => void) => {
+    this.subs.add(fn);
+    return () => void this.subs.delete(fn);
+  };
+  getSnap = () => this.snap;
+
+  private set(patch: Partial<Snap>) {
+    let changed = false;
+    for (const k of Object.keys(patch) as (keyof Snap)[]) {
+      if (this.snap[k] !== patch[k]) {
+        changed = true;
+        break;
+      }
+    }
+    if (!changed) return;
+    this.snap = { ...this.snap, ...patch };
+    this.subs.forEach((f) => f());
+  }
+
+  private get state() {
+    return this.snap.phase;
+  }
+  private get view() {
+    return this.snap.view;
+  }
+
   // ---------------------------------------------------------------- start
   private async boot() {
-    this.state = 'loading';
-    this.title.setStep('title.catalog', 0.2);
+    this.set({ phase: 'loading', step: { key: 'title.catalog', progress: 0.2 } });
     let cat;
     try {
-      cat = await loadCatalog();
+      // labels and tags are drawn on canvases: wait for Rubik (at most 3 s, offline is fine)
+      const fonts = Promise.all(['500 16px Rubik', 'italic 800 50px Rubik'].map((f) => document.fonts.load(f, 'Ўқ0'))).catch(() => null);
+      [cat] = await Promise.all([loadCatalog(), Promise.race([fonts, new Promise((r) => setTimeout(r, 3000))])]);
     } catch (e) {
       this.fail(this.store.t('err.why'), e instanceof Error ? e.message : String(e), () => location.reload());
       return;
@@ -124,13 +147,10 @@ export class App implements AppActions {
       return;
     }
     this.store.setCatalog(cat.categories, cat.products);
-    this.title.setStep('title.build', 0.6);
+    this.set({ step: { key: 'title.build', progress: 0.6 } });
     await new Promise((r) => setTimeout(r, 30));
     this.build();
-    this.title.setStep('title.build', 1);
-    this.title.setReady();
-    this.state = 'title';
-    this.ui.dataset.state = 'title';
+    this.set({ phase: 'title', step: { key: 'title.build', progress: 1 } });
   }
 
   private build() {
@@ -139,31 +159,27 @@ export class App implements AppActions {
     this.world.build(this.lay);
     this.player.setSolids(this.lay.solids);
     this.grid = new PathGrid(this.lay.W, this.lay.D, this.lay.solids);
-    this.hud.setLayout(this.lay);
     this.world.setCart(s.lines);
+    this.set({ layout: this.lay });
   }
 
   private fail(why: string, detail: string, retry: (() => void) | null) {
-    this.state = 'error';
-    this.ui.dataset.state = 'error';
-    this.title.el.hidden = true;
-    this.ui.appendChild(errorScreen(this.store, why, detail, retry));
+    this.set({ phase: 'error', error: { why, detail, retry } });
   }
 
-  private enter() {
+  enter = () => {
     if (this.state !== 'title') return;
     sfx.wake();
+    if (this.wantMusic && this.store.settings.sound) startMusic();
     const st = this.lay.start;
     this.player.place(st.x, st.z, st.yaw);
-    this.state = 'walk';
-    this.ui.dataset.state = 'walk';
-    this.title.leave();
+    this.set({ phase: 'walk' });
     if (!this.touch) this.lock();
-    this.hud.setFree(!this.touch && !this.locked);
+    this.set({ free: !this.touch && !this.locked });
     this.canvas.focus();
-  }
+  };
 
-  async reload() {
+  reload = async () => {
     const s = this.store;
     try {
       const cat = await loadCatalog();
@@ -176,10 +192,9 @@ export class App implements AppActions {
     this.build();
     this.player.place(x, z, yaw);
     this.clearRoute();
-    this.hud.updateBag();
-    if (this.view) this.panels[this.view].render();
+    s.emit('cart', { type: 'reload' });
     toast(`${s.t('menu.reload')}: ✓`);
-  }
+  };
 
   // ---------------------------------------------------------------- frame
   private frame(now: number) {
@@ -194,11 +209,15 @@ export class App implements AppActions {
     const p = this.player;
     if (this.state === 'walk') {
       p.cart = this.world.carrying;
+      // the parked trolley and the other shoppers are obstacles too
+      const pr = this.world.parkedRect();
+      p.extra = this.world.shopperBodies().map((b) => ({ x0: b.x - 0.22, z0: b.z - 0.22, x1: b.x + 0.22, z1: b.z + 0.22 }));
+      if (pr) p.extra.push(pr);
       if (!this.view) p.update(dt);
       this.interact();
       this.followRoute(now);
       this.where2(now);
-      this.hud.drawMini(p.x, p.z, p.yaw, this.routePts);
+      this.miniDraw?.(p.x, p.z, p.yaw, this.routePts);
     } else {
       // the store behind the title screen: look around slowly from the door
       const st = this.lay.start;
@@ -214,8 +233,7 @@ export class App implements AppActions {
       if (ndc) pick = this.world.pick(ndc);
     }
     this.hover = pick;
-    this.hud.setCard(pick?.product ?? null);
-    this.hud.setAim(!!pick);
+    this.set({ hover: pick?.product ?? null, aim: !!pick });
     this.world.showHighlight(pick?.slot ?? null);
     this.canvas.style.cursor = !this.locked && pick ? 'pointer' : '';
   }
@@ -228,10 +246,8 @@ export class App implements AppActions {
     const l = this.lay;
     const tz = l.tillZone;
     const atTill = p.x > tz.x0 && p.x < tz.x1 && p.z > tz.z0 && p.z < tz.z1;
-    if (atTill !== this.nearTill || atTill) {
-      this.nearTill = atTill;
-      this.hud.setNear(atTill && !this.view);
-    }
+    this.nearTill = atTill;
+    this.set({ near: atTill && !this.view });
     let best: { name: string; color: string; d: number } | null = null;
     for (const f of l.faces) {
       const dx = p.x - f.x;
@@ -242,39 +258,43 @@ export class App implements AppActions {
         best = { name: catName(f.cat, this.store.lang), color: this.store.colorOf.get(f.cat.id) ?? '#d8232a', d: out };
       }
     }
-    if (best) this.hud.setDept(best.name, best.color);
-    else if (atTill) this.hud.setDept(this.store.t('guide.tills'), '#3b3b42');
-    else this.hud.setDept(null);
+    const dept = best ?? (atTill ? { name: this.store.t('guide.tills'), color: '#3b3b42' } : null);
+    const cur = this.snap.dept;
+    if (dept?.name !== cur?.name || dept?.color !== cur?.color) this.set({ dept: dept ? { name: dept.name, color: dept.color } : null });
   }
 
   // ---------------------------------------------------------------- shopping
-  take(id?: number): boolean {
+  take = (id?: number): boolean => {
     const s = this.store;
     const pid = id ?? this.hover?.product.id;
     if (pid === undefined) return false;
     const p = s.byId.get(pid);
     if (!p) return false;
+    // the pack under the crosshair is the one that leaves the shelf
+    const aimed = this.hover && this.hover.product.id === pid && !this.view ? this.hover : null;
+    this.world.aimAt(aimed);
     const err = s.add(pid);
+    this.world.aimAt(null);
     if (err) {
       sfx.deny();
       toast(s.t(err, { what: p.name, n: p.stock }));
       return false;
     }
     sfx.add();
-    if (this.hover && this.hover.product.id === pid && !this.view) this.world.flyToBasket(this.hover);
+    if (aimed) this.world.flyToBasket(aimed);
     if (this.view) toast(s.t('toast.added', { what: p.name, sum: `${money(s.sums.total)} ${s.t('cur')}` }), 1800);
     return true;
-  }
+  };
 
-  put() {
+  put = () => {
     const p = this.hover?.product;
     if (!p || !this.store.qty(p.id)) return;
     this.store.remove(p.id);
     sfx.remove();
-  }
+  };
 
   // ---------------------------------------------------------------- panels
-  open(name: PanelName) {
+  open = (name: PanelName) => {
     if (this.state !== 'walk') return;
     if (name === 'till' && !this.store.count) {
       sfx.deny();
@@ -285,73 +305,56 @@ export class App implements AppActions {
       this.close();
       return;
     }
-    if (this.view) this.hide(this.panels[this.view]);
-    this.view = name;
-    const panel = this.panels[name];
-    panel.el.hidden = false;
-    panel.render();
-    requestAnimationFrame(() => panel.el.classList.add('is-open'));
-    this.scrim.classList.add('is-on');
-    this.scrim.classList.toggle('is-dark', name === 'receipt');
-    this.ui.classList.add('has-panel');
+    if (this.view === 'till' && this.tillBusy) return;
     this.player.keys.clear();
     this.player.stick.x = this.player.stick.y = 0;
-    this.hud.setCard(null);
-    this.hud.setNear(false);
+    this.hover = null;
     this.world.showHighlight(null);
     if (this.locked) document.exitPointerLock();
-    this.hud.setFree(false);
-    (panel.focusEl ?? panel.el).focus({ preventScroll: true });
+    this.set({ view: name, hover: null, aim: false, near: false, free: false });
+    // the nearest cashier scans while the till is open
+    this.world.setScanning(name === 'till' ? this.nearestTill() : null);
+  };
+
+  private nearestTill() {
+    let best = 0;
+    this.lay.tills.forEach((t, i) => {
+      if (Math.abs(t.x + 1 - this.player.x) < Math.abs(this.lay.tills[best].x + 1 - this.player.x)) best = i;
+    });
+    return best;
   }
 
-  close() {
+  close = () => {
     if (!this.view) return;
-    if (this.view === 'till' && this.till.busyNow) return;
-    this.hide(this.panels[this.view]);
-    this.view = null;
-    this.scrim.classList.remove('is-on', 'is-dark');
-    this.ui.classList.remove('has-panel');
+    if (this.view === 'till' && this.tillBusy) return;
+    this.world.setScanning(null);
+    this.set({ view: null });
     if (!this.touch) this.lock();
-    this.hud.setFree(!this.touch && !this.locked);
+    this.set({ free: !this.touch && !this.locked });
     this.canvas.focus({ preventScroll: true });
-  }
+  };
 
-  private hide(p: Panel) {
-    p.el.classList.remove('is-open');
-    const el = p.el;
-    setTimeout(() => {
-      if (!el.classList.contains('is-open')) el.hidden = true;
-    }, 240);
-  }
-
-  private showReceipt(o: SavedOrder) {
-    this.receipt.order = o;
+  showReceipt = (o: SavedOrder) => {
+    this.tillBusy = false;
+    this.set({ receipt: o });
     this.clearRoute();
+    this.set({ view: null });
     this.open('receipt');
-  }
+  };
 
-  where() {
-    return { x: this.player.x, z: this.player.z, yaw: this.player.yaw, route: this.routePts };
-  }
-
-  layout() {
-    return this.lay;
-  }
+  where = () => ({ x: this.player.x, z: this.player.z, yaw: this.player.yaw, route: this.routePts });
 
   private relabel() {
     const s = this.store;
     document.documentElement.lang = s.lang;
     this.world?.relabel();
-    this.hud.relabel();
-    if (this.state !== 'walk') this.title.render();
-    if (this.view && this.view !== 'till') this.panels[this.view].render();
     this.deptAt = 0;
-    this.hud.setDept(null);
-    if (this.goal) this.hud.setGuide({ title: this.goalTitle(), dist: pathLength(this.routePts), here: !!this.hereSince });
+    this.set({ dept: null });
+    if (this.goal) this.setGuide(pathLength(this.routePts), !!this.hereSince);
   }
 
   // ---------------------------------------------------------------- routes
-  routeTo(t: RouteTarget) {
+  routeTo = (t: RouteTarget) => {
     const s = this.store;
     const l = this.lay;
     if (t.kind === 'product') {
@@ -373,6 +376,14 @@ export class App implements AppActions {
     this.routeAt = 0;
     this.close();
     this.followRoute(performance.now());
+  };
+
+  private setGuide(dist: number, here: boolean) {
+    const g = this.snap.guide;
+    const title = this.goalTitle();
+    const m = Math.max(1, Math.round(dist));
+    if (g && g.title === title && g.m === m && g.here === here) return;
+    this.set({ guide: { title, m, here } });
   }
 
   private followRoute(now: number) {
@@ -392,7 +403,7 @@ export class App implements AppActions {
       sfx.click();
     }
     if (!here) this.hereSince = 0;
-    this.hud.setGuide({ title: this.goalTitle(), dist, here });
+    this.setGuide(dist, here);
     if (here) {
       this.world.setRoute([]);
       this.routePts = [];
@@ -400,14 +411,14 @@ export class App implements AppActions {
     }
   }
 
-  private clearRoute(said = false) {
+  clearRoute = (said = false) => {
     if (!this.goal) return;
     this.goal = null;
     this.routePts = [];
     this.world.setRoute(null);
-    this.hud.setGuide(null);
+    this.set({ guide: null });
     if (said) toast(this.store.t('toast.routeOff'), 1500);
-  }
+  };
 
   // ---------------------------------------------------------------- input
   private resize() {
@@ -418,9 +429,9 @@ export class App implements AppActions {
     if (this.touch || this.state !== 'walk') return;
     try {
       const r = this.canvas.requestPointerLock() as unknown as Promise<void> | undefined;
-      r?.catch?.(() => this.hud.setFree(true));
+      r?.catch?.(() => this.set({ free: true }));
     } catch {
-      this.hud.setFree(true);
+      this.set({ free: true });
     }
   }
 
@@ -428,7 +439,7 @@ export class App implements AppActions {
     const c = this.canvas;
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === c;
-      this.hud.setFree(this.state === 'walk' && !this.view && !this.locked && !this.touch);
+      this.set({ free: this.state === 'walk' && !this.view && !this.locked && !this.touch });
     });
     c.addEventListener('mousemove', (e) => {
       if (this.locked) {
@@ -488,7 +499,6 @@ export class App implements AppActions {
           if (pick) {
             this.hover = pick;
             this.take(pick.product.id);
-            this.world.flyToBasket(pick);
           }
         }
       }
@@ -516,18 +526,18 @@ export class App implements AppActions {
     this.placeStick({ x: this.stickO.x, y: this.stickO.y, dx, dy });
   }
 
+  // the stick follows the thumb every pointer move: set its style directly, not through React
   private placeStick(s: { x: number; y: number; dx: number; dy: number } | null) {
-    const st = this.hud.stick;
-    const k = this.hud.stickKnob;
-    if (!st || !k) return;
-    st.classList.toggle('is-on', !!s);
+    const el = this.stickEl;
+    if (!el) return;
+    el.box.classList.toggle('is-on', !!s);
     if (s) {
-      st.style.left = `${s.x}px`;
-      st.style.top = `${s.y}px`;
-      k.style.transform = `translate(${s.dx}px, ${s.dy}px)`;
+      el.box.style.left = `${s.x}px`;
+      el.box.style.top = `${s.y}px`;
+      el.knob.style.transform = `translate(${s.dx}px, ${s.dy}px)`;
     } else {
-      st.style.left = st.style.top = '';
-      k.style.transform = '';
+      el.box.style.left = el.box.style.top = '';
+      el.knob.style.transform = '';
     }
   }
 
@@ -566,6 +576,13 @@ export class App implements AppActions {
       case 'KeyQ':
         this.put();
         break;
+      case 'KeyN': {
+        this.wantMusic = !musicOn();
+        if (this.wantMusic && this.store.settings.sound) startMusic();
+        else stopMusic();
+        toast(this.store.t(musicOn() ? 'music.on' : 'music.off'), 1600);
+        break;
+      }
       case 'KeyT': {
         const r = this.world.toggleCart(this.player);
         toast(this.store.t(`cart.${r}`), 2600);
