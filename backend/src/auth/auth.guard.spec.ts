@@ -2,14 +2,15 @@ import { ExecutionContext, ForbiddenException, UnauthorizedException } from '@ne
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { AdminRole } from '../admins/admin.entity.js';
-import { IS_PUBLIC, ROLES } from './auth.decorators.js';
+import { CUSTOMER, IS_PUBLIC, ROLES } from './auth.decorators.js';
 import { AuthGuard } from './auth.guard.js';
 
 function setup(meta: Record<string, unknown>, admin: object | null, verify = vi.fn().mockResolvedValue({ sub: 1 })) {
   const reflector = { getAllAndOverride: (key: string) => meta[key] } as unknown as Reflector;
   const jwt = { verifyAsync: verify } as unknown as JwtService;
   const repo = { findOneBy: vi.fn().mockResolvedValue(admin) };
-  const guard = new AuthGuard(reflector, jwt, repo as never);
+  const customers = { findOneBy: vi.fn().mockResolvedValue({ id: 7, phone: '+998901234567' }) };
+  const guard = new AuthGuard(reflector, jwt, repo as never, customers as never);
   const req: Record<string, any> = { headers: {} };
   const ctx = {
     getHandler: () => null,
@@ -48,6 +49,25 @@ describe('AuthGuard', () => {
     const { guard, req, ctx } = setup({ [ROLES]: [AdminRole.ADMIN] }, admin(AdminRole.MANAGER));
     req.headers.authorization = 'Bearer t';
     await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('keeps customer tokens out of admin routes', async () => {
+    const { guard, req, ctx } = setup({}, admin(AdminRole.SUPER_ADMIN), vi.fn().mockResolvedValue({ sub: 7, typ: 'customer' }));
+    req.headers.authorization = 'Bearer t';
+    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('keeps admin tokens out of customer routes', async () => {
+    const { guard, req, ctx } = setup({ [CUSTOMER]: true }, admin(AdminRole.SUPER_ADMIN));
+    req.headers.authorization = 'Bearer t';
+    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('lets a customer token into customer routes and sets req.customer', async () => {
+    const { guard, req, ctx } = setup({ [CUSTOMER]: true }, null, vi.fn().mockResolvedValue({ sub: 7, typ: 'customer' }));
+    req.headers.authorization = 'Bearer t';
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+    expect(req.customer).toEqual({ id: 7, phone: '+998901234567' });
   });
 
   it('always lets a super admin in and sets req.admin', async () => {

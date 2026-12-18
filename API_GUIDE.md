@@ -98,7 +98,33 @@ One product:
 
 The cart lives in the app (local storage on web, local DB or state on mobile). The server only sees it when the order is placed. Before checkout, reload the products to show fresh prices and stock.
 
-### 4. Customer sign-up
+### 4. Customer account (sign-up and sign-in)
+
+Customers can make an account with a password. The token they get is a **customer token**: it opens only the `/account/...` routes, never the admin ones.
+
+| Call | What it does |
+|---|---|
+| `POST /account/register` | Sign-up. Body: `fullName`, `phone`, `password` (8+ characters), optional `email`, `address`. **409** if the phone is taken. |
+| `POST /account/login` | Sign-in with `phone` and `password`. **401** wrong phone or password, **429** after 5 wrong tries (wait 15 min). |
+| `GET /account/me` | My profile. |
+| `PATCH /account/me` | Change name, phone, email or address. |
+| `PATCH /account/password` | `currentPassword`, `newPassword`. |
+| `GET /account/orders` | My orders, newest first, with items. |
+| `POST /account/orders` | Place an order as me: same body as `POST /orders` without `customerId`. |
+
+`register` and `login` both return:
+
+```json
+{
+  "accessToken": "eyJhbGciOi...",
+  "expiresIn": "7d",
+  "customer": { "id": 5, "fullName": "Aziz Karimov", "phone": "+998901234567", "email": null, "address": "Toshkent" }
+}
+```
+
+Save `accessToken` on the device and send `Authorization: Bearer <token>` on the `/account` calls. On **401**, delete it and show the sign-in page. In Swagger: press **Authorize** and paste it under **customer**.
+
+### 4b. Guest checkout (no account)
 
 `POST /customers`
 
@@ -106,7 +132,7 @@ The cart lives in the app (local storage on web, local DB or state on mobile). T
 { "fullName": "Aziz Karimov", "phone": "+998901234567", "email": "aziz@example.com", "address": "Toshkent, Chilonzor 5-kvartal, 12-uy" }
 ```
 
-Returns the customer with its `id`. Save the `id` on the device. `email` and `address` are optional. A phone that is already registered returns **409**.
+Still works for buying without an account. Returns the customer with its `id`. Save the `id` on the device. Such a customer has no password, so this phone cannot later be used for `/account/register`. `email` and `address` are optional. A phone that is already registered returns **409**.
 
 ### 5. Place an order
 
@@ -131,7 +157,7 @@ Returns the customer with its `id`. Save the `id` on the device. `email` and `ad
 
 Order statuses: `new` → `confirmed` → `delivering` → `delivered`, or `cancelled`.
 
-> Customers have no sign-in yet, so the shop app cannot list a customer's past orders from the server. Keep the order responses on the device for now.
+> Signed-in customers get their past orders from `GET /account/orders`. For guest orders keep the order responses on the device.
 
 ---
 
