@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../api.dart';
 import '../models.dart';
 import '../session.dart';
 import '../widgets.dart';
+import 'new_order_page.dart';
 
 /// Opens one order. Returns true if it was changed or deleted.
 Future<bool> openOrder(BuildContext context, int id) async {
@@ -57,7 +57,7 @@ class OrdersPage extends StatefulWidget {
 }
 
 class _OrdersPageState extends State<OrdersPage> {
-  OrderStatus? _status = OrderStatus.newOrder;
+  OrderStatus? _status = OrderStatus.new_;
   final _reloader = Reloader();
 
   @override
@@ -66,40 +66,54 @@ class _OrdersPageState extends State<OrdersPage> {
     super.dispose();
   }
 
+  Future<void> _newOrder() async {
+    final id = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => const NewOrderPage()));
+    if (id == null || !mounted) return;
+    _reloader.reload();
+    if (await openOrder(context, id)) _reloader.reload();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return PageBody(
-      child: Column(children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: Row(children: [
-            for (final s in <OrderStatus?>[null, ...OrderStatus.values])
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(s?.label ?? 'Ҳама'),
-                  selected: _status == s,
-                  onSelected: (_) => setState(() => _status = s),
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _newOrder,
+        icon: const Icon(Icons.add_shopping_cart),
+        label: const Text('Фармоиши нав'),
+      ),
+      body: PageBody(
+        child: Column(children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: Row(children: [
+              for (final s in <OrderStatus?>[null, ...OrderStatus.values])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(s?.label ?? 'Ҳама'),
+                    selected: _status == s,
+                    onSelected: (_) => setState(() => _status = s),
+                  ),
                 ),
-              ),
-          ]),
-        ),
-        Expanded(
-          child: PagedList<Order>(
-            key: ValueKey(_status),
-            reloader: _reloader,
-            emptyText: 'Фармоиш нест',
-            load: (page) async => PageResult.fromJson(
-              await context.api.get('/orders', {'page': page, 'limit': 20, 'status': _status?.value}),
-              Order.fromJson,
-            ),
-            itemBuilder: (context, o) => OrderTile(o, onTap: () async {
-              if (await openOrder(context, o.id)) _reloader.reload();
-            }),
+            ]),
           ),
-        ),
-      ]),
+          Expanded(
+            child: PagedList<Order>(
+              key: ValueKey(_status),
+              reloader: _reloader,
+              emptyText: 'Фармоиш нест',
+              load: (page) async {
+                final r = await context.api.orders.findAll(page: page, limit: 20, status: _status);
+                return PageResult(r.data, r.meta);
+              },
+              itemBuilder: (context, o) => OrderTile(o, onTap: () async {
+                if (await openOrder(context, o.id)) _reloader.reload();
+              }),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }
@@ -128,8 +142,8 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final json = await context.api.get('/orders/${widget.orderId}');
-      if (mounted) setState(() => _order = Order.fromJson(json));
+      final order = await context.api.orders.findOne(widget.orderId);
+      if (mounted) setState(() => _order = order);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
@@ -144,7 +158,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     setState(() => _busy = true);
     final ok = await runAction(
       context,
-      () => context.api.patch('/orders/${widget.orderId}/status', {'status': to.value}),
+      () => context.api.orders.updateStatus(widget.orderId, UpdateOrderStatusDto(status: to)),
       success: 'Статус: ${to.label}',
     );
     if (ok) {
@@ -158,14 +172,14 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     final o = _order!;
     final address = TextEditingController(text: o.deliveryAddress);
     final note = TextEditingController(text: o.note ?? '');
-    final saved = await showDialog<bool>(
+    final saved = await showDialog<Object>(
       context: context,
       builder: (_) => EditDialog(
         title: 'Фармоиши №${o.id}',
-        onSave: () => context.api.patch('/orders/${o.id}', {
-          'deliveryAddress': address.text.trim(),
-          'note': emptyToNull(note.text),
-        }),
+        onSave: () => context.api.orders.update(
+          o.id,
+          UpdateOrderDto(deliveryAddress: address.text.trim(), note: emptyToNull(note.text)),
+        ),
         children: [
           TextFormField(
             controller: address,
@@ -182,7 +196,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
         ],
       ),
     );
-    if (saved == true) {
+    if (saved != null) {
       _changed = true;
       _load();
     }
@@ -191,7 +205,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   Future<void> _delete() async {
     if (!await confirm(context, 'Фармоиши №${widget.orderId}-ро нест кунем?', yes: 'Нест кардан', danger: true)) return;
     if (!mounted) return;
-    final ok = await runAction(context, () => context.api.delete('/orders/${widget.orderId}'), success: 'Нест шуд');
+    final ok = await runAction(context, () => context.api.orders.remove(widget.orderId), success: 'Нест шуд');
     if (ok && mounted) Navigator.pop(context, true);
   }
 
@@ -330,7 +344,7 @@ class _Steps extends StatelessWidget {
     if (status == OrderStatus.cancelled) {
       return Text('Фармоиш бекор шудааст', style: TextStyle(color: statusColor(status)));
     }
-    const steps = [OrderStatus.newOrder, OrderStatus.confirmed, OrderStatus.delivering, OrderStatus.delivered];
+    const steps = [OrderStatus.new_, OrderStatus.confirmed, OrderStatus.delivering, OrderStatus.delivered];
     final reached = steps.indexOf(status);
     final scheme = Theme.of(context).colorScheme;
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

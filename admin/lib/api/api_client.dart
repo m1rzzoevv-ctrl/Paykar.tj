@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+typedef Json = Map<String, dynamic>;
+
 /// An error from the server, or no answer at all ([statusCode] 0).
 class ApiException implements Exception {
   ApiException(this.statusCode, this.message);
@@ -14,7 +16,8 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Talks JSON to the Korzinka API. Adds the admin token to every call.
+/// Sends JSON requests to the API: server address, admin token, errors.
+/// The calls themselves are generated from Swagger: see korzinka_api.g.dart.
 class ApiClient {
   ApiClient({required String baseUrl, this.token, this.onUnauthorized})
       : baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), '');
@@ -27,33 +30,17 @@ class ApiClient {
 
   final http.Client _http = http.Client();
 
-  Future<dynamic> get(String path, [Map<String, Object?>? query]) =>
-      _send('GET', path, query: query);
-
-  Future<dynamic> post(String path, Object? body) =>
-      _send('POST', path, body: body);
-
-  Future<dynamic> patch(String path, Object? body) =>
-      _send('PATCH', path, body: body);
-
-  Future<dynamic> delete(String path) => _send('DELETE', path);
-
-  Future<dynamic> _send(
-    String method,
-    String path, {
-    Map<String, Object?>? query,
-    Object? body,
-  }) async {
+  /// Sends one request and returns the decoded JSON answer (null when empty).
+  /// Query values that are null or empty are left out.
+  Future<Object?> send(String method, String path, {Map<String, Object?>? query, Object? body}) async {
     var uri = Uri.parse('$baseUrl$path');
     final params = <String, String>{
       for (final e in (query ?? const {}).entries)
-        if (e.value != null && e.value.toString().isNotEmpty)
-          e.key: e.value.toString(),
+        if (e.value != null && e.value.toString().isNotEmpty) e.key: e.value.toString(),
     };
     if (params.isNotEmpty) uri = uri.replace(queryParameters: params);
 
-    final request = http.Request(method, uri)
-      ..headers['Accept'] = 'application/json';
+    final request = http.Request(method, uri)..headers['Accept'] = 'application/json';
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';

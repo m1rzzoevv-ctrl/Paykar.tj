@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../api.dart';
+import '../models.dart';
 import '../session.dart';
 import '../widgets.dart';
 
@@ -18,17 +18,47 @@ class _ProfilePageState extends State<ProfilePage> {
   final _repeat = TextEditingController();
   bool _busy = false;
 
+  Json? _info;
+  String? _health;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkServer();
+  }
+
+  /// GET / (name and version) and GET /health (is the database up).
+  Future<void> _checkServer() async {
+    setState(() => _health = null);
+    final api = context.api;
+    try {
+      final info = await api.app.getInfo();
+      if (mounted) setState(() => _info = info);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _health = e.message);
+      return;
+    }
+    try {
+      final health = await api.app.health();
+      if (mounted) setState(() => _health = health['database'] == 'up' ? 'база кор мекунад' : 'база: ${health['database']}');
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _health = e.statusCode == 503 ? 'база кор намекунад' : e.message);
+    }
+  }
+
   Future<void> _changePassword() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      await context.api.patch('/auth/password', {'currentPassword': _current.text, 'newPassword': _new.text});
+      await context.api.auth.changePassword(
+        ChangePasswordDto(currentPassword: _current.text, newPassword: _new.text),
+      );
       if (!mounted) return;
       _form.currentState!.reset();
       _current.clear();
       _new.clear();
       _repeat.clear();
-      if (mounted) showMessage(context, 'Парол иваз шуд');
+      showMessage(context, 'Парол иваз шуд');
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message, error: true);
     } finally {
@@ -40,6 +70,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final me = context.me;
     final session = context.session;
+    final info = _info;
     return ListView(padding: const EdgeInsets.all(16), children: [
       PageBody(
         maxWidth: 600,
@@ -51,7 +82,17 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 4),
               Text('Логин: ${me.username}'),
               Text('Нақш: ${me.role.label}'),
-              Text('Сервер: ${session.baseUrl}'),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          SectionCard(
+            title: 'Сервер',
+            trailing: IconButton(onPressed: _checkServer, icon: const Icon(Icons.refresh), tooltip: 'Санҷидан'),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SelectableText('Суроға: ${session.baseUrl}'),
+              if (info != null) Text('API: ${info['name'] ?? '—'} ${info['version'] ?? ''}'),
+              Text('Ҳолат: ${_health ?? '...'}'),
+              SelectableText('Swagger: ${session.baseUrl}${info?['docs'] ?? '/docs'}'),
             ]),
           ),
           const SizedBox(height: 16),

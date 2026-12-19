@@ -22,8 +22,8 @@ class _AdminsPageState extends State<AdminsPage> {
   }
 
   Future<void> _edit([Admin? a]) async {
-    final saved = await showDialog<bool>(context: context, builder: (_) => AdminDialog(admin: a));
-    if (saved == true) {
+    final saved = await showDialog<Object>(context: context, builder: (_) => AdminDialog(admin: a));
+    if (saved != null) {
       _reloader.reload();
       // Editing myself changes the name in the top bar.
       if (mounted && a != null && a.id == context.me.id) context.session.refreshMe();
@@ -35,7 +35,7 @@ class _AdminsPageState extends State<AdminsPage> {
       return;
     }
     if (!mounted) return;
-    if (await runAction(context, () => context.api.delete('/admin/admins/${a.id}'), success: 'Нест шуд')) {
+    if (await runAction(context, () => context.api.admins.remove(a.id), success: 'Нест шуд')) {
       _reloader.reload();
     }
   }
@@ -52,15 +52,15 @@ class _AdminsPageState extends State<AdminsPage> {
       body: PageBody(
         child: PagedList<Admin>(
           reloader: _reloader,
-          load: (page) async => PageResult.fromJson(
-            await context.api.get('/admin/admins', {'page': page, 'limit': 50}),
-            Admin.fromJson,
-          ),
+          load: (page) async {
+            final r = await context.api.admins.findAll(page: page, limit: 50);
+            return PageResult(r.data, r.meta);
+          },
           itemBuilder: (context, a) {
             final roleColor = switch (a.role) {
-              Role.superAdmin => Colors.purple,
-              Role.admin => Colors.blue,
-              Role.manager => Colors.teal,
+              AdminRole.superAdmin => Colors.purple,
+              AdminRole.admin => Colors.blue,
+              AdminRole.manager => Colors.teal,
             };
             return Card(
               child: ListTile(
@@ -114,9 +114,26 @@ class _AdminDialogState extends State<AdminDialog> {
   late final _username = TextEditingController(text: a?.username);
   late final _name = TextEditingController(text: a?.fullName);
   final _password = TextEditingController();
-  late Role _role = a?.role ?? Role.manager;
+  late AdminRole _role = a?.role ?? AdminRole.manager;
   late bool _active = a?.isActive ?? true;
   bool _hide = true;
+
+  Future<Admin> _save() {
+    final password = _password.text.isEmpty ? null : _password.text;
+    if (a == null) {
+      return context.api.admins.create(CreateAdminDto(
+        username: _username.text.trim().toLowerCase(),
+        password: password!,
+        fullName: _name.text.trim(),
+        role: _role,
+        isActive: _active,
+      ));
+    }
+    return context.api.admins.update(
+      a!.id,
+      UpdateAdminDto(fullName: _name.text.trim(), role: _role, isActive: _active, password: password),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -124,19 +141,7 @@ class _AdminDialogState extends State<AdminDialog> {
     final isMe = a?.id == context.me.id;
     return EditDialog(
       title: isNew ? 'Админи нав' : 'Таҳрири ${a!.username}',
-      onSave: () async {
-        final body = <String, Object?>{
-          'fullName': _name.text.trim(),
-          'role': _role.value,
-          'isActive': _active,
-          if (_password.text.isNotEmpty) 'password': _password.text,
-        };
-        if (isNew) {
-          await context.api.post('/admin/admins', {...body, 'username': _username.text.trim().toLowerCase()});
-        } else {
-          await context.api.patch('/admin/admins/${a!.id}', body);
-        }
-      },
+      onSave: _save,
       children: [
         if (isNew)
           TextFormField(
@@ -167,17 +172,17 @@ class _AdminDialogState extends State<AdminDialog> {
             return v!.length < 8 ? 'Ақаллан 8 аломат' : null;
           },
         ),
-        DropdownButtonFormField<Role>(
+        DropdownButtonFormField<AdminRole>(
           initialValue: _role,
           decoration: const InputDecoration(labelText: 'Нақш'),
           items: [
-            for (final r in Role.values)
+            for (final r in AdminRole.values)
               DropdownMenuItem(
                 value: r,
                 child: Text(switch (r) {
-                  Role.superAdmin => '${r.label}: ҳама чиз + админҳо',
-                  Role.admin => '${r.label}: каталог, мизоҷон, фармоишҳо',
-                  Role.manager => '${r.label}: фармоишҳо ва захира',
+                  AdminRole.superAdmin => '${r.label}: ҳама чиз + админҳо',
+                  AdminRole.admin => '${r.label}: каталог, мизоҷон, фармоишҳо',
+                  AdminRole.manager => '${r.label}: фармоишҳо ва захира',
                 }),
               ),
           ],

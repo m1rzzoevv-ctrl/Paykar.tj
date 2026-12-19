@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'api.dart';
+import 'api/api_client.dart';
 import 'models.dart';
 
 /// Server address used until the admin types another one on the sign-in page.
@@ -27,25 +27,26 @@ class Session extends ChangeNotifier {
   /// Why the admin is on the sign-in page, if not by choice.
   String? notice;
 
-  late ApiClient api = _client(null);
+  /// Every API call, generated from Swagger: `api.products.findAll(...)`.
+  late KorzinkaApi api = _connect(null);
 
-  ApiClient _client(String? token) =>
-      ApiClient(baseUrl: baseUrl, token: token, onUnauthorized: _expired);
+  KorzinkaApi _connect(String? token) =>
+      KorzinkaApi(ApiClient(baseUrl: baseUrl, token: token, onUnauthorized: _expired));
 
   /// On app start: sign back in with the saved token, if there is one.
   Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
     baseUrl = prefs.getString(_kUrl) ?? defaultApiUrl;
     final token = prefs.getString(_kToken);
-    api = _client(token);
+    api = _connect(token);
     if (token != null) {
       try {
-        admin = Admin.fromJson(await api.get('/auth/me'));
+        admin = await api.auth.me();
       } on ApiException catch (e) {
         if (e.statusCode == 401) {
           // The saved token is no longer good: forget it.
           await prefs.remove(_kToken);
-          api = _client(null);
+          api = _connect(null);
         } else {
           notice = e.message;
         }
@@ -57,35 +58,34 @@ class Session extends ChangeNotifier {
 
   Future<void> login(String url, String username, String password) async {
     baseUrl = url.trim().replaceAll(RegExp(r'/+$'), '');
-    api = _client(null);
-    final dynamic res;
+    api = _connect(null);
+    final LoginResponseDto res;
     try {
-      res = await api.post('/auth/login', {'username': username.trim(), 'password': password});
+      res = await api.auth.login(LoginDto(username: username.trim(), password: password));
     } on ApiException catch (e) {
       if (e.statusCode == 401) {
         throw ApiException(401, 'Логин ё парол нодуруст, ё ҳисоб баста шудааст.');
       }
       rethrow;
     }
-    final token = res['accessToken'] as String;
-    api.token = token;
-    admin = Admin.fromJson(res['admin']);
+    api.client.token = res.accessToken;
+    admin = res.admin;
     notice = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kUrl, baseUrl);
-    await prefs.setString(_kToken, token);
+    await prefs.setString(_kToken, res.accessToken);
     notifyListeners();
   }
 
   Future<void> refreshMe() async {
-    admin = Admin.fromJson(await api.get('/auth/me'));
+    admin = await api.auth.me();
     notifyListeners();
   }
 
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kToken);
-    api = _client(null);
+    api = _connect(null);
     admin = null;
     notifyListeners();
   }
@@ -97,7 +97,7 @@ class Session extends ChangeNotifier {
   }
 }
 
-/// Gives every page the [Session]: `Session.of(context)`.
+/// Gives every page the [Session]: `context.session`, `context.api`, `context.me`.
 class SessionScope extends InheritedWidget {
   const SessionScope({super.key, required this.session, required super.child});
 
@@ -109,6 +109,6 @@ class SessionScope extends InheritedWidget {
 
 extension SessionOf on BuildContext {
   Session get session => getInheritedWidgetOfExactType<SessionScope>()!.session;
-  ApiClient get api => session.api;
+  KorzinkaApi get api => session.api;
   Admin get me => session.admin!;
 }

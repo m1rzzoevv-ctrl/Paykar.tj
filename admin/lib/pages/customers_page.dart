@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../api.dart';
 import '../models.dart';
 import '../session.dart';
 import '../widgets.dart';
@@ -27,50 +26,67 @@ class _CustomersPageState extends State<CustomersPage> {
     super.dispose();
   }
 
+  Future<void> _open(int id) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => CustomerDetailsPage(customerId: id)),
+    );
+    if (changed == true) _reloader.reload();
+  }
+
+  Future<void> _add() async {
+    final created = await showDialog<Object>(context: context, builder: (_) => const CustomerDialog());
+    if (created is Customer) {
+      _reloader.reload();
+      if (mounted) showMessage(context, 'Мизоҷ илова шуд: ${created.fullName}');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return PageBody(
-      child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: TextField(
-            decoration: const InputDecoration(
-              hintText: 'Ҷустуҷӯ: ном, телефон ё email',
-              prefixIcon: Icon(Icons.search),
-              isDense: true,
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _add,
+        icon: const Icon(Icons.person_add),
+        label: const Text('Мизоҷи нав'),
+      ),
+      body: PageBody(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'Ҷустуҷӯ: ном, телефон ё email',
+                prefixIcon: Icon(Icons.search),
+                isDense: true,
+              ),
+              onChanged: (text) {
+                _debounce?.cancel();
+                _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _search = text.trim()));
+              },
             ),
-            onChanged: (text) {
-              _debounce?.cancel();
-              _debounce = Timer(const Duration(milliseconds: 400), () => setState(() => _search = text.trim()));
-            },
           ),
-        ),
-        Expanded(
-          child: PagedList<Customer>(
-            key: ValueKey(_search),
-            reloader: _reloader,
-            emptyText: 'Мизоҷ ёфт нашуд',
-            load: (page) async => PageResult.fromJson(
-              await context.api.get('/customers', {'page': page, 'limit': 20, 'search': _search}),
-              Customer.fromJson,
-            ),
-            itemBuilder: (context, c) => Card(
-              child: ListTile(
-                leading: CircleAvatar(child: Text(c.fullName.isEmpty ? '?' : c.fullName[0].toUpperCase())),
-                title: Text(c.fullName),
-                subtitle: Text([c.phone, if (c.email != null) c.email!].join(' · ')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  final changed = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(builder: (_) => CustomerDetailsPage(customerId: c.id)),
-                  );
-                  if (changed == true) _reloader.reload();
-                },
+          Expanded(
+            child: PagedList<Customer>(
+              key: ValueKey(_search),
+              reloader: _reloader,
+              emptyText: 'Мизоҷ ёфт нашуд',
+              load: (page) async {
+                final r = await context.api.customers.findAll(page: page, limit: 20, search: _search);
+                return PageResult(r.data, r.meta);
+              },
+              itemBuilder: (context, c) => Card(
+                child: ListTile(
+                  leading: CircleAvatar(child: Text(c.fullName.isEmpty ? '?' : c.fullName[0].toUpperCase())),
+                  title: Text(c.fullName),
+                  subtitle: Text([c.phone, if (c.email != null) c.email!].join(' · ')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _open(c.id),
+                ),
               ),
             ),
           ),
-        ),
-      ]),
+        ]),
+      ),
     );
   }
 }
@@ -105,18 +121,18 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final json = await context.api.get('/customers/${widget.customerId}');
-      if (mounted) setState(() => _customer = Customer.fromJson(json));
+      final customer = await context.api.customers.findOne(widget.customerId);
+      if (mounted) setState(() => _customer = customer);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
   }
 
   Future<void> _edit() async {
-    final saved = await showDialog<bool>(context: context, builder: (_) => CustomerDialog(customer: _customer!));
-    if (saved == true) {
+    final saved = await showDialog<Object>(context: context, builder: (_) => CustomerDialog(customer: _customer));
+    if (saved is Customer) {
       _changed = true;
-      _load();
+      setState(() => _customer = saved);
     }
   }
 
@@ -127,7 +143,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
       return;
     }
     if (!mounted) return;
-    final ok = await runAction(context, () => context.api.delete('/customers/${c.id}'), success: 'Нест шуд');
+    final ok = await runAction(context, () => context.api.customers.remove(c.id), success: 'Нест шуд');
     if (ok && mounted) Navigator.pop(context, true);
   }
 
@@ -175,11 +191,11 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                     child: PagedList<Order>(
                       reloader: _orders,
                       emptyText: 'Фармоиш надорад',
-                      load: (page) async => PageResult.fromJson(
-                        // Paged, unlike GET /customers/:id/orders, which sends every order at once.
-                        await context.api.get('/orders', {'customerId': c.id, 'page': page, 'limit': 20}),
-                        Order.fromJson,
-                      ),
+                      // Paged, unlike GET /customers/:id/orders, which sends every order at once.
+                      load: (page) async {
+                        final r = await context.api.orders.findAll(customerId: c.id, page: page, limit: 20);
+                        return PageResult(r.data, r.meta);
+                      },
                       itemBuilder: (context, o) => OrderTile(
                         o,
                         showCustomer: false,
@@ -208,31 +224,43 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
       );
 }
 
+/// Adds a customer (without [customer]) or edits one. Closes with the saved [Customer].
 class CustomerDialog extends StatefulWidget {
-  const CustomerDialog({super.key, required this.customer});
+  const CustomerDialog({super.key, this.customer});
 
-  final Customer customer;
+  final Customer? customer;
 
   @override
   State<CustomerDialog> createState() => _CustomerDialogState();
 }
 
 class _CustomerDialogState extends State<CustomerDialog> {
-  late final _name = TextEditingController(text: widget.customer.fullName);
-  late final _phone = TextEditingController(text: widget.customer.phone);
-  late final _email = TextEditingController(text: widget.customer.email);
-  late final _address = TextEditingController(text: widget.customer.address);
+  late final c = widget.customer;
+  late final _name = TextEditingController(text: c?.fullName);
+  late final _phone = TextEditingController(text: c?.phone);
+  late final _email = TextEditingController(text: c?.email);
+  late final _address = TextEditingController(text: c?.address);
+
+  Future<Customer> _save() {
+    final name = _name.text.trim();
+    final phone = _phone.text.trim();
+    final email = emptyToNull(_email.text);
+    final address = emptyToNull(_address.text);
+    if (c == null) {
+      return context.api.customers
+          .create(CreateCustomerDto(fullName: name, phone: phone, email: email, address: address));
+    }
+    return context.api.customers.update(
+      c!.id,
+      UpdateCustomerDto(fullName: name, phone: phone, email: email, address: address),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return EditDialog(
-      title: 'Таҳрири мизоҷ',
-      onSave: () => context.api.patch('/customers/${widget.customer.id}', {
-        'fullName': _name.text.trim(),
-        'phone': _phone.text.trim(),
-        'email': emptyToNull(_email.text),
-        'address': emptyToNull(_address.text),
-      }),
+      title: c == null ? 'Мизоҷи нав' : 'Таҳрири мизоҷ',
+      onSave: _save,
       children: [
         TextFormField(
           controller: _name,
@@ -242,7 +270,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
         ),
         TextFormField(
           controller: _phone,
-          decoration: const InputDecoration(labelText: 'Телефон *', hintText: '+998901234567'),
+          decoration: const InputDecoration(labelText: 'Телефон *', hintText: '+992931234567'),
           keyboardType: TextInputType.phone,
           validator: (v) =>
               RegExp(r'^\+?[0-9]{9,15}$').hasMatch(v?.trim() ?? '') ? null : '9-15 рақам, метавонад бо + сар шавад',

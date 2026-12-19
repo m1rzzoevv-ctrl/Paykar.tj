@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../api.dart';
 import '../models.dart';
 import '../session.dart';
 import '../widgets.dart';
@@ -20,7 +19,7 @@ class _ProductsPageState extends State<ProductsPage> {
   Timer? _debounce;
   String _search = '';
   int? _categoryId;
-  List<Category> _categories = const [];
+  List<CategoryWithCountDto> _categories = const [];
 
   @override
   void initState() {
@@ -38,8 +37,8 @@ class _ProductsPageState extends State<ProductsPage> {
 
   Future<void> _loadCategories() async {
     try {
-      final page = PageResult.fromJson(await context.api.get('/categories', {'limit': 100}), Category.fromJson);
-      if (mounted) setState(() => _categories = page.items);
+      final r = await context.api.categories.findAll(limit: 100);
+      if (mounted) setState(() => _categories = r.data);
     } on ApiException {
       // The filter just stays empty; the list itself shows any server error.
     }
@@ -57,22 +56,22 @@ class _ProductsPageState extends State<ProductsPage> {
       showMessage(context, 'Аввал категория илова кунед', error: true);
       return;
     }
-    final saved = await showDialog<bool>(
+    final saved = await showDialog<Object>(
       context: context,
       builder: (_) => ProductDialog(product: p, categories: _categories),
     );
-    if (saved == true) _reloader.reload();
+    if (saved != null) _reloader.reload();
   }
 
   Future<void> _stock(Product p) async {
-    final saved = await showDialog<bool>(context: context, builder: (_) => StockDialog(product: p));
-    if (saved == true) _reloader.reload();
+    final saved = await showDialog<Object>(context: context, builder: (_) => StockDialog(product: p));
+    if (saved != null) _reloader.reload();
   }
 
   Future<void> _delete(Product p) async {
     if (!await confirm(context, '«${p.name}»-ро нест кунем?', yes: 'Нест кардан', danger: true)) return;
     if (!mounted) return;
-    if (await runAction(context, () => context.api.delete('/products/${p.id}'), success: 'Нест шуд')) {
+    if (await runAction(context, () => context.api.products.remove(p.id), success: 'Нест шуд')) {
       _reloader.reload();
     }
   }
@@ -96,7 +95,7 @@ class _ProductsPageState extends State<ProductsPage> {
       decoration: const InputDecoration(isDense: true, labelText: 'Категория'),
       items: [
         const DropdownMenuItem(value: null, child: Text('Ҳама')),
-        for (final c in _categories) DropdownMenuItem(value: c.id, child: Text(c.nameRu, overflow: TextOverflow.ellipsis)),
+        for (final c in _categories) DropdownMenuItem(value: c.id, child: Text(c.title, overflow: TextOverflow.ellipsis)),
       ],
       onChanged: (v) => setState(() => _categoryId = v),
     );
@@ -126,17 +125,17 @@ class _ProductsPageState extends State<ProductsPage> {
               key: ValueKey((_search, _categoryId)),
               reloader: _reloader,
               emptyText: 'Маҳсулот ёфт нашуд',
-              load: (page) async => PageResult.fromJson(
-                await context.api.get('/products', {
-                  'page': page,
-                  'limit': 20,
-                  'includeInactive': true,
-                  'sort': 'name',
-                  'search': _search,
-                  'categoryId': _categoryId,
-                }),
-                Product.fromJson,
-              ),
+              load: (page) async {
+                final r = await context.api.products.findAll(
+                  page: page,
+                  limit: 20,
+                  includeInactive: true,
+                  sort: ProductSort.name,
+                  search: _search,
+                  categoryId: _categoryId,
+                );
+                return PageResult(r.data, r.meta);
+              },
               itemBuilder: (context, p) => _ProductTile(
                 product: p,
                 onTap: () => me.canEditCatalog ? _edit(p) : _stock(p),
@@ -166,6 +165,7 @@ class _ProductTile extends StatelessWidget {
     final p = product;
     final theme = Theme.of(context);
     final stockColor = p.stock == 0 ? Colors.red : (p.stock <= 10 ? Colors.orange : Colors.green);
+    final details = [p.brand, p.size, p.category?.title, p.sku].whereType<String>().where((s) => s.isNotEmpty);
     return Card(
       child: ListTile(
         onTap: onTap,
@@ -179,11 +179,7 @@ class _ProductTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              [if (p.brand.isNotEmpty) p.brand, if (p.size.isNotEmpty) p.size, ?p.category?.nameRu, p.sku].join(' · '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            Text(details.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 4),
             Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(
@@ -243,7 +239,7 @@ class ProductDialog extends StatefulWidget {
   const ProductDialog({super.key, this.product, required this.categories});
 
   final Product? product;
-  final List<Category> categories;
+  final List<CategoryWithCountDto> categories;
 
   @override
   State<ProductDialog> createState() => _ProductDialogState();
@@ -259,31 +255,43 @@ class _ProductDialogState extends State<ProductDialog> {
   late final _oldPrice = TextEditingController(text: p?.oldPrice?.toString());
   late final _image = TextEditingController(text: p?.imageUrl);
   late final _stock = TextEditingController(text: (p?.stock ?? 0).toString());
-  late Unit _unit = p?.unit ?? Unit.piece;
+  late ProductUnit _unit = p?.unit ?? ProductUnit.pc;
   late int? _categoryId = widget.categories.any((c) => c.id == p?.categoryId) ? p!.categoryId : null;
   late bool _active = p?.isActive ?? true;
 
-  Future<void> _save() async {
-    final body = {
-      'sku': _sku.text.trim(),
-      'name': _name.text.trim(),
-      'brand': _brand.text.trim(),
-      'size': _size.text.trim(),
-      'price': int.parse(_price.text),
-      'oldPrice': intOrNull(_oldPrice.text),
-      'unit': _unit.value,
-      'imageUrl': emptyToNull(_image.text),
-      // Stock is set only for a new product. Later it changes by +/- (StockDialog),
-      // so saving this form never undoes stock that orders took meanwhile.
-      if (p == null) 'stock': int.parse(_stock.text),
-      'isActive': _active,
-      'categoryId': _categoryId,
-    };
+  Future<Product> _save() {
     if (p == null) {
-      await context.api.post('/products', body);
-    } else {
-      await context.api.patch('/products/${p!.id}', body);
+      return context.api.products.create(CreateProductDto(
+        sku: _sku.text.trim(),
+        name: _name.text.trim(),
+        brand: _brand.text.trim(),
+        size: _size.text.trim(),
+        price: int.parse(_price.text),
+        oldPrice: intOrNull(_oldPrice.text),
+        unit: _unit,
+        imageUrl: emptyToNull(_image.text),
+        stock: int.parse(_stock.text),
+        isActive: _active,
+        categoryId: _categoryId!,
+      ));
     }
+    // No stock here: it changes only by +/- (StockDialog), so saving this
+    // form never undoes stock that orders took meanwhile.
+    return context.api.products.update(
+      p!.id,
+      UpdateProductDto(
+        sku: _sku.text.trim(),
+        name: _name.text.trim(),
+        brand: _brand.text.trim(),
+        size: _size.text.trim(),
+        price: int.parse(_price.text),
+        oldPrice: intOrNull(_oldPrice.text),
+        unit: _unit,
+        imageUrl: emptyToNull(_image.text),
+        isActive: _active,
+        categoryId: _categoryId,
+      ),
+    );
   }
 
   @override
@@ -307,7 +315,7 @@ class _ProductDialogState extends State<ProductDialog> {
           TextFormField(controller: _brand, decoration: const InputDecoration(labelText: 'Бренд'), maxLength: 80),
           TextFormField(
             controller: _size,
-            decoration: const InputDecoration(labelText: 'Андоза', hintText: '1 L, 500 g'),
+            decoration: const InputDecoration(labelText: 'Андоза', hintText: '1 л, 500 г'),
             maxLength: 40,
           ),
         ),
@@ -322,7 +330,7 @@ class _ProductDialogState extends State<ProductDialog> {
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Категория *'),
           items: [
-            for (final c in widget.categories) DropdownMenuItem(value: c.id, child: Text('${c.nameRu} · ${c.nameUz}')),
+            for (final c in widget.categories) DropdownMenuItem(value: c.id, child: Text(c.title)),
           ],
           validator: (v) => v == null ? 'Интихоб кунед' : null,
           onChanged: (v) => setState(() => _categoryId = v),
@@ -330,7 +338,7 @@ class _ProductDialogState extends State<ProductDialog> {
         pair(
           TextFormField(
             controller: _price,
-            decoration: const InputDecoration(labelText: 'Нарх (сўм) *'),
+            decoration: const InputDecoration(labelText: 'Нарх (сомонӣ) *'),
             keyboardType: TextInputType.number,
             inputFormatters: digitsOnly,
             validator: intRule,
@@ -349,10 +357,10 @@ class _ProductDialogState extends State<ProductDialog> {
           ),
         ),
         pair(
-          DropdownButtonFormField<Unit>(
+          DropdownButtonFormField<ProductUnit>(
             initialValue: _unit,
             decoration: const InputDecoration(labelText: 'Нарх барои'),
-            items: [for (final u in Unit.values) DropdownMenuItem(value: u, child: Text('1 ${u.label}'))],
+            items: [for (final u in ProductUnit.values) DropdownMenuItem(value: u, child: Text('1 ${u.label}'))],
             onChanged: (v) => setState(() => _unit = v!),
           ),
           p == null
@@ -415,8 +423,8 @@ class _StockDialogState extends State<StockDialog> {
     return EditDialog(
       title: 'Захира: ${p.name}',
       onSave: () async {
-        if (_value == 0) return;
-        await context.api.patch('/products/${p.id}/stock', {'delta': _value});
+        if (_value == 0) return null;
+        return context.api.products.changeStock(p.id, StockChangeDto(delta: _value));
       },
       children: [
         Text('Ҳоло: ${p.stock} ${p.unit.label}'),

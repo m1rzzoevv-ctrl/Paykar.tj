@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../api.dart';
 import '../models.dart';
 import '../session.dart';
 import '../widgets.dart';
@@ -16,7 +15,7 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   static const _lowStockLimit = 10;
   int _days = 30;
-  Dashboard? _data;
+  DashboardDto? _data;
   String? _error;
 
   @override
@@ -28,8 +27,8 @@ class _DashboardPageState extends State<DashboardPage> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final json = await context.api.get('/admin/dashboard', {'days': _days, 'lowStock': _lowStockLimit});
-      if (mounted) setState(() => _data = Dashboard.fromJson(json));
+      final data = await context.api.dashboard.get(days: _days, lowStock: _lowStockLimit);
+      if (mounted) setState(() => _data = data);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
@@ -46,10 +45,8 @@ class _DashboardPageState extends State<DashboardPage> {
       return _error != null ? ErrorView(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator());
     }
 
-    final lists = [
-      _topProducts(d),
-      _lowStock(d),
-    ];
+    final byStatus = {for (final s in d.ordersByStatus) s.status: s.count};
+    final lists = [_topProducts(d), _lowStock(d)];
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -64,19 +61,19 @@ class _DashboardPageState extends State<DashboardPage> {
                   child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ),
               _Tiles([
-                _Stat('Фармоишҳо', grouped(d.totals['orders'] ?? 0), Icons.receipt_long),
-                _Stat('Мизоҷон', grouped(d.totals['customers'] ?? 0), Icons.people),
-                _Stat('Маҳсулот', '${d.totals['activeProducts']} / ${d.totals['products']}', Icons.inventory_2,
+                _Stat('Фармоишҳо', grouped(d.totals.orders), Icons.receipt_long),
+                _Stat('Мизоҷон', grouped(d.totals.customers), Icons.people),
+                _Stat('Маҳсулот', '${d.totals.activeProducts} / ${d.totals.products}', Icons.inventory_2,
                     hint: 'фаъол / ҳама'),
-                _Stat('Категорияҳо', grouped(d.totals['categories'] ?? 0), Icons.category),
+                _Stat('Категорияҳо', grouped(d.totals.categories), Icons.category),
               ]),
               const SizedBox(height: 12),
               _Tiles([
-                _Stat('Имрӯз', money(d.revenue['today'] ?? 0), Icons.today),
-                _Stat('Ин моҳ', money(d.revenue['thisMonth'] ?? 0), Icons.calendar_month),
-                _Stat('Супоридашуда', money(d.revenue['delivered'] ?? 0), Icons.check_circle),
-                _Stat('Дар интизор', money(d.revenue['pending'] ?? 0), Icons.hourglass_top),
-                _Stat('Миёнаи фармоиш', money(d.revenue['averageOrder'] ?? 0), Icons.functions),
+                _Stat('Имрӯз', money(d.revenue.today), Icons.today),
+                _Stat('Ин моҳ', money(d.revenue.thisMonth), Icons.calendar_month),
+                _Stat('Супоридашуда', money(d.revenue.delivered), Icons.check_circle),
+                _Stat('Дар интизор', money(d.revenue.pending), Icons.hourglass_top),
+                _Stat('Миёнаи фармоиш', money(d.revenue.averageOrder), Icons.functions),
               ]),
               const SizedBox(height: 16),
               SectionCard(
@@ -100,7 +97,7 @@ class _DashboardPageState extends State<DashboardPage> {
               SectionCard(
                 title: 'Фармоишҳо аз рӯи статус',
                 child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final s in OrderStatus.values) Tag('${s.label}: ${d.ordersByStatus[s] ?? 0}', statusColor(s)),
+                  for (final s in OrderStatus.values) Tag('${s.label}: ${byStatus[s] ?? 0}', statusColor(s)),
                 ]),
               ),
               const SizedBox(height: 16),
@@ -140,7 +137,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _topProducts(Dashboard d) => SectionCard(
+  Widget _topProducts(DashboardDto d) => SectionCard(
         title: 'Бештар фурӯхташуда',
         child: d.topProducts.isEmpty
             ? const _Empty('Ҳоло фурӯш нест')
@@ -157,7 +154,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ]),
       );
 
-  Widget _lowStock(Dashboard d) => SectionCard(
+  Widget _lowStock(DashboardDto d) => SectionCard(
         title: 'Захира кам (≤ $_lowStockLimit)',
         child: d.lowStock.isEmpty
             ? const _Empty('Ҳама маҳсулот кофӣ ҳаст')
@@ -227,7 +224,7 @@ class _Tiles extends StatelessWidget {
 class _SalesChart extends StatelessWidget {
   const _SalesChart(this.days);
 
-  final List<({String date, int orders, int revenue})> days;
+  final List<DaySalesDto> days;
 
   @override
   Widget build(BuildContext context) {
@@ -235,7 +232,7 @@ class _SalesChart extends StatelessWidget {
     final max = days.fold<int>(0, (m, d) => d.revenue > m ? d.revenue : m);
     final totalRevenue = days.fold<int>(0, (s, d) => s + d.revenue);
     final totalOrders = days.fold<int>(0, (s, d) => s + d.orders);
-    String short(String date) => '${date.substring(8, 10)}.${date.substring(5, 7)}';
+    String short(String date) => date.length >= 10 ? '${date.substring(8, 10)}.${date.substring(5, 7)}' : date;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('${money(totalRevenue)} · $totalOrders фармоиш', style: theme.textTheme.bodyMedium),

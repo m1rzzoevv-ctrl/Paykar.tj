@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'api.dart';
 import 'models.dart';
 
 // ---------- Formatting ----------
 
-/// 1250000 -> "1 250 000 сўм"
-String money(num value) => '${grouped(value)} сўм';
+/// 12500 -> "12 500 сомонӣ" (the API's prices are whole somoni, TJS)
+String money(num value) => '${grouped(value)} сомонӣ';
 
 String grouped(num value) {
   final digits = value.round().abs().toString();
@@ -21,9 +20,12 @@ String grouped(num value) {
 
 String two(int n) => n.toString().padLeft(2, '0');
 
-/// "18.12.2026 14:05"
-String dateTime(DateTime? d) =>
-    d == null ? '—' : '${two(d.day)}.${two(d.month)}.${d.year} ${two(d.hour)}:${two(d.minute)}';
+/// "18.12.2026 14:05", in this device's time zone.
+String dateTime(DateTime? date) {
+  if (date == null) return '—';
+  final d = date.toLocal();
+  return '${two(d.day)}.${two(d.month)}.${d.year} ${two(d.hour)}:${two(d.minute)}';
+}
 
 const narrowWidth = 700.0;
 bool isNarrow(BuildContext context) => MediaQuery.sizeOf(context).width < narrowWidth;
@@ -139,7 +141,7 @@ class ErrorView extends StatelessWidget {
 // ---------- Badges ----------
 
 Color statusColor(OrderStatus s) => switch (s) {
-      OrderStatus.newOrder => Colors.blue,
+      OrderStatus.new_ => Colors.blue,
       OrderStatus.confirmed => Colors.indigo,
       OrderStatus.delivering => Colors.orange,
       OrderStatus.delivered => Colors.green,
@@ -302,7 +304,9 @@ class _PagedListState<T> extends State<PagedList<T>> {
 // ---------- Forms ----------
 
 /// A form in a dialog (full screen on phones). [onSave] calls the server;
-/// its error is shown inside the dialog, and on success the dialog closes with `true`.
+/// its error is shown inside the dialog. On success the dialog closes with
+/// what [onSave] returned (the created or changed item), or `true`.
+/// Open it with `showDialog<Object>` and check the result for null.
 class EditDialog extends StatefulWidget {
   const EditDialog({
     super.key,
@@ -314,7 +318,7 @@ class EditDialog extends StatefulWidget {
 
   final String title;
   final List<Widget> children;
-  final Future<void> Function() onSave;
+  final Future<Object?> Function() onSave;
   final String saveLabel;
 
   @override
@@ -333,8 +337,8 @@ class _EditDialogState extends State<EditDialog> {
       _error = null;
     });
     try {
-      await widget.onSave();
-      if (mounted) Navigator.pop(context, true);
+      final result = await widget.onSave();
+      if (mounted) Navigator.pop<Object>(context, result ?? true);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -382,7 +386,7 @@ class _EditDialogState extends State<EditDialog> {
       title: Text(widget.title),
       content: SizedBox(width: 480, child: SingleChildScrollView(child: form)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Бекор')),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Бекор')),
         saveButton,
       ],
     );

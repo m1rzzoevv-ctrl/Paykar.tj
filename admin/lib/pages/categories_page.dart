@@ -20,19 +20,19 @@ class _CategoriesPageState extends State<CategoriesPage> {
     super.dispose();
   }
 
-  Future<void> _edit([Category? c]) async {
-    final saved = await showDialog<bool>(context: context, builder: (_) => CategoryDialog(category: c));
-    if (saved == true) _reloader.reload();
+  Future<void> _edit([CategoryWithCountDto? c]) async {
+    final saved = await showDialog<Object>(context: context, builder: (_) => CategoryDialog(category: c));
+    if (saved != null) _reloader.reload();
   }
 
-  Future<void> _delete(Category c) async {
-    if ((c.productCount ?? 0) > 0) {
+  Future<void> _delete(CategoryWithCountDto c) async {
+    if (c.productCount > 0) {
       showMessage(context, 'Дар категория ${c.productCount} маҳсулот ҳаст. Аввал онҳоро гузаронед.', error: true);
       return;
     }
-    if (!await confirm(context, '«${c.nameRu}»-ро нест кунем?', yes: 'Нест кардан', danger: true)) return;
+    if (!await confirm(context, '«${c.title}»-ро нест кунем?', yes: 'Нест кардан', danger: true)) return;
     if (!mounted) return;
-    if (await runAction(context, () => context.api.delete('/categories/${c.id}'), success: 'Нест шуд')) {
+    if (await runAction(context, () => context.api.categories.remove(c.id), success: 'Нест шуд')) {
       _reloader.reload();
     }
   }
@@ -46,20 +46,20 @@ class _CategoriesPageState extends State<CategoriesPage> {
         label: const Text('Категория'),
       ),
       body: PageBody(
-        child: PagedList<Category>(
+        child: PagedList<CategoryWithCountDto>(
           reloader: _reloader,
           emptyText: 'Категория нест',
-          load: (page) async => PageResult.fromJson(
-            await context.api.get('/categories', {'page': page, 'limit': 50}),
-            Category.fromJson,
-          ),
+          load: (page) async {
+            final r = await context.api.categories.findAll(page: page, limit: 50);
+            return PageResult(r.data, r.meta);
+          },
           itemBuilder: (context, c) => Card(
             child: ListTile(
               onTap: () => _edit(c),
               leading: CircleAvatar(child: Text('${c.sortOrder}')),
               isThreeLine: true,
-              title: Text(c.nameRu),
-              subtitle: Text('${c.nameUz} · ${c.nameEn}\n${c.slug} · ${c.productCount ?? 0} маҳсулот'),
+              title: Text(c.title),
+              subtitle: Text('${c.nameRu} · ${c.nameEn}\n${c.slug} · ${c.productCount} маҳсулот'),
               trailing: PopupMenuButton<String>(
                 onSelected: (v) => v == 'edit' ? _edit(c) : _delete(c),
                 itemBuilder: (_) => const [
@@ -78,7 +78,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
 class CategoryDialog extends StatefulWidget {
   const CategoryDialog({super.key, this.category});
 
-  final Category? category;
+  final CategoryWithCountDto? category;
 
   @override
   State<CategoryDialog> createState() => _CategoryDialogState();
@@ -87,24 +87,25 @@ class CategoryDialog extends StatefulWidget {
 class _CategoryDialogState extends State<CategoryDialog> {
   late final c = widget.category;
   late final _slug = TextEditingController(text: c?.slug);
+  late final _tg = TextEditingController(text: c?.nameTg);
   late final _ru = TextEditingController(text: c?.nameRu);
-  late final _uz = TextEditingController(text: c?.nameUz);
   late final _en = TextEditingController(text: c?.nameEn);
   late final _order = TextEditingController(text: (c?.sortOrder ?? 0).toString());
 
-  Future<void> _save() async {
-    final body = {
-      'slug': _slug.text.trim(),
-      'nameRu': _ru.text.trim(),
-      'nameUz': _uz.text.trim(),
-      'nameEn': _en.text.trim(),
-      'sortOrder': int.parse(_order.text),
-    };
+  Future<Category> _save() {
+    final slug = _slug.text.trim();
+    final tg = _tg.text.trim();
+    final ru = _ru.text.trim();
+    final en = _en.text.trim();
+    final order = int.parse(_order.text);
     if (c == null) {
-      await context.api.post('/categories', body);
-    } else {
-      await context.api.patch('/categories/${c!.id}', body);
+      return context.api.categories
+          .create(CreateCategoryDto(slug: slug, nameTg: tg, nameRu: ru, nameEn: en, sortOrder: order));
     }
+    return context.api.categories.update(
+      c!.id,
+      UpdateCategoryDto(slug: slug, nameTg: tg, nameRu: ru, nameEn: en, sortOrder: order),
+    );
   }
 
   @override
@@ -114,14 +115,14 @@ class _CategoryDialogState extends State<CategoryDialog> {
       onSave: _save,
       children: [
         TextFormField(
-          controller: _ru,
-          decoration: const InputDecoration(labelText: 'Ном (русӣ) *'),
+          controller: _tg,
+          decoration: const InputDecoration(labelText: 'Ном (тоҷикӣ) *'),
           validator: requiredRule,
           maxLength: 120,
         ),
         TextFormField(
-          controller: _uz,
-          decoration: const InputDecoration(labelText: 'Ном (ӯзбекӣ) *'),
+          controller: _ru,
+          decoration: const InputDecoration(labelText: 'Ном (русӣ) *'),
           validator: requiredRule,
           maxLength: 120,
         ),
