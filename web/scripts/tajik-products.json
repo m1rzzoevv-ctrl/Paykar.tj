@@ -1018,6 +1018,1639 @@
       "price": 6900,
       "unit": "pc",
       "stock": 60
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-3",
+      "name": "Шарбати ангур",
+      "brand": "Боғи Ҳисор",
+      "size": "1 L",
+      "price": 14950,
+      "unit": "pc",
+      "stock": 61
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-5",
+      "name": "Шарбати апелсин",
+      "brand": "Боғи Ҳисор",
+      "size": "1 L",
+      "price": 13800,
+      "unit": "pc",
+      "stock": 75
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-6",
+      "name": "Шарбати олуболу",
+      "brand": "Боғи Ҳисор",
+      "size": "1 L",
+      "price": 14950,
+      "oldPrice": 16100,
+      "unit": "pc",
+      "stock": 82
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-7",
+      "name": "Шарбати зардолу",
+      "brand": "Боғи Ҳисор",
+      "size": "1 L",
+      "price": 12650,
+      "unit": "pc",
+      "stock": 89
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-8",
+      "name": "Шарбати мултифрукт",
+      "brand": "Боғи Ҳисор",
+      "size": "1 L",
+      "price": 13800,
+      "unit": "pc",
+      "stock": 96
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-9",
+      "name": "Лимонади лимӯ",
+      "brand": "Зарафшон",
+      "size": "1.5 L",
+      "price": 9200,
+      "unit": "pc",
+      "stock": 43
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-10",
+      "name": "Лимонади нок",
+      "brand": "Зарафшон",
+      "size": "1.5 L",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 50
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-11",
+      "name": "Лимонади тархун",
+      "brand": "Зарафшон",
+      "size": "1.5 L",
+      "price": 9200,
+      "unit": "pc",
+      "stock": 57
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-12",
+      "name": "Лимонади дюшес",
+      "brand": "Зарафшон",
+      "size": "1.5 L",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 64
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-13",
+      "name": "Оби кӯҳии Помир",
+      "brand": "Помир",
+      "size": "0.5 L",
+      "price": 2300,
+      "unit": "pc",
+      "stock": 71
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-14",
+      "name": "Оби кӯҳии Помир",
+      "brand": "Помир",
+      "size": "1 L",
+      "price": 3450,
+      "unit": "pc",
+      "stock": 78
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-15",
+      "name": "Оби кӯҳии Помир",
+      "brand": "Помир",
+      "size": "5 L",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 85
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-16",
+      "name": "Чойи кабуд бо бергамот",
+      "brand": "Сомон",
+      "size": "100 g",
+      "price": 16100,
+      "unit": "pc",
+      "stock": 92
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-17",
+      "name": "Чойи кабуд бо лимӯ",
+      "brand": "Сомон",
+      "size": "100 g",
+      "price": 17250,
+      "unit": "pc",
+      "stock": 99
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-18",
+      "name": "Чойи кабуд бо наъно",
+      "brand": "Сомон",
+      "size": "100 g",
+      "price": 18400,
+      "unit": "pc",
+      "stock": 46
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-19",
+      "name": "Чойи кабуд бо ҷосмин",
+      "brand": "Сомон",
+      "size": "100 g",
+      "price": 19550,
+      "unit": "pc",
+      "stock": 53
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-20",
+      "name": "Айрон",
+      "brand": "Шири Ҳисор",
+      "size": "0.5 L",
+      "price": 5750,
+      "unit": "pc",
+      "stock": 60
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-21",
+      "name": "Тан",
+      "brand": "Шири Ҳисор",
+      "size": "1 L",
+      "price": 9200,
+      "unit": "pc",
+      "stock": 67
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-22",
+      "name": "Қаҳваи дона",
+      "brand": "Сомон",
+      "size": "250 g",
+      "price": 63250,
+      "oldPrice": 71300,
+      "unit": "pc",
+      "stock": 74
+    },
+    {
+      "cat": "drinks",
+      "sku": "tj2-drinks-23",
+      "name": "Какао",
+      "brand": "Сомон",
+      "size": "200 g",
+      "price": 25300,
+      "unit": "pc",
+      "stock": 81
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-24",
+      "name": "Йогурти табиӣ",
+      "brand": "Шири Ҳисор",
+      "size": "400 g",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 88
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-25",
+      "name": "Йогурти клубника",
+      "brand": "Шири Ҳисор",
+      "size": "400 g",
+      "price": 11500,
+      "unit": "pc",
+      "stock": 95
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-26",
+      "name": "Йогурти шафтолу",
+      "brand": "Шири Ҳисор",
+      "size": "400 g",
+      "price": 10350,
+      "oldPrice": 12650,
+      "unit": "pc",
+      "stock": 42
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-27",
+      "name": "Йогурти ангат",
+      "brand": "Шири Ҳисор",
+      "size": "400 g",
+      "price": 11500,
+      "unit": "pc",
+      "stock": 49
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-28",
+      "name": "Йогурти кулфинай",
+      "brand": "Шири Ҳисор",
+      "size": "400 g",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 56
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-29",
+      "name": "Шири пастеризатсия 2.5%",
+      "brand": "Шири Ҳисор",
+      "size": "1 L",
+      "price": 9200,
+      "unit": "pc",
+      "stock": 63
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-30",
+      "name": "Шири пастеризатсия 3.2%",
+      "brand": "Шири Ҳисор",
+      "size": "1 L",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 70
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-31",
+      "name": "Шири пастеризатсия 6%",
+      "brand": "Шири Ҳисор",
+      "size": "1 L",
+      "price": 11500,
+      "unit": "pc",
+      "stock": 77
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-32",
+      "name": "Қаймоқи 15%",
+      "brand": "Шири Ҳисор",
+      "size": "200 g",
+      "price": 9200,
+      "unit": "pc",
+      "stock": 84
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-33",
+      "name": "Қаймоқи 20%",
+      "brand": "Шири Ҳисор",
+      "size": "200 g",
+      "price": 11500,
+      "unit": "pc",
+      "stock": 91
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-34",
+      "name": "Қаймоқи 30%",
+      "brand": "Шири Ҳисор",
+      "size": "200 g",
+      "price": 13800,
+      "unit": "pc",
+      "stock": 98
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-35",
+      "name": "Панири Голланд",
+      "brand": "Помир",
+      "size": "300 g",
+      "price": 34500,
+      "unit": "pc",
+      "stock": 45
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-36",
+      "name": "Панири Российский",
+      "brand": "Помир",
+      "size": "300 g",
+      "price": 37950,
+      "unit": "pc",
+      "stock": 52
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-37",
+      "name": "Панири Сулугуни",
+      "brand": "Помир",
+      "size": "300 g",
+      "price": 41400,
+      "unit": "pc",
+      "stock": 59
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-38",
+      "name": "Панири Брынза",
+      "brand": "Помир",
+      "size": "300 g",
+      "price": 44850,
+      "unit": "pc",
+      "stock": 66
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-39",
+      "name": "Кефири 1%",
+      "brand": "Шири Ҳисор",
+      "size": "1 L",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 73
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-40",
+      "name": "Масла 72%",
+      "brand": "Шири Ҳисор",
+      "size": "180 g",
+      "price": 20700,
+      "unit": "pc",
+      "stock": 80
+    },
+    {
+      "cat": "dairy",
+      "sku": "tj2-dairy-41",
+      "name": "Тухми мурғ C0",
+      "brand": "Деҳқон",
+      "size": "30 дона",
+      "price": 48300,
+      "oldPrice": 52900,
+      "unit": "pc",
+      "stock": 87
+    },
+    {
+      "cat": "bread",
+      "sku": "tj2-bread-42",
+      "name": "Нони гандумӣ",
+      "brand": "Нонвойхонаи Сомон",
+      "size": "500 g",
+      "price": 4600,
+      "unit": "pc",
+      "stock": 94
+    },
+    {
+      "cat": "bread",
+      "sku": "tj2-bread-43",
+      "name": "Нони сабӯсдор",
+      "brand": "Нонвойхонаи Сомон",
+      "size": "500 g",
+      "price": 5175,
+      "unit": "pc",
+      "stock": 41
+    },
+    {
+      "cat": "bread",
+      "sku": "tj2-bread-44",
+      "name": "Нони тостӣ",
+      "brand": "Нонвойхонаи Сомон",
+      "size": "500 g",
+      "price": 5750,
+      "unit": "pc",
+      "stock": 48
+    },
+    {
+      "cat": "bread",
+      "sku": "tj2-bread-45",
+      "name": "Батони буридашуда",
+      "brand": "Нонвойхонаи Сомон",
+      "size": "500 g",
+      "price": 6325,
+      "unit": "pc",
+      "stock": 55
+    },
+    {
+      "cat": "bread",
+      "sku": "tj2-bread-46",
+      "name": "Нони ҷавдории сиёҳ",
+      "brand": "Нонвойхонаи Сомон",
+      "size": "500 g",
+      "price": 6900,
+      "unit": "pc",
+      "stock": 62
+    },
+    {
+      "cat": "bread",
+      "sku": "tj2-bread-47",
+      "name": "Кулчаи ширмол",
+      "size": "1 дона",
+      "price": 3450,
+      "unit": "pc",
+      "stock": 69
+    },
+    {
+      "cat": "bread",
+      "sku": "tj2-bread-48",
+      "name": "Фатири равғанӣ",
+      "size": "1 дона",
+      "price": 4600,
+      "unit": "pc",
+      "stock": 76
+    },
+    {
+      "cat": "bread",
+      "sku": "tj2-bread-49",
+      "name": "Нони тандурии кунҷидӣ",
+      "size": "1 дона",
+      "price": 5750,
+      "unit": "pc",
+      "stock": 83
+    },
+    {
+      "cat": "bread",
+      "sku": "tj2-bread-50",
+      "name": "Нони обӣ",
+      "size": "1 дона",
+      "price": 6900,
+      "unit": "pc",
+      "stock": 90
+    },
+    {
+      "cat": "bread",
+      "sku": "tj2-bread-51",
+      "name": "Булочка бо мавиз",
+      "brand": "Сомон",
+      "size": "1 дона",
+      "price": 4025,
+      "unit": "pc",
+      "stock": 97
+    },
+    {
+      "cat": "bread",
+      "sku": "tj2-bread-52",
+      "name": "Пирожки бо картошка",
+      "brand": "Сомон",
+      "size": "1 дона",
+      "price": 3450,
+      "unit": "pc",
+      "stock": 44
+    },
+    {
+      "cat": "cakes",
+      "sku": "tj2-cakes-53",
+      "name": "Торти Чизкейк",
+      "brand": "Ширинии Душанбе",
+      "size": "1 kg",
+      "price": 115000,
+      "unit": "pc",
+      "stock": 51
+    },
+    {
+      "cat": "cakes",
+      "sku": "tj2-cakes-54",
+      "name": "Торти Красный бархат",
+      "brand": "Ширинии Душанбе",
+      "size": "1 kg",
+      "price": 124200,
+      "unit": "pc",
+      "stock": 58
+    },
+    {
+      "cat": "cakes",
+      "sku": "tj2-cakes-55",
+      "name": "Торти Тирамису",
+      "brand": "Ширинии Душанбе",
+      "size": "1 kg",
+      "price": 133400,
+      "unit": "pc",
+      "stock": 65
+    },
+    {
+      "cat": "cakes",
+      "sku": "tj2-cakes-56",
+      "name": "Торти мевагӣ",
+      "brand": "Ширинии Душанбе",
+      "size": "1 kg",
+      "price": 142600,
+      "oldPrice": 138000,
+      "unit": "pc",
+      "stock": 72
+    },
+    {
+      "cat": "cakes",
+      "sku": "tj2-cakes-57",
+      "name": "Торти Птичье молоко",
+      "brand": "Ширинии Душанбе",
+      "size": "1 kg",
+      "price": 151800,
+      "unit": "pc",
+      "stock": 79
+    },
+    {
+      "cat": "cakes",
+      "sku": "tj2-cakes-58",
+      "name": "Торти Сникерс",
+      "brand": "Ширинии Душанбе",
+      "size": "1 kg",
+      "price": 161000,
+      "unit": "pc",
+      "stock": 86
+    },
+    {
+      "cat": "cakes",
+      "sku": "tj2-cakes-59",
+      "name": "Пирожни Эклер",
+      "brand": "Ширинии Душанбе",
+      "size": "300 g",
+      "price": 20700,
+      "unit": "pc",
+      "stock": 93
+    },
+    {
+      "cat": "cakes",
+      "sku": "tj2-cakes-60",
+      "name": "Пирожни Картошка",
+      "brand": "Ширинии Душанбе",
+      "size": "300 g",
+      "price": 24150,
+      "unit": "pc",
+      "stock": 40
+    },
+    {
+      "cat": "cakes",
+      "sku": "tj2-cakes-61",
+      "name": "Рулети шоколадӣ",
+      "brand": "Ширинии Душанбе",
+      "size": "300 g",
+      "price": 27600,
+      "unit": "pc",
+      "stock": 47
+    },
+    {
+      "cat": "cakes",
+      "sku": "tj2-cakes-62",
+      "name": "Кекси мавизӣ",
+      "brand": "Ширинии Душанбе",
+      "size": "300 g",
+      "price": 31050,
+      "unit": "pc",
+      "stock": 54
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-63",
+      "name": "Гӯшти гов бе устухон",
+      "price": 92000,
+      "unit": "kg",
+      "stock": 103
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-64",
+      "name": "Гӯшти гӯсфанд барои палов",
+      "price": 101200,
+      "unit": "kg",
+      "stock": 114
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-65",
+      "name": "Ҷигари гов",
+      "price": 51750,
+      "unit": "kg",
+      "stock": 125
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-66",
+      "name": "Дили мурғ",
+      "price": 34500,
+      "unit": "kg",
+      "stock": 56
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-67",
+      "name": "Болҳои мурғ",
+      "price": 32200,
+      "oldPrice": 36800,
+      "unit": "kg",
+      "stock": 67
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-68",
+      "name": "Кабоби тайёр",
+      "price": 109250,
+      "unit": "kg",
+      "stock": 78
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-69",
+      "name": "Гӯшти гов барои шӯрбо",
+      "price": 69000,
+      "unit": "kg",
+      "stock": 89
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-70",
+      "name": "Моҳии лаққа",
+      "price": 46000,
+      "unit": "kg",
+      "stock": 100
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-71",
+      "name": "Ҳасиби ҷӯшонида",
+      "brand": "Деҳқон",
+      "size": "400 g",
+      "price": 29900,
+      "unit": "pc",
+      "stock": 57
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-72",
+      "name": "Ҳасиби салями",
+      "brand": "Деҳқон",
+      "size": "400 g",
+      "price": 34500,
+      "unit": "pc",
+      "stock": 64
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-73",
+      "name": "Ветчина",
+      "brand": "Деҳқон",
+      "size": "400 g",
+      "price": 39100,
+      "unit": "pc",
+      "stock": 71
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-74",
+      "name": "Сосискаи ширӣ",
+      "brand": "Деҳқон",
+      "size": "400 g",
+      "price": 43700,
+      "unit": "pc",
+      "stock": 78
+    },
+    {
+      "cat": "meat",
+      "sku": "tj2-meat-75",
+      "name": "Сарделка",
+      "brand": "Деҳқон",
+      "size": "400 g",
+      "price": 48300,
+      "unit": "pc",
+      "stock": 85
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-76",
+      "name": "Биринҷи Девзира",
+      "brand": "Деҳқон",
+      "size": "2 kg",
+      "price": 27600,
+      "oldPrice": 34500,
+      "unit": "pc",
+      "stock": 92
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-77",
+      "name": "Биринҷи Лазер",
+      "brand": "Деҳқон",
+      "size": "2 kg",
+      "price": 32200,
+      "unit": "pc",
+      "stock": 99
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-78",
+      "name": "Биринҷи Ҷасмин",
+      "brand": "Деҳқон",
+      "size": "2 kg",
+      "price": 36800,
+      "unit": "pc",
+      "stock": 46
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-79",
+      "name": "Биринҷи Бойнпазӣ",
+      "brand": "Деҳқон",
+      "size": "2 kg",
+      "price": 41400,
+      "unit": "pc",
+      "stock": 53
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-80",
+      "name": "Макарон Спагетти",
+      "brand": "Зарафшон",
+      "size": "500 g",
+      "price": 6900,
+      "unit": "pc",
+      "stock": 60
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-81",
+      "name": "Макарон Пенне",
+      "brand": "Зарафшон",
+      "size": "500 g",
+      "price": 8050,
+      "unit": "pc",
+      "stock": 67
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-82",
+      "name": "Макарон Фусилли",
+      "brand": "Зарафшон",
+      "size": "500 g",
+      "price": 9200,
+      "unit": "pc",
+      "stock": 74
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-83",
+      "name": "Макарон Шохча",
+      "brand": "Зарафшон",
+      "size": "500 g",
+      "price": 6900,
+      "unit": "pc",
+      "stock": 81
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-84",
+      "name": "Макарон Угрои майда",
+      "brand": "Зарафшон",
+      "size": "500 g",
+      "price": 8050,
+      "unit": "pc",
+      "stock": 88
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-85",
+      "name": "Ҳанути зира",
+      "brand": "Сомон",
+      "size": "50 g",
+      "price": 5750,
+      "unit": "pc",
+      "stock": 95
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-86",
+      "name": "Ҳанути мурчи сиёҳ",
+      "brand": "Сомон",
+      "size": "50 g",
+      "price": 6900,
+      "unit": "pc",
+      "stock": 42
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-87",
+      "name": "Ҳанути қаламфури сурх",
+      "brand": "Сомон",
+      "size": "50 g",
+      "price": 8050,
+      "unit": "pc",
+      "stock": 49
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-88",
+      "name": "Ҳанути зарчӯба",
+      "brand": "Сомон",
+      "size": "50 g",
+      "price": 5750,
+      "unit": "pc",
+      "stock": 56
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-89",
+      "name": "Ҳанути кашниз",
+      "brand": "Сомон",
+      "size": "50 g",
+      "price": 6900,
+      "unit": "pc",
+      "stock": 63
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-90",
+      "name": "Ҳанути барги лавр",
+      "brand": "Сомон",
+      "size": "50 g",
+      "price": 8050,
+      "unit": "pc",
+      "stock": 70
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-91",
+      "name": "Ярмаи ҷав",
+      "brand": "Деҳқон",
+      "size": "1 kg",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 77
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-92",
+      "name": "Ярмаи гандум",
+      "brand": "Деҳқон",
+      "size": "1 kg",
+      "price": 11500,
+      "unit": "pc",
+      "stock": 84
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-93",
+      "name": "Овёс",
+      "brand": "Деҳқон",
+      "size": "1 kg",
+      "price": 12650,
+      "unit": "pc",
+      "stock": 91
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-94",
+      "name": "Манна",
+      "brand": "Деҳқон",
+      "size": "1 kg",
+      "price": 13800,
+      "unit": "pc",
+      "stock": 98
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-95",
+      "name": "Нахӯди зард",
+      "brand": "Деҳқон",
+      "size": "1 kg",
+      "price": 14950,
+      "unit": "pc",
+      "stock": 45
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-96",
+      "name": "Равғани зайтун",
+      "brand": "Зарафшон",
+      "size": "1 L",
+      "price": 51750,
+      "unit": "pc",
+      "stock": 52
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-97",
+      "name": "Равғани ҷуворимакка",
+      "brand": "Зарафшон",
+      "size": "1 L",
+      "price": 63250,
+      "unit": "pc",
+      "stock": 59
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-98",
+      "name": "Равғани кунҷид",
+      "brand": "Зарафшон",
+      "size": "1 L",
+      "price": 74750,
+      "unit": "pc",
+      "stock": 66
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-99",
+      "name": "Майонез",
+      "brand": "Деҳқон",
+      "size": "400 g",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 73
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-100",
+      "name": "Кетчуп",
+      "brand": "Деҳқон",
+      "size": "400 g",
+      "price": 11500,
+      "unit": "pc",
+      "stock": 80
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-101",
+      "name": "Хардал",
+      "brand": "Деҳқон",
+      "size": "400 g",
+      "price": 12650,
+      "unit": "pc",
+      "stock": 87
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-102",
+      "name": "Сирко",
+      "brand": "Деҳқон",
+      "size": "400 g",
+      "price": 13800,
+      "unit": "pc",
+      "stock": 94
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-103",
+      "name": "Нахӯди консервӣ",
+      "brand": "Деҳқон",
+      "size": "450 g",
+      "price": 11500,
+      "unit": "pc",
+      "stock": 41
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-104",
+      "name": "Лӯбиёи консервӣ",
+      "brand": "Деҳқон",
+      "size": "450 g",
+      "price": 12650,
+      "unit": "pc",
+      "stock": 48
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-105",
+      "name": "Ҷуворимаккаи консервӣ",
+      "brand": "Деҳқон",
+      "size": "450 g",
+      "price": 13800,
+      "unit": "pc",
+      "stock": 55
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-106",
+      "name": "Бодиринги намакин",
+      "brand": "Деҳқон",
+      "size": "450 g",
+      "price": 14950,
+      "unit": "pc",
+      "stock": 62
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-107",
+      "name": "Помидори намакин",
+      "brand": "Деҳқон",
+      "size": "450 g",
+      "price": 16100,
+      "unit": "pc",
+      "stock": 69
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-108",
+      "name": "Лечо",
+      "brand": "Деҳқон",
+      "size": "450 g",
+      "price": 17250,
+      "unit": "pc",
+      "stock": 76
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-109",
+      "name": "Орди ҷавдорӣ",
+      "brand": "Деҳқон",
+      "size": "1 kg",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 83
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-110",
+      "name": "Хамиртуруш",
+      "brand": "Сомон",
+      "size": "100 g",
+      "price": 4600,
+      "unit": "pc",
+      "stock": 90
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-111",
+      "name": "Асал",
+      "brand": "Боғи Ҳисор",
+      "size": "500 g",
+      "price": 43700,
+      "oldPrice": 51750,
+      "unit": "pc",
+      "stock": 97
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-112",
+      "name": "Мураббои зардолу",
+      "brand": "Боғи Ҳисор",
+      "size": "400 g",
+      "price": 18400,
+      "unit": "pc",
+      "stock": 44
+    },
+    {
+      "cat": "grocery",
+      "sku": "tj2-grocery-113",
+      "name": "Мураббои олуболу",
+      "brand": "Боғи Ҳисор",
+      "size": "400 g",
+      "price": 19550,
+      "unit": "pc",
+      "stock": 51
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-114",
+      "name": "Шоколад бо фундуқ",
+      "brand": "Ширинии Душанбе",
+      "size": "90 g",
+      "price": 11500,
+      "unit": "pc",
+      "stock": 58
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-115",
+      "name": "Шоколад бо бодом",
+      "brand": "Ширинии Душанбе",
+      "size": "90 g",
+      "price": 12650,
+      "unit": "pc",
+      "stock": 65
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-116",
+      "name": "Шоколад бо мавиз",
+      "brand": "Ширинии Душанбе",
+      "size": "90 g",
+      "price": 13800,
+      "unit": "pc",
+      "stock": 72
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-117",
+      "name": "Шоколад бо ширӣ-сафед",
+      "brand": "Ширинии Душанбе",
+      "size": "90 g",
+      "price": 14950,
+      "unit": "pc",
+      "stock": 79
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-118",
+      "name": "Конфети Ширин",
+      "brand": "Ширинии Душанбе",
+      "size": "300 g",
+      "price": 17250,
+      "unit": "pc",
+      "stock": 86
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-119",
+      "name": "Конфети карамел",
+      "brand": "Ширинии Душанбе",
+      "size": "300 g",
+      "price": 19550,
+      "unit": "pc",
+      "stock": 93
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-120",
+      "name": "Ирис",
+      "brand": "Ширинии Душанбе",
+      "size": "300 g",
+      "price": 21850,
+      "unit": "pc",
+      "stock": 40
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-121",
+      "name": "Мармелад",
+      "brand": "Ширинии Душанбе",
+      "size": "300 g",
+      "price": 24150,
+      "unit": "pc",
+      "stock": 47
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-122",
+      "name": "Зефир",
+      "brand": "Ширинии Душанбе",
+      "size": "300 g",
+      "price": 26450,
+      "unit": "pc",
+      "stock": 54
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-123",
+      "name": "Пастила",
+      "brand": "Ширинии Душанбе",
+      "size": "300 g",
+      "price": 28750,
+      "unit": "pc",
+      "stock": 61
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-124",
+      "name": "Печенье бо шир",
+      "brand": "Ширинии Душанбе",
+      "size": "400 g",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 68
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-125",
+      "name": "Крекер",
+      "brand": "Ширинии Душанбе",
+      "size": "400 g",
+      "price": 11500,
+      "unit": "pc",
+      "stock": 75
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-126",
+      "name": "Пряник",
+      "brand": "Ширинии Душанбе",
+      "size": "400 g",
+      "price": 12650,
+      "oldPrice": 14950,
+      "unit": "pc",
+      "stock": 82
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-127",
+      "name": "Галетта",
+      "brand": "Ширинии Душанбе",
+      "size": "400 g",
+      "price": 13800,
+      "unit": "pc",
+      "stock": 89
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-128",
+      "name": "Печенье овёсӣ",
+      "brand": "Ширинии Душанбе",
+      "size": "400 g",
+      "price": 14950,
+      "unit": "pc",
+      "stock": 96
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-129",
+      "name": "Чипси картошка",
+      "brand": "Зарафшон",
+      "size": "150 g",
+      "price": 6900,
+      "unit": "pc",
+      "stock": 43
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-130",
+      "name": "Попкорн",
+      "brand": "Зарафшон",
+      "size": "150 g",
+      "price": 10350,
+      "unit": "pc",
+      "stock": 50
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-131",
+      "name": "Сухарики",
+      "brand": "Зарафшон",
+      "size": "150 g",
+      "price": 13800,
+      "unit": "pc",
+      "stock": 57
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-132",
+      "name": "Тухмии офтобпараст",
+      "brand": "Зарафшон",
+      "size": "150 g",
+      "price": 17250,
+      "unit": "pc",
+      "stock": 64
+    },
+    {
+      "cat": "sweets",
+      "sku": "tj2-sweets-133",
+      "name": "Писта",
+      "brand": "Зарафшон",
+      "size": "150 g",
+      "price": 20700,
+      "unit": "pc",
+      "stock": 71
+    },
+    {
+      "cat": "dried-fruits",
+      "sku": "tj2-dried-fruits-134",
+      "name": "Курагаи калон",
+      "price": 46000,
+      "unit": "kg",
+      "stock": 84
+    },
+    {
+      "cat": "dried-fruits",
+      "sku": "tj2-dried-fruits-135",
+      "name": "Олуи хушк",
+      "price": 56350,
+      "unit": "kg",
+      "stock": 95
+    },
+    {
+      "cat": "dried-fruits",
+      "sku": "tj2-dried-fruits-136",
+      "name": "Анҷири хушк",
+      "price": 66700,
+      "unit": "kg",
+      "stock": 106
+    },
+    {
+      "cat": "dried-fruits",
+      "sku": "tj2-dried-fruits-137",
+      "name": "Хурмои Арабӣ",
+      "price": 77050,
+      "oldPrice": 80500,
+      "unit": "kg",
+      "stock": 117
+    },
+    {
+      "cat": "dried-fruits",
+      "sku": "tj2-dried-fruits-138",
+      "name": "Писта",
+      "price": 87400,
+      "unit": "kg",
+      "stock": 128
+    },
+    {
+      "cat": "dried-fruits",
+      "sku": "tj2-dried-fruits-139",
+      "name": "Фундуқ",
+      "price": 97750,
+      "unit": "kg",
+      "stock": 59
+    },
+    {
+      "cat": "dried-fruits",
+      "sku": "tj2-dried-fruits-140",
+      "name": "Кешью",
+      "price": 108100,
+      "unit": "kg",
+      "stock": 70
+    },
+    {
+      "cat": "dried-fruits",
+      "sku": "tj2-dried-fruits-141",
+      "name": "Мавизи сабз",
+      "price": 118450,
+      "unit": "kg",
+      "stock": 81
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-142",
+      "name": "Себи сабз",
+      "price": 13800,
+      "unit": "kg",
+      "stock": 92
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-143",
+      "name": "Ангури сиёҳ",
+      "price": 25300,
+      "oldPrice": 29900,
+      "unit": "kg",
+      "stock": 103
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-144",
+      "name": "Гранат",
+      "price": 20700,
+      "unit": "kg",
+      "stock": 114
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-145",
+      "name": "Лимӯи калон",
+      "price": 27600,
+      "unit": "kg",
+      "stock": 125
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-146",
+      "name": "Грейпфрут",
+      "price": 23000,
+      "unit": "kg",
+      "stock": 56
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-147",
+      "name": "Ананас",
+      "price": 34500,
+      "unit": "kg",
+      "stock": 67
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-148",
+      "name": "Авокадо",
+      "price": 51750,
+      "unit": "kg",
+      "stock": 78
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-149",
+      "name": "Манго",
+      "price": 57500,
+      "unit": "kg",
+      "stock": 89
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-150",
+      "name": "Сир",
+      "price": 28750,
+      "unit": "kg",
+      "stock": 100
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-151",
+      "name": "Зангвил",
+      "price": 46000,
+      "unit": "kg",
+      "stock": 111
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-152",
+      "name": "Бақлажон",
+      "price": 11500,
+      "unit": "kg",
+      "stock": 122
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-153",
+      "name": "Каду",
+      "price": 6900,
+      "unit": "kg",
+      "stock": 53
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-154",
+      "name": "Шалғам",
+      "price": 5750,
+      "unit": "kg",
+      "stock": 64
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-155",
+      "name": "Лаблабу",
+      "price": 5750,
+      "unit": "kg",
+      "stock": 75
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-156",
+      "name": "Кабудӣ (шибит)",
+      "price": 17250,
+      "unit": "kg",
+      "stock": 86
+    },
+    {
+      "cat": "fruits-vegetables",
+      "sku": "tj2-fruits-vegetables-157",
+      "name": "Пиёзи сабз",
+      "price": 13800,
+      "unit": "kg",
+      "stock": 97
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-158",
+      "name": "Собуни моеъ",
+      "brand": "Тозагӣ",
+      "size": "250 ml",
+      "price": 13800,
+      "unit": "pc",
+      "stock": 66
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-159",
+      "name": "Гели души",
+      "brand": "Тозагӣ",
+      "size": "250 ml",
+      "price": 17250,
+      "unit": "pc",
+      "stock": 73
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-160",
+      "name": "Кондитсионери мӯй",
+      "brand": "Тозагӣ",
+      "size": "250 ml",
+      "price": 20700,
+      "unit": "pc",
+      "stock": 80
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-161",
+      "name": "Дезодорант",
+      "brand": "Тозагӣ",
+      "size": "250 ml",
+      "price": 24150,
+      "unit": "pc",
+      "stock": 87
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-162",
+      "name": "Щёткаи дандон",
+      "brand": "Тозагӣ",
+      "size": "250 ml",
+      "price": 27600,
+      "unit": "pc",
+      "stock": 94
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-163",
+      "name": "Крем барои даст",
+      "brand": "Тозагӣ",
+      "size": "250 ml",
+      "price": 31050,
+      "unit": "pc",
+      "stock": 41
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-164",
+      "name": "Тозакунандаи фарш",
+      "brand": "Тозагӣ",
+      "size": "1 L",
+      "price": 11500,
+      "oldPrice": 16100,
+      "unit": "pc",
+      "stock": 48
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-165",
+      "name": "Тозакунандаи шиша",
+      "brand": "Тозагӣ",
+      "size": "1 L",
+      "price": 13800,
+      "unit": "pc",
+      "stock": 55
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-166",
+      "name": "Сафедкунанда",
+      "brand": "Тозагӣ",
+      "size": "1 L",
+      "price": 16100,
+      "unit": "pc",
+      "stock": 62
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-167",
+      "name": "Мулоимкунандаи либос",
+      "brand": "Тозагӣ",
+      "size": "1 L",
+      "price": 18400,
+      "unit": "pc",
+      "stock": 69
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-168",
+      "name": "Губка",
+      "brand": "Тозагӣ",
+      "size": "1 L",
+      "price": 20700,
+      "unit": "pc",
+      "stock": 76
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-169",
+      "name": "Халтаи партов",
+      "brand": "Тозагӣ",
+      "size": "1 L",
+      "price": 23000,
+      "unit": "pc",
+      "stock": 83
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-170",
+      "name": "Шамъҳои Соли нав",
+      "brand": "Тозагӣ",
+      "size": "6 дона",
+      "price": 17250,
+      "unit": "pc",
+      "stock": 90
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-171",
+      "name": "Гирлянда",
+      "size": "1 дона",
+      "price": 51750,
+      "unit": "pc",
+      "stock": 97
+    },
+    {
+      "cat": "household",
+      "sku": "tj2-household-172",
+      "name": "Бозичаҳои арча",
+      "size": "12 дона",
+      "price": 40250,
+      "oldPrice": 48300,
+      "unit": "pc",
+      "stock": 44
     }
   ]
 }
