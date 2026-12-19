@@ -434,7 +434,6 @@ function MenuBody() {
     [<Kbd k="F" />, 'ctl.search'],
     [<Kbd k="M" />, 'ctl.map'],
     [<Kbd k="T" />, 'ctl.cart'],
-    [<Kbd k="N" />, 'ctl.music'],
     [<Kbd k="Enter" />, 'ctl.till'],
     [<Kbd k="Esc" />, 'ctl.menu'],
   ];
@@ -451,6 +450,10 @@ function MenuBody() {
           <h3>{t('menu.settings')}</h3>
           <button className="mn-row mn-switch" type="button" role="switch" aria-checked={s.sound} onClick={() => store.set('sound', !s.sound)}>
             <span>{t('menu.sound')}</span>
+            <i />
+          </button>
+          <button className="mn-row mn-switch" type="button" role="switch" aria-checked={s.hq} onClick={() => store.set('hq', !s.hq)}>
+            <span>{t('menu.hq')}</span>
             <i />
           </button>
           <Slider k="sens" min={0.3} max={2} step={0.1} fmt={(v) => `${v.toFixed(1)}×`} />

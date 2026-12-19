@@ -2,7 +2,7 @@
 // to the back wall (−D). The entrance is in the south-east corner, the tills in the south-west.
 import type { Category, Product } from '../api';
 
-export type FaceKind = 'shelf' | 'chiller' | 'produce';
+export type FaceKind = 'shelf' | 'chiller' | 'produce' | 'counter';
 
 export interface Face {
   id: number;
@@ -68,11 +68,13 @@ export interface Layout {
   produce: Rect | null;
   tree: { x: number; z: number } | null; // the New Year tree
   minis: { x: number; z: number; s: number }[]; // small decorated trees round the shop
+  counter: { x: number; z: number; len: number } | null; // the cake counter (its front edge), seller behind
   // where a product (first slot) can be looked at from
   spotOf: Map<number, { x: number; z: number; face: Face; u: number }>;
 }
 
-const CHILLED = ['bread', 'хлеб', 'cake', 'tort', 'торт', 'dessert', 'dairy', 'meat', 'sut', 'goʻsht', "go'sht", 'мяс', 'молоч', 'frozen', 'muzlat', 'замор', 'fish', 'baliq', 'ice'];
+const CAKES = ['cake', 'tort', 'торт', 'dessert', 'десерт'];
+const CHILLED = ['bread', 'хлеб', 'dairy', 'meat', 'sut', 'goʻsht', "go'sht", 'мяс', 'молоч', 'frozen', 'muzlat', 'замор', 'fish', 'baliq', 'ice'];
 const FRESH = ['fruit', 'veg', 'meva', 'sabzavot', 'фрукт', 'овощ'];
 const any = (c: Category, words: string[]) => {
   const s = `${c.slug} ${c.nameEn} ${c.nameUz} ${c.nameRu}`.toLowerCase();
@@ -80,8 +82,8 @@ const any = (c: Category, words: string[]) => {
 };
 
 const SHELF_LEVELS = [0.14, 0.53, 0.92, 1.31, 1.7];
-const CHILL_LEVELS = [0.3, 0.78, 1.26];
-const AISLE_LEN = 19;
+const CHILL_LEVELS = [0.26, 0.64, 1.02, 1.4];
+const AISLE_LEN = 24;
 const BAY = 1.25;
 
 export function planStore(categories: Category[], products: Product[], colorOf: Map<number, string>): Layout {
@@ -92,13 +94,14 @@ export function planStore(categories: Category[], products: Product[], colorOf: 
   }
   const cats = categories.filter((c) => byCat.get(c.id)?.length);
   const fresh = cats.filter((c) => any(c, FRESH));
-  const chilled = cats.filter((c) => !fresh.includes(c) && any(c, CHILLED));
-  const dry = cats.filter((c) => !fresh.includes(c) && !chilled.includes(c));
+  const cakes = cats.filter((c) => !fresh.includes(c) && any(c, CAKES));
+  const chilled = cats.filter((c) => !fresh.includes(c) && !cakes.includes(c) && any(c, CHILLED));
+  const dry = cats.filter((c) => !fresh.includes(c) && !chilled.includes(c) && !cakes.includes(c));
 
   // ---- aisles: how many faces each dry category gets ----
   const perFace = (AISLE_LEN / BAY) * SHELF_LEVELS.length;
   const need = dry.map((c) => Math.max(1, Math.ceil(byCat.get(c.id)!.length / perFace)));
-  const A = Math.max(8, Math.ceil(need.reduce((a, b) => a + b, 0) / 2));
+  const A = Math.max(10, Math.ceil(need.reduce((a, b) => a + b, 0) / 2));
   const faceCount = A * 2;
   // hand out spare faces to the biggest categories
   let spare = faceCount - need.reduce((a, b) => a + b, 0);
@@ -111,11 +114,15 @@ export function planStore(categories: Category[], products: Product[], colorOf: 
   while (faceCats.length < faceCount) faceCats.push(null);
 
   // ---- widths ----
-  const freshW = fresh.length ? 10 : 0;
-  const tillsN = 6;
+  const freshW = fresh.length ? 14 : 0;
+  // back-wall chillers: how many 5 m units each chilled category needs
+  const chillLen = 5;
+  const chillNeed = chilled.map((c) => Math.max(1, Math.ceil(byCat.get(c.id)!.length / ((chillLen / BAY | 0) * CHILL_LEVELS.length))));
+  const chillTotal = chillNeed.reduce((a, b) => a + b, 0);
+  const tillsN = 3;
   const minFront = 2 + tillsN * 2.6 + 3 + 5; // tills + gap + door
   const aislesMin = 1.2 * A + 2.9 * A;
-  const W = Math.max(aislesMin + freshW, minFront, 44);
+  const W = Math.max(aislesMin + freshW, minFront, chillTotal * chillLen + 2, 56);
   const AX = W - freshW; // aisle block x ∈ [0, AX]
   const aisleW = (AX - 1.2 - 1.2 * (A - 1)) / A;
 
@@ -160,9 +167,7 @@ export function planStore(categories: Category[], products: Product[], colorOf: 
 
   // ---- back wall: chillers ----
   const backZ = -D + backDepth;
-  const chillLen = 5;
   const backFaces = Math.floor((W - 1) / chillLen);
-  const chillNeed = chilled.map((c) => Math.max(1, Math.ceil(byCat.get(c.id)!.length / ((chillLen / BAY | 0) * CHILL_LEVELS.length))));
   let spareB = backFaces - chillNeed.reduce((a, b) => a + b, 0);
   for (let k = 0; spareB > 0 && chilled.length; k++, spareB--) chillNeed[k % chilled.length]++;
   const backCats: Category[] = [];
@@ -184,13 +189,13 @@ export function planStore(categories: Category[], products: Product[], colorOf: 
     const freshProducts = fresh.flatMap((c) => byCat.get(c.id)!);
     const crates = Math.max(8, Math.ceil(freshProducts.length / 2) * 2);
     const tables = Math.ceil(crates / 4);
-    const cols = 2;
+    const cols = 3;
     const rows = Math.ceil(tables / cols);
     const tLen = 2.4;
     const tW = 1.3;
     const gapZ = Math.min(1.6, (AISLE_LEN - rows * tLen) / Math.max(1, rows - 1));
     const x0 = AX + 0.9;
-    const colX = [x0 + tW / 2 + 0.5, x0 + tW * 1.5 + 2.4];
+    const colX = [0, 1, 2].map((c) => x0 + tW / 2 + 0.5 + c * (tW + 2.4));
     produce = { x0: AX, z0: Z2 - 1, x1: W, z1: Z1 + 1 };
     let t = 0;
     for (let r = 0; r < rows; r++) {
@@ -207,6 +212,28 @@ export function planStore(categories: Category[], products: Product[], colorOf: 
         solids.push({ x0: cx - tW / 2, z0: cz - tLen / 2, x1: cx + tW / 2, z1: cz + tLen / 2 });
       }
     }
+  }
+
+  // ---- the cake counter: a glass pastry case in the front hall, facing the entrance ----
+  let counter: Layout['counter'] = null;
+  if (cakes.length) {
+    const n = cakes.reduce((a, c) => a + byCat.get(c.id)!.length, 0);
+    const len = Math.min(12, Math.max(5, Math.ceil(n / 2) * BAY));
+    const cx = 2.2 + tillsN * 2.6 + 3 + len / 2;
+    const cz = -4.3;
+    counter = { x: cx, z: cz, len };
+    for (const cat of cakes) {
+      faces.push({
+        id: fid++, kind: 'counter', cat, x: cx, z: cz, rot: 0, length: len / cakes.length, depth: 0.85,
+        height: 1.3, levels: [0.36, 0.8], bay: BAY, aisle: 0,
+      });
+    }
+    // several cake categories share the counter side by side
+    const fs2 = faces.filter((x) => x.kind === 'counter');
+    fs2.forEach((x, i) => (x.x = cx - len / 2 + x.length * (i + 0.5)));
+    solids.push({ x0: cx - len / 2 - 0.1, z0: cz - 0.95, x1: cx + len / 2 + 0.1, z1: cz });
+    // the seller's space behind it
+    solids.push({ x0: cx - len / 2 - 0.1, z0: cz - 1.9, x1: cx + len / 2 + 0.1, z1: cz - 0.95 });
   }
 
   // ---- slots and product spots ----
@@ -281,13 +308,21 @@ export function planStore(categories: Category[], products: Product[], colorOf: 
     { x0: -0.3, z0: -D, x1: 0, z1: 0 },
     { x0: W, z0: -D, x1: W + 0.3, z1: 0 },
     { x0: -0.3, z0: -D - 0.3, x1: W + 0.3, z1: -D },
-    { x0: -0.3, z0: 0, x1: W + 0.3, z1: 0.3 },
+    // the front wall, open at the door so you can walk out onto the street
+    { x0: -0.3, z0: 0, x1: door.x0, z1: 0.3 },
+    { x0: door.x1, z0: 0, x1: W + 0.3, z1: 0.3 },
+    // outside: the kerb of the road, the ends of the pavement and the sides of the building
+    { x0: -22, z0: 6.0, x1: W + 22, z1: 6.6 },
+    { x0: -22.6, z0: 0, x1: -22, z1: 6.6 },
+    { x0: W + 22, z0: 0, x1: W + 22.6, z1: 6.6 },
+    { x0: -22.6, z0: -D - 1, x1: -0.3, z1: 0 },
+    { x0: W + 0.3, z0: -D - 1, x1: W + 22.6, z1: 0 },
   ];
 
   return {
     W, D, H, faces, slots, depts, tills, tillZone,
     tillSpot: { x: tills[tills.length - 1].x + 1.3, z: -5.6 },
-    door, start, walls, solids: [...walls, ...solids], aisles, produce, tree, minis, spotOf,
+    door, start, walls, solids: [...walls, ...solids], aisles, produce, tree, minis, counter, spotOf,
   };
 }
 

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { canvas } from './textures';
 import type { Layout } from './layout';
+import { buildHuman, type Look } from './people';
 import { at, Batch, lambert } from './util';
 
 const rnd = (() => {
@@ -272,6 +273,14 @@ export function buildDecor(l: Layout, tex: (c: HTMLCanvasElement) => THREE.Textu
     group.add(c.group);
     return c;
   });
+  // the cake seller: white jacket, apron colour, behind the pastry case
+  if (l.counter) {
+    const c = buildCashier(7);
+    c.group.position.set(l.counter.x, 0, l.counter.z - 1.4);
+    c.group.rotation.y = 0; // faces the customers (+z)
+    group.add(c.group);
+    cashiers.push(c);
+  }
   let scanning: number | null = null;
   updates.push((t) => cashiers.forEach((c, i) => c.animate(t, i === scanning)));
 
@@ -284,86 +293,27 @@ export function buildDecor(l: Layout, tex: (c: HTMLCanvasElement) => THREE.Textu
 }
 
 // ---------------------------------------------------------------- people
-const SKIN = ['#e0ac86', '#c98f6a', '#edbf9a', '#b97c58'];
-const HAIR = ['#1b1512', '#3a2518', '#121111', '#5a3a22'];
 
-function limb(len: number, r: number, mat: THREE.Material) {
-  // a capsule hanging down from its top end
-  const g = new THREE.CapsuleGeometry(r, Math.max(0.01, len - 2 * r), 4, 10);
-  g.translate(0, -len / 2, 0);
-  return new THREE.Mesh(g, mat);
-}
+const CASHIER_LOOK = (i: number): Look => ({
+  female: i % 2 === 1,
+  skin: ['#d6a383', '#e2b494', '#c48c68', '#eac2a2'][i % 4],
+  hair: ['#1d1612', '#2a1a12', '#121111', '#4a2e1c'][i % 4],
+  hairStyle: i % 2 ? 'bun' : 'short',
+  coat: i === 7 ? '#f4f1ea' : '#a01e27', // uniform vest; the cake seller wears white
+  coatLen: 'short',
+  sleeve: i === 7 ? '#f4f1ea' : '#f1efea', // white shirt
+  legs: '#23252c',
+  shoes: '#151517',
+  height: i % 2 ? 0.95 : 1,
+  hat: i === 7 ? '#ffffff' : undefined,
+});
 
 function buildCashier(i: number) {
-  const g = new THREE.Group();
-  const skin = lambert(SKIN[i % SKIN.length], { roughness: 0.6 });
-  const hair = lambert(HAIR[i % HAIR.length], { roughness: 0.8 });
-  const jacket = lambert('#c8202a', { roughness: 0.65 });
-  const trousers = lambert('#23252c', { roughness: 0.8 });
-  const white = lambert('#f4f4f2');
-  const female = i % 2 === 1;
-
-  // legs
-  for (const sd of [-1, 1]) {
-    const leg = limb(0.86, 0.075, trousers);
-    leg.position.set(sd * 0.1, 0.9, 0);
-    g.add(leg);
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.26), lambert('#141416'));
-    shoe.position.set(sd * 0.1, 0.035, 0.04);
-    g.add(shoe);
-  }
-  // body
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.42, 6, 14), jacket);
-  torso.scale.set(1, 1, 0.68);
-  torso.position.y = 1.2;
-  g.add(torso);
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.08, 14), white);
-  collar.position.y = 1.5;
-  g.add(collar);
-  const badge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.01), white);
-  badge.position.set(0.09, 1.34, 0.13);
-  g.add(badge);
-  // head
-  const head = new THREE.Group();
-  head.position.y = 1.62;
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 10), skin);
-  neck.position.y = -0.05;
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.105, 18, 14), skin);
-  face.scale.set(0.92, 1.12, 0.98);
-  face.position.y = 0.1;
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hair);
-  cap.scale.set(0.95, 1.08, 1.02);
-  cap.position.set(0, 0.12, -0.01);
-  head.add(neck, face, cap);
-  if (female) {
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.16, 4, 8), hair);
-    tail.position.set(0, 0.04, -0.11);
-    tail.rotation.x = 0.35;
-    head.add(tail);
-  }
-  for (const sd of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), lambert('#1a1410'));
-    eye.position.set(sd * 0.036, 0.12, 0.094);
-    head.add(eye);
-  }
-  g.add(head);
-  // arms: shoulder pivots so they can move
-  const arms = [-1, 1].map((sd) => {
-    const sh = new THREE.Group();
-    sh.position.set(sd * 0.24, 1.46, 0);
-    const upper = limb(0.3, 0.055, jacket);
-    sh.add(upper);
-    const elbow = new THREE.Group();
-    elbow.position.y = -0.29;
-    const fore = limb(0.27, 0.048, jacket);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), skin);
-    hand.position.y = -0.29;
-    hand.scale.set(0.9, 1.15, 0.7);
-    elbow.add(fore, hand);
-    sh.add(elbow);
-    g.add(sh);
-    return { sh, elbow };
-  });
+  const { g, torso, head, arms } = buildHuman(CASHIER_LOOK(i));
+  // name badge
+  const badge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.006), lambert('#f4f4f2'));
+  badge.position.set(0.09, 0.42, 0.12);
+  torso.add(badge);
   // hands resting on the counter by default
   const rest = () => {
     for (const a of arms) {

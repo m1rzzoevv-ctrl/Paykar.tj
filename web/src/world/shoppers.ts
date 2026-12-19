@@ -4,92 +4,15 @@ import * as THREE from 'three';
 import type { Layout } from './layout';
 import { PathGrid } from './path';
 import { lambert } from './util';
+import { buildHuman, SHOPPER_LOOKS, type Look } from './people';
 
 type Pt = { x: number; z: number };
 
-const OUTFITS = [
-  { top: '#2f6fd0', legs: '#2a2f3a', skin: '#e0ac86', hair: '#2a1a12', female: false },
-  { top: '#e7c64a', legs: '#3a3e4a', skin: '#c98f6a', hair: '#121111', female: true },
-  { top: '#3f8a4c', legs: '#24262c', skin: '#edbf9a', hair: '#5a3a22', female: false },
-  { top: '#8a3fa0', legs: '#2d2d33', skin: '#b97c58', hair: '#1b1512', female: true },
-  { top: '#e8e6e1', legs: '#3a4a6a', skin: '#d9a27e', hair: '#3a2518', female: false },
-  { top: '#d8632a', legs: '#2b2b30', skin: '#e2b08c', hair: '#121111', female: true },
-];
-
-function limb(len: number, r: number, mat: THREE.Material) {
-  const g = new THREE.CapsuleGeometry(r, Math.max(0.01, len - 2 * r), 4, 10);
-  g.translate(0, -len / 2, 0);
-  return new THREE.Mesh(g, mat);
-}
-
-function buildPerson(o: (typeof OUTFITS)[number]) {
-  const g = new THREE.Group();
-  const top = lambert(o.top, { roughness: 0.75 });
-  const legsM = lambert(o.legs, { roughness: 0.8 });
-  const skin = lambert(o.skin, { roughness: 0.6 });
-  const hair = lambert(o.hair, { roughness: 0.85 });
-  const shoes = lambert('#151517');
-  const legs = [-1, 1].map((sd) => {
-    const hip = new THREE.Group();
-    hip.position.set(sd * 0.1, 0.9, 0);
-    hip.add(limb(0.86, 0.075, legsM));
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.26), shoes);
-    shoe.position.set(0, -0.865, 0.04);
-    hip.add(shoe);
-    g.add(hip);
-    return hip;
-  });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.42, 6, 14), top);
-  torso.scale.set(1, 1, 0.66);
-  torso.position.y = 1.2;
-  g.add(torso);
-  if (o.female) {
-    // a skirt-like coat hem
-    const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.3, 14), top);
-    hem.position.y = 0.92;
-    hem.scale.z = 0.75;
-    g.add(hem);
-  }
-  const head = new THREE.Group();
-  head.position.y = 1.62;
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 10), skin);
-  neck.position.y = -0.05;
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.105, 18, 14), skin);
-  face.scale.set(0.92, 1.12, 0.98);
-  face.position.y = 0.1;
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 10, 0, Math.PI * 2, 0, Math.PI * (o.female ? 0.62 : 0.55)), hair);
-  cap.scale.set(0.97, 1.1, 1.04);
-  cap.position.set(0, 0.12, -0.012);
-  head.add(neck, face, cap);
-  if (o.female) {
-    const back = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.16, 4, 10), hair);
-    back.position.set(0, 0.02, -0.07);
-    back.scale.z = 0.6;
-    head.add(back);
-  }
-  for (const sd of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), lambert('#1a1410'));
-    eye.position.set(sd * 0.036, 0.12, 0.094);
-    head.add(eye);
-  }
-  g.add(head);
-  const arms = [-1, 1].map((sd) => {
-    const sh = new THREE.Group();
-    sh.position.set(sd * 0.24, 1.46, 0);
-    sh.add(limb(0.3, 0.055, top));
-    const elbow = new THREE.Group();
-    elbow.position.y = -0.29;
-    elbow.add(limb(0.27, 0.048, top));
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), skin);
-    hand.position.y = -0.29;
-    elbow.add(hand);
-    sh.add(elbow);
-    g.add(sh);
-    return { sh, elbow };
-  });
+function buildPerson(look: Look) {
+  const { g, legs, arms, head, torso } = buildHuman(look);
   // a red hand basket in the left hand, with a few goods in it
   const basket = new THREE.Group();
-  const red = lambert('#d8232a', { roughness: 0.5 });
+  const red = lambert('#c41f28', { roughness: 0.35 });
   const bx = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.17, 0.24), red);
   bx.position.y = -0.1;
   const handle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 6, 16, Math.PI), red);
@@ -155,7 +78,7 @@ export function buildShoppers(l: Layout, count = 6): Shoppers {
 
   const list: Shopper[] = [];
   for (let i = 0; i < count; i++) {
-    const body = buildPerson(OUTFITS[i % OUTFITS.length]);
+    const body = buildPerson(SHOPPER_LOOKS[i % SHOPPER_LOOKS.length]);
     const sp = spots[Math.floor(rnd() * spots.length)];
     const s: Shopper = {
       body, x: sp.x, z: sp.z, yaw: 0, path: [], state: 'walk', wait: rnd() * 2, face: 0,
@@ -189,7 +112,7 @@ export function buildShoppers(l: Layout, count = 6): Shoppers {
       right.sh.rotation.set(sw * 0.8, 0, -0.06);
       right.elbow.rotation.set(-0.15, 0, 0);
     }
-    b.torso.position.y = 1.2 + Math.abs(Math.cos(walk)) * 0.02;
+    b.torso.position.y = 0.92 + Math.abs(Math.cos(walk)) * 0.015;
   };
 
   return {

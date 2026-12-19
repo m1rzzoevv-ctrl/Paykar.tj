@@ -67,7 +67,6 @@ API_URL=http://localhost:3000 ADMIN_USER=admin ADMIN_PASSWORD=... node scripts/a
 | Put back | Right click or Q | "Put back" button |
 | Basket · Search · Map | B · F · M | Buttons at the top |
 | Leave / take the trolley | T | — |
-| Music on / off | N | — |
 | Pay | Enter at the tills | "Till: pay" button |
 | Menu | Esc | ☰ |
 
@@ -80,7 +79,7 @@ src/
   api.ts              backend calls and types
   store.ts            catalog, basket, settings, saved customer and orders
   i18n.ts             texts in uz / ru / en, money format
-  sound.ts, music.ts  synthesised sounds and New Year dance music (Jingle Bells, Deck the Halls, В лесу родилась ёлочка; all public domain)
+  sound.ts            synthesised sounds
   world/              3D: layout, scene, player, path finding, 2D map
   ui/                 React: App, Hud, Title, Panels (basket, search, map, menu), Checkout (till, receipt)
   style.css
