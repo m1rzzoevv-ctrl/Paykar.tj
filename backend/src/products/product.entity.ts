@@ -14,7 +14,7 @@ export class Product extends BaseEntity {
   @Column({ length: 80, unique: true })
   sku: string;
 
-  @ApiProperty({ example: 'Sut 3.2%' })
+  @ApiProperty({ example: 'Шир 3,2%' })
   @Index()
   @Column({ length: 160 })
   name: string;
@@ -23,15 +23,15 @@ export class Product extends BaseEntity {
   @Column({ length: 80, default: '' })
   brand: string;
 
-  @ApiPropertyOptional({ example: '1 L', description: 'Pack size as printed on the label' })
+  @ApiPropertyOptional({ example: '1 л', description: 'Pack size as printed on the label' })
   @Column({ length: 40, default: '' })
   size: string;
 
-  @ApiProperty({ example: 14990, description: 'Price in UZS (so\'m), per piece or per kg' })
+  @ApiProperty({ example: 11, description: 'Price in TJS (somoni), per piece or per kg' })
   @Column({ type: 'int' })
   price: number;
 
-  @ApiPropertyOptional({ example: 16990, nullable: true, description: 'Old price before discount' })
+  @ApiPropertyOptional({ example: 13, nullable: true, description: 'Old price before discount' })
   @Column({ type: 'int', nullable: true })
   oldPrice: number | null;
 

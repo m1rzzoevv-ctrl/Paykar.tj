@@ -47,7 +47,7 @@ export class CreateOrderDto {
   items: OrderItemInputDto[];
 
   @ApiPropertyOptional({
-    example: 'Toshkent, Chilonzor 5-kvartal, 12-uy',
+    example: 'Душанбе, хиёбони Рӯдакӣ 25, хонаи 12',
     description: "Leave empty to use the customer's saved address",
   })
   @IsOptional()
@@ -63,7 +63,7 @@ export class CreateOrderDto {
 }
 
 export class UpdateOrderDto {
-  @ApiPropertyOptional({ example: 'Toshkent, Yunusobod 4-kvartal, 7-uy' })
+  @ApiPropertyOptional({ example: 'Душанбе, кӯчаи Айнӣ 7, хонаи 3' })
   @IsOptional()
   @IsString()
   @MaxLength(300)

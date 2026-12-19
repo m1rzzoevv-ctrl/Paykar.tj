@@ -26,7 +26,7 @@ async function bootstrap() {
         'press **Authorize** and paste it.\n\n' +
         'Roles: `super_admin` (everything, manages admins), `admin` (catalog, customers, orders), ' +
         '`manager` (orders and stock).\n\n' +
-        "Prices are whole UZS (so'm). Lists return `{ data, meta }` and take `page` and `limit`.",
+        "Prices are whole TJS (somoni). Lists return `{ data, meta }` and take `page` and `limit`.",
     )
     .setVersion('1.1.0')
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Token from POST /auth/login' })

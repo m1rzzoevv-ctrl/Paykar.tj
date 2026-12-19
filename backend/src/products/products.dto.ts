@@ -25,7 +25,7 @@ export class CreateProductDto {
   @MaxLength(80)
   sku: string;
 
-  @ApiProperty({ example: 'Sut 3.2%' })
+  @ApiProperty({ example: 'Шир 3,2%' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(160)
@@ -37,19 +37,19 @@ export class CreateProductDto {
   @MaxLength(80)
   brand?: string;
 
-  @ApiPropertyOptional({ example: '1 L' })
+  @ApiPropertyOptional({ example: '1 л' })
   @IsOptional()
   @IsString()
   @MaxLength(40)
   size?: string;
 
-  @ApiProperty({ example: 14990, description: 'Price in UZS' })
+  @ApiProperty({ example: 11, description: 'Price in TJS (somoni)' })
   @Type(() => Number)
   @IsInt()
   @Min(0)
   price: number;
 
-  @ApiPropertyOptional({ example: 16990, nullable: true })
+  @ApiPropertyOptional({ example: 13, nullable: true })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -98,7 +98,7 @@ export class StockChangeDto {
 export const PRODUCT_SORTS = ['newest', 'price_asc', 'price_desc', 'name'] as const;
 
 export class ProductQueryDto extends PaginationQueryDto {
-  @ApiPropertyOptional({ example: 'sut', description: 'Search in name and brand' })
+  @ApiPropertyOptional({ example: 'шир', description: 'Search in name and brand' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -115,14 +115,14 @@ export class ProductQueryDto extends PaginationQueryDto {
   @IsString()
   category?: string;
 
-  @ApiPropertyOptional({ example: 5000 })
+  @ApiPropertyOptional({ example: 5 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
   minPrice?: number;
 
-  @ApiPropertyOptional({ example: 50000 })
+  @ApiPropertyOptional({ example: 50 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

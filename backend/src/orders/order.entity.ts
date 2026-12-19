@@ -27,11 +27,11 @@ export class Order extends BaseEntity {
   @Column({ type: 'enum', enum: OrderStatus, default: OrderStatus.NEW })
   status: OrderStatus;
 
-  @ApiProperty({ example: 44970, description: 'Sum of all items in UZS' })
+  @ApiProperty({ example: 33, description: 'Sum of all items in TJS' })
   @Column({ type: 'int' })
   total: number;
 
-  @ApiProperty({ example: 'Toshkent, Chilonzor 5-kvartal, 12-uy' })
+  @ApiProperty({ example: 'Душанбе, хиёбони Рӯдакӣ 25, хонаи 12' })
   @Column({ length: 300 })
   deliveryAddress: string;
 

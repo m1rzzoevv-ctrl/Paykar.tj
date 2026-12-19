@@ -16,7 +16,7 @@ export class CreateAdminDto {
   @MaxLength(200)
   password: string;
 
-  @ApiProperty({ example: 'Dilshod Rahimov' })
+  @ApiProperty({ example: 'Дилшод Раҳимов' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)

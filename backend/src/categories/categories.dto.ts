@@ -10,11 +10,11 @@ export class CreateCategoryDto {
   @MaxLength(60)
   slug: string;
 
-  @ApiProperty({ example: 'Sut mahsulotlari' })
+  @ApiProperty({ example: 'Маҳсулоти ширӣ' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
-  nameUz: string;
+  nameTg: string;
 
   @ApiProperty({ example: 'Молочные продукты' })
   @IsString()

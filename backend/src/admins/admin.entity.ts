@@ -21,7 +21,7 @@ export class Admin extends BaseEntity {
   @Column({ length: 200, select: false })
   passwordHash: string;
 
-  @ApiProperty({ example: 'Bosh admin' })
+  @ApiProperty({ example: 'Админи асосӣ' })
   @Column({ length: 120 })
   fullName: string;
 

@@ -6,7 +6,7 @@ This is how the shop website, the mobile app and the admin panel talk to the bac
 - **Live docs (try every call):** `<base URL>/docs`
 - **OpenAPI file:** [`openapi.json`](openapi.json) in this repo, or `<base URL>/docs/json`. Import it into Postman or Insomnia, or generate a typed client (see the end).
 - All bodies are JSON. Send `Content-Type: application/json`.
-- Prices are whole numbers in UZS (so'm). `14990` means 14 990 so'm.
+- Prices are whole numbers in TJS (somoni). `11` means 11 somoni.
 - CORS is open to any site unless the server sets `CORS_ORIGINS`.
 
 ## Who uses what
@@ -30,7 +30,7 @@ Every list takes `page` (from 1) and `limit` (1-100, default 20) and returns:
 Errors always look like this:
 
 ```json
-{ "statusCode": 409, "message": "Not enough \"Sut 3.2%\": 3 left, 5 wanted", "error": "Conflict" }
+{ "statusCode": 409, "message": "Not enough \"Шир 3,2%\": 3 left, 5 wanted", "error": "Conflict" }
 ```
 
 For validation errors (400) `message` is a list of strings, one per problem. Show `message` to the user.
@@ -55,13 +55,13 @@ For validation errors (400) `message` is a list of strings, one per problem. Sho
 ```json
 {
   "data": [
-    { "id": 2, "slug": "dairy", "nameUz": "Sut mahsulotlari", "nameRu": "Молочные продукты", "nameEn": "Dairy", "sortOrder": 2, "productCount": 4 }
+    { "id": 2, "slug": "dairy", "nameTg": "Маҳсулоти ширӣ", "nameRu": "Молочные продукты", "nameEn": "Dairy", "sortOrder": 2, "productCount": 4 }
   ],
   "meta": { "total": 8, "page": 1, "limit": 100, "totalPages": 1 }
 }
 ```
 
-Pick `nameUz`, `nameRu` or `nameEn` by the app language.
+Pick `nameTg`, `nameRu` or `nameEn` by the app language.
 
 ### 2. Products
 
@@ -82,10 +82,10 @@ One product:
 
 ```json
 {
-  "id": 6, "sku": "milk-32-1l", "name": "Sut 3.2%", "brand": "Musaffo", "size": "1 L",
-  "price": 14990, "oldPrice": null, "unit": "pc", "imageUrl": null, "stock": 60, "isActive": true,
+  "id": 6, "sku": "milk-32-1l", "name": "Шир 3,2%", "brand": "", "size": "1 л",
+  "price": 11, "oldPrice": null, "unit": "pc", "imageUrl": null, "stock": 60, "isActive": true,
   "categoryId": 2,
-  "category": { "id": 2, "slug": "dairy", "nameUz": "Sut mahsulotlari", "nameRu": "Молочные продукты", "nameEn": "Dairy" }
+  "category": { "id": 2, "slug": "dairy", "nameTg": "Маҳсулоти ширӣ", "nameRu": "Молочные продукты", "nameEn": "Dairy" }
 }
 ```
 
@@ -103,7 +103,7 @@ The cart lives in the app (local storage on web, local DB or state on mobile). T
 `POST /customers`
 
 ```json
-{ "fullName": "Aziz Karimov", "phone": "+998901234567", "email": "aziz@example.com", "address": "Toshkent, Chilonzor 5-kvartal, 12-uy" }
+{ "fullName": "Азиз Каримов", "phone": "+992931234567", "email": "aziz@example.com", "address": "Душанбе, хиёбони Рӯдакӣ 25, хонаи 12" }
 ```
 
 Returns the customer with its `id`. Save the `id` on the device. `email` and `address` are optional. A phone that is already registered returns **409**.
@@ -119,7 +119,7 @@ Returns the customer with its `id`. Save the `id` on the device. `email` and `ad
     { "productId": 6, "quantity": 2 },
     { "productId": 15, "quantity": 1 }
   ],
-  "deliveryAddress": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+  "deliveryAddress": "Душанбе, хиёбони Рӯдакӣ 25, хонаи 12",
   "note": "Call before coming"
 }
 ```
@@ -184,12 +184,12 @@ Dashboard answer:
 ```json
 {
   "totals": { "products": 26, "activeProducts": 26, "categories": 8, "customers": 12, "orders": 40 },
-  "revenue": { "delivered": 1250000, "pending": 380000, "today": 95000, "thisMonth": 2100000, "averageOrder": 36500 },
+  "revenue": { "delivered": 12500, "pending": 3800, "today": 950, "thisMonth": 21000, "averageOrder": 365 },
   "ordersByStatus": [ { "status": "new", "count": 3 }, { "status": "confirmed", "count": 2 } ],
-  "salesByDay": [ { "date": "2026-12-16", "orders": 5, "revenue": 180000 } ],
-  "topProducts": [ { "productId": 6, "name": "Sut 3.2%", "quantity": 42, "revenue": 629580 } ],
-  "lowStock": [ { "id": 20, "sku": "halva-sunflower-350", "name": "Kungaboqar holvasi", "stock": 3 } ],
-  "recentOrders": [ { "id": 40, "status": "new", "total": 44970, "customer": { "fullName": "Aziz Karimov" } } ]
+  "salesByDay": [ { "date": "2026-12-16", "orders": 5, "revenue": 1800 } ],
+  "topProducts": [ { "productId": 6, "name": "Шир 3,2%", "quantity": 42, "revenue": 462 } ],
+  "lowStock": [ { "id": 20, "sku": "halva-sunflower-350", "name": "Ҳалвои офтобпараст", "stock": 3 } ],
+  "recentOrders": [ { "id": 40, "status": "new", "total": 33, "customer": { "fullName": "Азиз Каримов" } } ]
 }
 ```
 

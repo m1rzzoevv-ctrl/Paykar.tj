@@ -809,7 +809,7 @@
             "in": "query",
             "description": "Search in name and brand",
             "schema": {
-              "example": "sut",
+              "example": "шир",
               "type": "string"
             }
           },
@@ -837,7 +837,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "example": 5000,
+              "example": 5,
               "type": "number"
             }
           },
@@ -846,7 +846,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "example": 50000,
+              "example": 50,
               "type": "number"
             }
           },
@@ -1747,7 +1747,7 @@
   },
   "info": {
     "title": "Korzinka API",
-    "description": "Backend for the Korzinka 3D shop: categories, products, customers, orders and the admin panel.\n\n**Public** routes (no lock icon) are for the shop web and mobile apps.\n\n**Admin** routes (lock icon) need a token: call `POST /auth/login`, copy `accessToken`, press **Authorize** and paste it.\n\nRoles: `super_admin` (everything, manages admins), `admin` (catalog, customers, orders), `manager` (orders and stock).\n\nPrices are whole UZS (so'm). Lists return `{ data, meta }` and take `page` and `limit`.",
+    "description": "Backend for the Korzinka 3D shop: categories, products, customers, orders and the admin panel.\n\n**Public** routes (no lock icon) are for the shop web and mobile apps.\n\n**Admin** routes (lock icon) need a token: call `POST /auth/login`, copy `accessToken`, press **Authorize** and paste it.\n\nRoles: `super_admin` (everything, manages admins), `admin` (catalog, customers, orders), `manager` (orders and stock).\n\nPrices are whole TJS (somoni). Lists return `{ data, meta }` and take `page` and `limit`.",
     "version": "1.1.0",
     "contact": {}
   },
@@ -1836,7 +1836,7 @@
           },
           "fullName": {
             "type": "string",
-            "example": "Bosh admin"
+            "example": "Админи асосӣ"
           },
           "role": {
             "type": "string",
@@ -1924,7 +1924,7 @@
           },
           "fullName": {
             "type": "string",
-            "example": "Dilshod Rahimov"
+            "example": "Дилшод Раҳимов"
           },
           "role": {
             "type": "string",
@@ -2002,7 +2002,7 @@
           },
           "fullName": {
             "type": "string",
-            "example": "Dilshod Rahimov"
+            "example": "Дилшод Раҳимов"
           },
           "role": {
             "type": "string",
@@ -2057,27 +2057,27 @@
         "properties": {
           "delivered": {
             "type": "number",
-            "example": 1250000,
-            "description": "Delivered orders, UZS"
+            "example": 12500,
+            "description": "Delivered orders, TJS"
           },
           "pending": {
             "type": "number",
-            "example": 380000,
+            "example": 3800,
             "description": "Not yet delivered, not cancelled"
           },
           "today": {
             "type": "number",
-            "example": 95000,
+            "example": 950,
             "description": "Orders placed today (not cancelled)"
           },
           "thisMonth": {
             "type": "number",
-            "example": 2100000,
+            "example": 21000,
             "description": "Orders placed this month (not cancelled)"
           },
           "averageOrder": {
             "type": "number",
-            "example": 36500,
+            "example": 365,
             "description": "Average order (not cancelled)"
           }
         },
@@ -2125,7 +2125,7 @@
           },
           "revenue": {
             "type": "number",
-            "example": 180000
+            "example": 1800
           }
         },
         "required": [
@@ -2144,7 +2144,7 @@
           },
           "name": {
             "type": "string",
-            "example": "Sut 3.2%"
+            "example": "Шир 3,2%"
           },
           "quantity": {
             "type": "number",
@@ -2152,7 +2152,7 @@
           },
           "revenue": {
             "type": "number",
-            "example": 629580
+            "example": 462
           }
         },
         "required": [
@@ -2175,7 +2175,7 @@
           },
           "name": {
             "type": "string",
-            "example": "Kungaboqar holvasi"
+            "example": "Ҳалвои офтобпараст"
           },
           "stock": {
             "type": "number",
@@ -2208,11 +2208,11 @@
           },
           "fullName": {
             "type": "string",
-            "example": "Aziz Karimov"
+            "example": "Азиз Каримов"
           },
           "phone": {
             "type": "string",
-            "example": "+998901234567",
+            "example": "+992931234567",
             "description": "Unique phone number"
           },
           "email": {
@@ -2222,7 +2222,7 @@
           },
           "address": {
             "type": "object",
-            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "example": "Душанбе, хиёбони Рӯдакӣ 25, хонаи 12",
             "nullable": true
           }
         },
@@ -2249,12 +2249,12 @@
           },
           "productName": {
             "type": "string",
-            "example": "Sut 3.2%",
+            "example": "Шир 3,2%",
             "description": "Product name at the time of the order"
           },
           "price": {
             "type": "number",
-            "example": 14990,
+            "example": 11,
             "description": "Unit price at the time of the order"
           },
           "quantity": {
@@ -2263,7 +2263,7 @@
           },
           "lineTotal": {
             "type": "number",
-            "example": 44970
+            "example": 33
           }
         },
         "required": [
@@ -2312,12 +2312,12 @@
           },
           "total": {
             "type": "number",
-            "example": 44970,
-            "description": "Sum of all items in UZS"
+            "example": 33,
+            "description": "Sum of all items in TJS"
           },
           "deliveryAddress": {
             "type": "string",
-            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy"
+            "example": "Душанбе, хиёбони Рӯдакӣ 25, хонаи 12"
           },
           "note": {
             "type": "object",
@@ -2403,9 +2403,9 @@
             "example": "dairy",
             "description": "Lowercase letters, digits and dashes"
           },
-          "nameUz": {
+          "nameTg": {
             "type": "string",
-            "example": "Sut mahsulotlari"
+            "example": "Маҳсулоти ширӣ"
           },
           "nameRu": {
             "type": "string",
@@ -2423,7 +2423,7 @@
         },
         "required": [
           "slug",
-          "nameUz",
+          "nameTg",
           "nameRu",
           "nameEn"
         ]
@@ -2450,10 +2450,10 @@
             "example": "dairy",
             "description": "Unique short code used in URLs"
           },
-          "nameUz": {
+          "nameTg": {
             "type": "string",
-            "example": "Sut mahsulotlari",
-            "description": "Name in Uzbek"
+            "example": "Маҳсулоти ширӣ",
+            "description": "Name in Tajik"
           },
           "nameRu": {
             "type": "string",
@@ -2476,7 +2476,7 @@
           "createdAt",
           "updatedAt",
           "slug",
-          "nameUz",
+          "nameTg",
           "nameRu",
           "nameEn",
           "sortOrder"
@@ -2504,10 +2504,10 @@
             "example": "dairy",
             "description": "Unique short code used in URLs"
           },
-          "nameUz": {
+          "nameTg": {
             "type": "string",
-            "example": "Sut mahsulotlari",
-            "description": "Name in Uzbek"
+            "example": "Маҳсулоти ширӣ",
+            "description": "Name in Tajik"
           },
           "nameRu": {
             "type": "string",
@@ -2535,7 +2535,7 @@
           "createdAt",
           "updatedAt",
           "slug",
-          "nameUz",
+          "nameTg",
           "nameRu",
           "nameEn",
           "sortOrder",
@@ -2568,9 +2568,9 @@
             "example": "dairy",
             "description": "Lowercase letters, digits and dashes"
           },
-          "nameUz": {
+          "nameTg": {
             "type": "string",
-            "example": "Sut mahsulotlari"
+            "example": "Маҳсулоти ширӣ"
           },
           "nameRu": {
             "type": "string",
@@ -2596,7 +2596,7 @@
           },
           "name": {
             "type": "string",
-            "example": "Sut 3.2%"
+            "example": "Шир 3,2%"
           },
           "brand": {
             "type": "string",
@@ -2604,16 +2604,16 @@
           },
           "size": {
             "type": "string",
-            "example": "1 L"
+            "example": "1 л"
           },
           "price": {
             "type": "number",
-            "example": 14990,
-            "description": "Price in UZS"
+            "example": 11,
+            "description": "Price in TJS (somoni)"
           },
           "oldPrice": {
             "type": "object",
-            "example": 16990,
+            "example": 13,
             "nullable": true
           },
           "unit": {
@@ -2676,7 +2676,7 @@
           },
           "name": {
             "type": "string",
-            "example": "Sut 3.2%"
+            "example": "Шир 3,2%"
           },
           "brand": {
             "type": "string",
@@ -2684,17 +2684,17 @@
           },
           "size": {
             "type": "string",
-            "example": "1 L",
+            "example": "1 л",
             "description": "Pack size as printed on the label"
           },
           "price": {
             "type": "number",
-            "example": 14990,
-            "description": "Price in UZS (so'm), per piece or per kg"
+            "example": 11,
+            "description": "Price in TJS (somoni), per piece or per kg"
           },
           "oldPrice": {
             "type": "object",
-            "example": 16990,
+            "example": 13,
             "nullable": true,
             "description": "Old price before discount"
           },
@@ -2769,7 +2769,7 @@
           },
           "name": {
             "type": "string",
-            "example": "Sut 3.2%"
+            "example": "Шир 3,2%"
           },
           "brand": {
             "type": "string",
@@ -2777,16 +2777,16 @@
           },
           "size": {
             "type": "string",
-            "example": "1 L"
+            "example": "1 л"
           },
           "price": {
             "type": "number",
-            "example": 14990,
-            "description": "Price in UZS"
+            "example": 11,
+            "description": "Price in TJS (somoni)"
           },
           "oldPrice": {
             "type": "object",
-            "example": 16990,
+            "example": 13,
             "nullable": true
           },
           "unit": {
@@ -2837,11 +2837,11 @@
         "properties": {
           "fullName": {
             "type": "string",
-            "example": "Aziz Karimov"
+            "example": "Азиз Каримов"
           },
           "phone": {
             "type": "string",
-            "example": "+998901234567",
+            "example": "+992931234567",
             "description": "Phone with country code"
           },
           "email": {
@@ -2851,7 +2851,7 @@
           },
           "address": {
             "type": "object",
-            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "example": "Душанбе, хиёбони Рӯдакӣ 25, хонаи 12",
             "nullable": true
           }
         },
@@ -2883,11 +2883,11 @@
         "properties": {
           "fullName": {
             "type": "string",
-            "example": "Aziz Karimov"
+            "example": "Азиз Каримов"
           },
           "phone": {
             "type": "string",
-            "example": "+998901234567",
+            "example": "+992931234567",
             "description": "Phone with country code"
           },
           "email": {
@@ -2897,7 +2897,7 @@
           },
           "address": {
             "type": "object",
-            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "example": "Душанбе, хиёбони Рӯдакӣ 25, хонаи 12",
             "nullable": true
           }
         }
@@ -2936,7 +2936,7 @@
           },
           "deliveryAddress": {
             "type": "string",
-            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "example": "Душанбе, хиёбони Рӯдакӣ 25, хонаи 12",
             "description": "Leave empty to use the customer's saved address"
           },
           "note": {
@@ -2972,7 +2972,7 @@
         "properties": {
           "deliveryAddress": {
             "type": "string",
-            "example": "Toshkent, Yunusobod 4-kvartal, 7-uy"
+            "example": "Душанбе, кӯчаи Айнӣ 7, хонаи 3"
           },
           "note": {
             "type": "object",

@@ -4,13 +4,13 @@ import { PageMetaDto, PaginationQueryDto } from '../common/pagination.js';
 import { Customer } from './customer.entity.js';
 
 export class CreateCustomerDto {
-  @ApiProperty({ example: 'Aziz Karimov' })
+  @ApiProperty({ example: 'Азиз Каримов' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
   fullName: string;
 
-  @ApiProperty({ example: '+998901234567', description: 'Phone with country code' })
+  @ApiProperty({ example: '+992931234567', description: 'Phone with country code' })
   @Matches(/^\+?[0-9]{9,15}$/, { message: 'phone must be 9-15 digits, may start with +' })
   phone: string;
 
@@ -20,7 +20,7 @@ export class CreateCustomerDto {
   @MaxLength(160)
   email?: string | null;
 
-  @ApiPropertyOptional({ example: 'Toshkent, Chilonzor 5-kvartal, 12-uy', nullable: true })
+  @ApiPropertyOptional({ example: 'Душанбе, хиёбони Рӯдакӣ 25, хонаи 12', nullable: true })
   @IsOptional()
   @IsString()
   @MaxLength(300)

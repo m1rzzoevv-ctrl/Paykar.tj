@@ -9,9 +9,10 @@ export class Category extends BaseEntity {
   @Column({ length: 60, unique: true })
   slug: string;
 
-  @ApiProperty({ example: 'Sut mahsulotlari', description: 'Name in Uzbek' })
-  @Column({ length: 120 })
-  nameUz: string;
+  @ApiProperty({ example: 'Маҳсулоти ширӣ', description: 'Name in Tajik' })
+  // The default only lets an existing database add the column; the API always requires a name.
+  @Column({ length: 120, default: '' })
+  nameTg: string;
 
   @ApiProperty({ example: 'Молочные продукты', description: 'Name in Russian' })
   @Column({ length: 120 })

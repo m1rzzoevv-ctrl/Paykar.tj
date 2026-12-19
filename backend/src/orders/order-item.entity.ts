@@ -24,11 +24,11 @@ export class OrderItem {
   @JoinColumn({ name: 'productId' })
   product: Relation<Product> | null;
 
-  @ApiProperty({ example: 'Sut 3.2%', description: 'Product name at the time of the order' })
+  @ApiProperty({ example: 'Шир 3,2%', description: 'Product name at the time of the order' })
   @Column({ length: 160 })
   productName: string;
 
-  @ApiProperty({ example: 14990, description: 'Unit price at the time of the order' })
+  @ApiProperty({ example: 11, description: 'Unit price at the time of the order' })
   @Column({ type: 'int' })
   price: number;
 
@@ -36,7 +36,7 @@ export class OrderItem {
   @Column({ type: 'int' })
   quantity: number;
 
-  @ApiProperty({ example: 44970 })
+  @ApiProperty({ example: 33 })
   @Column({ type: 'int' })
   lineTotal: number;
 }

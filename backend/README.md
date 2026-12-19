@@ -67,7 +67,7 @@ Every list takes `page` and `limit` (max 100) and returns:
 { "data": [ ... ], "meta": { "total": 26, "page": 1, "limit": 20, "totalPages": 2 } }
 ```
 
-Prices are whole UZS (so'm). Errors come as `{ "statusCode": 404, "message": "..." }`: 400 bad input, 401 no or bad token, 403 role not allowed, 404 not found, 409 conflict (duplicate, not enough stock, not allowed status change), 429 too many wrong passwords.
+Prices are whole TJS (somoni). Errors come as `{ "statusCode": 404, "message": "..." }`: 400 bad input, 401 no or bad token, 403 role not allowed, 404 not found, 409 conflict (duplicate, not enough stock, not allowed status change), 429 too many wrong passwords.
 
 ### Example: place an order
 
@@ -78,7 +78,7 @@ Content-Type: application/json
 {
   "customerId": 1,
   "items": [{ "productId": 6, "quantity": 2 }],
-  "deliveryAddress": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+  "deliveryAddress": "Душанбе, хиёбони Рӯдакӣ 25, хонаи 12",
   "note": "Call before coming"
 }
 ```

@@ -5,11 +5,11 @@ import type { Order } from '../orders/order.entity.js';
 
 @Entity('customers')
 export class Customer extends BaseEntity {
-  @ApiProperty({ example: 'Aziz Karimov' })
+  @ApiProperty({ example: 'Азиз Каримов' })
   @Column({ length: 120 })
   fullName: string;
 
-  @ApiProperty({ example: '+998901234567', description: 'Unique phone number' })
+  @ApiProperty({ example: '+992931234567', description: 'Unique phone number' })
   @Column({ length: 20, unique: true })
   phone: string;
 
@@ -17,7 +17,7 @@ export class Customer extends BaseEntity {
   @Column({ type: 'varchar', length: 160, nullable: true })
   email: string | null;
 
-  @ApiPropertyOptional({ example: 'Toshkent, Chilonzor 5-kvartal, 12-uy', nullable: true })
+  @ApiPropertyOptional({ example: 'Душанбе, хиёбони Рӯдакӣ 25, хонаи 12', nullable: true })
   @Column({ type: 'varchar', length: 300, nullable: true })
   address: string | null;
 

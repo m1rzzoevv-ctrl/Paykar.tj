@@ -29,11 +29,11 @@ class TotalsDto {
 }
 
 class RevenueDto {
-  @ApiProperty({ example: 1250000, description: 'Delivered orders, UZS' }) delivered: number;
-  @ApiProperty({ example: 380000, description: 'Not yet delivered, not cancelled' }) pending: number;
-  @ApiProperty({ example: 95000, description: 'Orders placed today (not cancelled)' }) today: number;
-  @ApiProperty({ example: 2100000, description: 'Orders placed this month (not cancelled)' }) thisMonth: number;
-  @ApiProperty({ example: 36500, description: 'Average order (not cancelled)' }) averageOrder: number;
+  @ApiProperty({ example: 12500, description: 'Delivered orders, TJS' }) delivered: number;
+  @ApiProperty({ example: 3800, description: 'Not yet delivered, not cancelled' }) pending: number;
+  @ApiProperty({ example: 950, description: 'Orders placed today (not cancelled)' }) today: number;
+  @ApiProperty({ example: 21000, description: 'Orders placed this month (not cancelled)' }) thisMonth: number;
+  @ApiProperty({ example: 365, description: 'Average order (not cancelled)' }) averageOrder: number;
 }
 
 class StatusCountDto {
@@ -44,20 +44,20 @@ class StatusCountDto {
 class DaySalesDto {
   @ApiProperty({ example: '2026-12-16' }) date: string;
   @ApiProperty({ example: 5 }) orders: number;
-  @ApiProperty({ example: 180000 }) revenue: number;
+  @ApiProperty({ example: 1800 }) revenue: number;
 }
 
 class TopProductDto {
   @ApiProperty({ example: 6, nullable: true }) productId: number | null;
-  @ApiProperty({ example: 'Sut 3.2%' }) name: string;
+  @ApiProperty({ example: 'Шир 3,2%' }) name: string;
   @ApiProperty({ example: 42 }) quantity: number;
-  @ApiProperty({ example: 629580 }) revenue: number;
+  @ApiProperty({ example: 462 }) revenue: number;
 }
 
 class LowStockDto {
   @ApiProperty({ example: 20 }) id: number;
   @ApiProperty({ example: 'halva-sunflower-350' }) sku: string;
-  @ApiProperty({ example: 'Kungaboqar holvasi' }) name: string;
+  @ApiProperty({ example: 'Ҳалвои офтобпараст' }) name: string;
   @ApiProperty({ example: 3 }) stock: number;
 }
 
