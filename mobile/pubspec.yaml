@@ -1,0 +1,30 @@
+name: korzinka
+description: "Paykar.tj: the 3D supermarket as a mobile app"
+publish_to: 'none'
+version: 0.2.0+2
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  dio: ^5.11.1
+  flutter:
+    sdk: flutter
+  provider: ^6.1.6
+  shared_preferences: ^2.5.6
+  three_js: ^0.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    # The website's font (SIL Open Font License, assets/fonts/OFL.txt)
+    - family: Rubik
+      fonts:
+        - asset: assets/fonts/Rubik-VF.ttf
+        - asset: assets/fonts/Rubik-Italic-VF.ttf
+          style: italic
