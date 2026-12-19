@@ -21,6 +21,10 @@ export class Customer extends BaseEntity {
   @Column({ type: 'varchar', length: 300, nullable: true })
   address: string | null;
 
+  /** scrypt hash, never sent to clients. Empty for customers made at the till without an account. */
+  @Column({ type: 'varchar', length: 200, nullable: true, select: false })
+  passwordHash: string | null;
+
   @OneToMany('Order', (o: Order) => o.customer)
   orders: Relation<Order[]>;
 }

@@ -22,15 +22,22 @@ async function bootstrap() {
     .setDescription(
       'Backend for the Korzinka 3D shop: categories, products, customers, orders and the admin panel.\n\n' +
         '**Public** routes (no lock icon) are for the shop web and mobile apps.\n\n' +
-        '**Admin** routes (lock icon) need a token: call `POST /auth/login`, copy `accessToken`, ' +
-        'press **Authorize** and paste it.\n\n' +
+        '**Admin** routes (lock icon) need an admin token: call `POST /auth/login`, copy `accessToken`, ' +
+        'press **Authorize** and paste it under **bearer**.\n\n' +
+        '**Customer account** routes need a customer token: `POST /account/register` (sign-up) or ' +
+        '`POST /account/login` (phone + password), then paste it under **customer**.\n\n' +
         'Roles: `super_admin` (everything, manages admins), `admin` (catalog, customers, orders), ' +
         '`manager` (orders and stock).\n\n' +
         "Prices are whole TJS (somoni). Lists return `{ data, meta }` and take `page` and `limit`.",
     )
     .setVersion('1.1.0')
-    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Token from POST /auth/login' })
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Admin token from POST /auth/login' })
+    .addBearerAuth(
+      { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Customer token from POST /account/login or /account/register' },
+      'customer',
+    )
     .addTag('Auth', 'Admin sign-in')
+    .addTag('Customer account', 'Customer sign-up, sign-in, profile and own orders')
     .addTag('Admin: dashboard', 'Numbers for the admin home page')
     .addTag('Admin: admins', 'Managing admin accounts (super admin)')
     .addTag('Categories', 'Shop sections')

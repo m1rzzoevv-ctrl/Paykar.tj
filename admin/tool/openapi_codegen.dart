@@ -526,11 +526,13 @@ class _Generator {
     ];
 
     final security = (o.op['security'] ?? spec['security']) as List?;
-    final needsToken = security != null && security.any((s) => (s as Map).isNotEmpty);
+    // The admin token is the scheme NestJS calls `bearer`; others go by their own name (`customer`).
+    final schemes = {for (final s in security ?? const []) ...(s as Map).keys.cast<String>()};
+    final tokens = schemes.map((s) => s == 'bearer' ? 'admin' : s).join(' or ');
     _doc(b, [
       o.op['summary'] as String?,
       o.op['description'] as String?,
-      '`${o.where}`${needsToken ? ' · needs the admin token' : ''}',
+      '`${o.where}`${tokens.isEmpty ? '' : ' · needs the $tokens token'}',
       [
         for (final p in o.params)
           if (p.description != null && p.description!.trim().isNotEmpty) '* `${p.name}`: ${p.description!.trim()}',

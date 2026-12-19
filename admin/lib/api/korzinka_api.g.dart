@@ -227,6 +227,483 @@ class ChangePasswordDto {
   };
 }
 
+class RegisterDto {
+  const RegisterDto({
+    required this.fullName,
+    required this.phone,
+    this.email,
+    this.address,
+    required this.password,
+  });
+
+  factory RegisterDto.fromJson(Json json) => RegisterDto(
+    fullName: json['fullName'] as String,
+    phone: json['phone'] as String,
+    email: json['email'] as String?,
+    address: json['address'] as String?,
+    password: json['password'] as String,
+  );
+
+  /// Example: `Азиз Каримов`.
+  final String fullName;
+
+  /// Phone with country code
+  ///
+  /// Example: `+992931234567`.
+  final String phone;
+
+  /// Example: `aziz@example.com`.
+  final String? email;
+
+  /// Example: `Душанбе, хиёбони Рӯдакӣ 25, хонаи 12`.
+  final String? address;
+
+  /// At least 8 characters. Example: `my-strong-password`.
+  final String password;
+
+  Json toJson() => {
+    'fullName': fullName,
+    'phone': phone,
+    'email': email,
+    'address': address,
+    'password': password,
+  };
+}
+
+class Customer {
+  const Customer({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.fullName,
+    required this.phone,
+    this.email,
+    this.address,
+  });
+
+  factory Customer.fromJson(Json json) => Customer(
+    id: _int(json['id']),
+    createdAt: _date(json['createdAt']),
+    updatedAt: _date(json['updatedAt']),
+    fullName: json['fullName'] as String,
+    phone: json['phone'] as String,
+    email: json['email'] as String?,
+    address: json['address'] as String?,
+  );
+
+  /// Example: `1`.
+  final int id;
+
+  /// Example: `2026-12-16T10:00:00.000Z`.
+  final DateTime createdAt;
+
+  /// Example: `2026-12-16T10:00:00.000Z`.
+  final DateTime updatedAt;
+
+  /// Example: `Азиз Каримов`.
+  final String fullName;
+
+  /// Unique phone number
+  ///
+  /// Example: `+992931234567`.
+  final String phone;
+
+  /// Example: `aziz@example.com`.
+  final String? email;
+
+  /// Example: `Душанбе, хиёбони Рӯдакӣ 25, хонаи 12`.
+  final String? address;
+
+  Json toJson() => {
+    'id': id,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    'fullName': fullName,
+    'phone': phone,
+    'email': email,
+    'address': address,
+  };
+}
+
+class CustomerAuthResponseDto {
+  const CustomerAuthResponseDto({
+    required this.accessToken,
+    required this.expiresIn,
+    required this.customer,
+  });
+
+  factory CustomerAuthResponseDto.fromJson(Json json) =>
+      CustomerAuthResponseDto(
+        accessToken: json['accessToken'] as String,
+        expiresIn: json['expiresIn'] as String,
+        customer: Customer.fromJson(json['customer'] as Json),
+      );
+
+  /// Send as: Authorization: Bearer <token>
+  ///
+  /// Example: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`.
+  final String accessToken;
+
+  /// How long the token works
+  ///
+  /// Example: `7d`.
+  final String expiresIn;
+
+  final Customer customer;
+
+  Json toJson() => {
+    'accessToken': accessToken,
+    'expiresIn': expiresIn,
+    'customer': customer.toJson(),
+  };
+}
+
+class CustomerLoginDto {
+  const CustomerLoginDto({required this.phone, required this.password});
+
+  factory CustomerLoginDto.fromJson(Json json) => CustomerLoginDto(
+    phone: json['phone'] as String,
+    password: json['password'] as String,
+  );
+
+  /// Example: `+992931234567`.
+  final String phone;
+
+  /// Example: `my-strong-password`.
+  final String password;
+
+  Json toJson() => {'phone': phone, 'password': password};
+}
+
+class UpdateMeDto {
+  const UpdateMeDto({this.fullName, this.phone, this.email, this.address});
+
+  factory UpdateMeDto.fromJson(Json json) => UpdateMeDto(
+    fullName: json['fullName'] as String?,
+    phone: json['phone'] as String?,
+    email: json['email'] as String?,
+    address: json['address'] as String?,
+  );
+
+  /// Example: `Азиз Каримов`.
+  final String? fullName;
+
+  /// Phone with country code
+  ///
+  /// Example: `+992931234567`.
+  final String? phone;
+
+  /// Example: `aziz@example.com`.
+  final String? email;
+
+  /// Example: `Душанбе, хиёбони Рӯдакӣ 25, хонаи 12`.
+  final String? address;
+
+  Json toJson() => {
+    'fullName': ?fullName,
+    'phone': ?phone,
+    'email': email,
+    'address': address,
+  };
+}
+
+class OrderItem {
+  const OrderItem({
+    required this.id,
+    required this.productId,
+    required this.productName,
+    required this.price,
+    required this.quantity,
+    required this.lineTotal,
+  });
+
+  factory OrderItem.fromJson(Json json) => OrderItem(
+    id: _int(json['id']),
+    productId: _intOrNull(json['productId']),
+    productName: json['productName'] as String,
+    price: _int(json['price']),
+    quantity: _int(json['quantity']),
+    lineTotal: _int(json['lineTotal']),
+  );
+
+  /// Example: `1`.
+  final int id;
+
+  /// Null if the product was later deleted
+  ///
+  /// Example: `3`.
+  final int? productId;
+
+  /// Product name at the time of the order
+  ///
+  /// Example: `Шир 3,2%`.
+  final String productName;
+
+  /// Unit price at the time of the order
+  ///
+  /// Example: `11`.
+  final int price;
+
+  /// Example: `3`.
+  final int quantity;
+
+  /// Example: `33`.
+  final int lineTotal;
+
+  Json toJson() => {
+    'id': id,
+    'productId': productId,
+    'productName': productName,
+    'price': price,
+    'quantity': quantity,
+    'lineTotal': lineTotal,
+  };
+}
+
+class Order {
+  const Order({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.customerId,
+    this.customer,
+    required this.status,
+    required this.total,
+    required this.deliveryAddress,
+    this.note,
+    required this.items,
+  });
+
+  factory Order.fromJson(Json json) => Order(
+    id: _int(json['id']),
+    createdAt: _date(json['createdAt']),
+    updatedAt: _date(json['updatedAt']),
+    customerId: _int(json['customerId']),
+    customer: json['customer'] == null
+        ? null
+        : Customer.fromJson(json['customer'] as Json),
+    status: OrderStatus.fromJson(json['status']),
+    total: _int(json['total']),
+    deliveryAddress: json['deliveryAddress'] as String,
+    note: json['note'] as String?,
+    items: [
+      for (final e0 in json['items'] as List) OrderItem.fromJson(e0 as Json),
+    ],
+  );
+
+  /// Example: `1`.
+  final int id;
+
+  /// Example: `2026-12-16T10:00:00.000Z`.
+  final DateTime createdAt;
+
+  /// Example: `2026-12-16T10:00:00.000Z`.
+  final DateTime updatedAt;
+
+  /// Example: `1`.
+  final int customerId;
+
+  final Customer? customer;
+
+  /// Example: `new`.
+  final OrderStatus status;
+
+  /// Sum of all items in TJS
+  ///
+  /// Example: `33`.
+  final int total;
+
+  /// Example: `Душанбе, хиёбони Рӯдакӣ 25, хонаи 12`.
+  final String deliveryAddress;
+
+  /// Example: `Call before coming`.
+  final String? note;
+
+  final List<OrderItem> items;
+
+  Json toJson() => {
+    'id': id,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    'customerId': customerId,
+    'customer': ?customer?.toJson(),
+    'status': status.value,
+    'total': total,
+    'deliveryAddress': deliveryAddress,
+    'note': note,
+    'items': [for (final e0 in items) e0.toJson()],
+  };
+}
+
+class OrderItemInputDto {
+  const OrderItemInputDto({required this.productId, required this.quantity});
+
+  factory OrderItemInputDto.fromJson(Json json) => OrderItemInputDto(
+    productId: _int(json['productId']),
+    quantity: _int(json['quantity']),
+  );
+
+  /// Example: `1`.
+  final int productId;
+
+  /// Minimum 1. Maximum 100. Example: `2`.
+  final int quantity;
+
+  Json toJson() => {'productId': productId, 'quantity': quantity};
+}
+
+class PlaceMyOrderDto {
+  const PlaceMyOrderDto({required this.items, this.deliveryAddress, this.note});
+
+  factory PlaceMyOrderDto.fromJson(Json json) => PlaceMyOrderDto(
+    items: [
+      for (final e0 in json['items'] as List)
+        OrderItemInputDto.fromJson(e0 as Json),
+    ],
+    deliveryAddress: json['deliveryAddress'] as String?,
+    note: json['note'] as String?,
+  );
+
+  final List<OrderItemInputDto> items;
+
+  /// Leave empty to use the customer's saved address
+  ///
+  /// Example: `Душанбе, хиёбони Рӯдакӣ 25, хонаи 12`.
+  final String? deliveryAddress;
+
+  /// Example: `Call before coming`.
+  final String? note;
+
+  Json toJson() => {
+    'items': [for (final e0 in items) e0.toJson()],
+    'deliveryAddress': ?deliveryAddress,
+    'note': ?note,
+  };
+}
+
+class CreateOrderDto {
+  const CreateOrderDto({
+    required this.customerId,
+    required this.items,
+    this.deliveryAddress,
+    this.note,
+  });
+
+  factory CreateOrderDto.fromJson(Json json) => CreateOrderDto(
+    customerId: _int(json['customerId']),
+    items: [
+      for (final e0 in json['items'] as List)
+        OrderItemInputDto.fromJson(e0 as Json),
+    ],
+    deliveryAddress: json['deliveryAddress'] as String?,
+    note: json['note'] as String?,
+  );
+
+  /// Example: `1`.
+  final int customerId;
+
+  final List<OrderItemInputDto> items;
+
+  /// Leave empty to use the customer's saved address
+  ///
+  /// Example: `Душанбе, хиёбони Рӯдакӣ 25, хонаи 12`.
+  final String? deliveryAddress;
+
+  /// Example: `Call before coming`.
+  final String? note;
+
+  Json toJson() => {
+    'customerId': customerId,
+    'items': [for (final e0 in items) e0.toJson()],
+    'deliveryAddress': ?deliveryAddress,
+    'note': ?note,
+  };
+}
+
+class PageMetaDto {
+  const PageMetaDto({
+    required this.total,
+    required this.page,
+    required this.limit,
+    required this.totalPages,
+  });
+
+  factory PageMetaDto.fromJson(Json json) => PageMetaDto(
+    total: _int(json['total']),
+    page: _int(json['page']),
+    limit: _int(json['limit']),
+    totalPages: _int(json['totalPages']),
+  );
+
+  /// Example: `42`.
+  final int total;
+
+  /// Example: `1`.
+  final int page;
+
+  /// Example: `20`.
+  final int limit;
+
+  /// Example: `3`.
+  final int totalPages;
+
+  Json toJson() => {
+    'total': total,
+    'page': page,
+    'limit': limit,
+    'totalPages': totalPages,
+  };
+}
+
+class OrderListDto {
+  const OrderListDto({required this.data, required this.meta});
+
+  factory OrderListDto.fromJson(Json json) => OrderListDto(
+    data: [for (final e0 in json['data'] as List) Order.fromJson(e0 as Json)],
+    meta: PageMetaDto.fromJson(json['meta'] as Json),
+  );
+
+  final List<Order> data;
+
+  final PageMetaDto meta;
+
+  Json toJson() => {
+    'data': [for (final e0 in data) e0.toJson()],
+    'meta': meta.toJson(),
+  };
+}
+
+class UpdateOrderDto {
+  const UpdateOrderDto({this.deliveryAddress, this.note});
+
+  factory UpdateOrderDto.fromJson(Json json) => UpdateOrderDto(
+    deliveryAddress: json['deliveryAddress'] as String?,
+    note: json['note'] as String?,
+  );
+
+  /// Example: `Душанбе, кӯчаи Айнӣ 7, хонаи 3`.
+  final String? deliveryAddress;
+
+  /// Example: `Leave at the door`.
+  final String? note;
+
+  Json toJson() => {'deliveryAddress': ?deliveryAddress, 'note': note};
+}
+
+class UpdateOrderStatusDto {
+  const UpdateOrderStatusDto({required this.status});
+
+  factory UpdateOrderStatusDto.fromJson(Json json) =>
+      UpdateOrderStatusDto(status: OrderStatus.fromJson(json['status']));
+
+  /// new → confirmed → delivering → delivered. new or confirmed → cancelled.
+  ///
+  /// Example: `confirmed`.
+  final OrderStatus status;
+
+  Json toJson() => {'status': status.value};
+}
+
 class CreateAdminDto {
   const CreateAdminDto({
     required this.username,
@@ -267,41 +744,6 @@ class CreateAdminDto {
     'fullName': fullName,
     'role': ?role?.value,
     'isActive': ?isActive,
-  };
-}
-
-class PageMetaDto {
-  const PageMetaDto({
-    required this.total,
-    required this.page,
-    required this.limit,
-    required this.totalPages,
-  });
-
-  factory PageMetaDto.fromJson(Json json) => PageMetaDto(
-    total: _int(json['total']),
-    page: _int(json['page']),
-    limit: _int(json['limit']),
-    totalPages: _int(json['totalPages']),
-  );
-
-  /// Example: `42`.
-  final int total;
-
-  /// Example: `1`.
-  final int page;
-
-  /// Example: `20`.
-  final int limit;
-
-  /// Example: `3`.
-  final int totalPages;
-
-  Json toJson() => {
-    'total': total,
-    'page': page,
-    'limit': limit,
-    'totalPages': totalPages,
   };
 }
 
@@ -554,189 +996,6 @@ class LowStockDto {
   final int stock;
 
   Json toJson() => {'id': id, 'sku': sku, 'name': name, 'stock': stock};
-}
-
-class Customer {
-  const Customer({
-    required this.id,
-    required this.createdAt,
-    required this.updatedAt,
-    required this.fullName,
-    required this.phone,
-    this.email,
-    this.address,
-  });
-
-  factory Customer.fromJson(Json json) => Customer(
-    id: _int(json['id']),
-    createdAt: _date(json['createdAt']),
-    updatedAt: _date(json['updatedAt']),
-    fullName: json['fullName'] as String,
-    phone: json['phone'] as String,
-    email: json['email'] as String?,
-    address: json['address'] as String?,
-  );
-
-  /// Example: `1`.
-  final int id;
-
-  /// Example: `2026-12-16T10:00:00.000Z`.
-  final DateTime createdAt;
-
-  /// Example: `2026-12-16T10:00:00.000Z`.
-  final DateTime updatedAt;
-
-  /// Example: `Азиз Каримов`.
-  final String fullName;
-
-  /// Unique phone number
-  ///
-  /// Example: `+992931234567`.
-  final String phone;
-
-  /// Example: `aziz@example.com`.
-  final String? email;
-
-  /// Example: `Душанбе, хиёбони Рӯдакӣ 25, хонаи 12`.
-  final String? address;
-
-  Json toJson() => {
-    'id': id,
-    'createdAt': createdAt.toIso8601String(),
-    'updatedAt': updatedAt.toIso8601String(),
-    'fullName': fullName,
-    'phone': phone,
-    'email': email,
-    'address': address,
-  };
-}
-
-class OrderItem {
-  const OrderItem({
-    required this.id,
-    required this.productId,
-    required this.productName,
-    required this.price,
-    required this.quantity,
-    required this.lineTotal,
-  });
-
-  factory OrderItem.fromJson(Json json) => OrderItem(
-    id: _int(json['id']),
-    productId: _intOrNull(json['productId']),
-    productName: json['productName'] as String,
-    price: _int(json['price']),
-    quantity: _int(json['quantity']),
-    lineTotal: _int(json['lineTotal']),
-  );
-
-  /// Example: `1`.
-  final int id;
-
-  /// Null if the product was later deleted
-  ///
-  /// Example: `3`.
-  final int? productId;
-
-  /// Product name at the time of the order
-  ///
-  /// Example: `Шир 3,2%`.
-  final String productName;
-
-  /// Unit price at the time of the order
-  ///
-  /// Example: `11`.
-  final int price;
-
-  /// Example: `3`.
-  final int quantity;
-
-  /// Example: `33`.
-  final int lineTotal;
-
-  Json toJson() => {
-    'id': id,
-    'productId': productId,
-    'productName': productName,
-    'price': price,
-    'quantity': quantity,
-    'lineTotal': lineTotal,
-  };
-}
-
-class Order {
-  const Order({
-    required this.id,
-    required this.createdAt,
-    required this.updatedAt,
-    required this.customerId,
-    this.customer,
-    required this.status,
-    required this.total,
-    required this.deliveryAddress,
-    this.note,
-    required this.items,
-  });
-
-  factory Order.fromJson(Json json) => Order(
-    id: _int(json['id']),
-    createdAt: _date(json['createdAt']),
-    updatedAt: _date(json['updatedAt']),
-    customerId: _int(json['customerId']),
-    customer: json['customer'] == null
-        ? null
-        : Customer.fromJson(json['customer'] as Json),
-    status: OrderStatus.fromJson(json['status']),
-    total: _int(json['total']),
-    deliveryAddress: json['deliveryAddress'] as String,
-    note: json['note'] as String?,
-    items: [
-      for (final e0 in json['items'] as List) OrderItem.fromJson(e0 as Json),
-    ],
-  );
-
-  /// Example: `1`.
-  final int id;
-
-  /// Example: `2026-12-16T10:00:00.000Z`.
-  final DateTime createdAt;
-
-  /// Example: `2026-12-16T10:00:00.000Z`.
-  final DateTime updatedAt;
-
-  /// Example: `1`.
-  final int customerId;
-
-  final Customer? customer;
-
-  /// Example: `new`.
-  final OrderStatus status;
-
-  /// Sum of all items in TJS
-  ///
-  /// Example: `33`.
-  final int total;
-
-  /// Example: `Душанбе, хиёбони Рӯдакӣ 25, хонаи 12`.
-  final String deliveryAddress;
-
-  /// Example: `Call before coming`.
-  final String? note;
-
-  final List<OrderItem> items;
-
-  Json toJson() => {
-    'id': id,
-    'createdAt': createdAt.toIso8601String(),
-    'updatedAt': updatedAt.toIso8601String(),
-    'customerId': customerId,
-    'customer': ?customer?.toJson(),
-    'status': status.value,
-    'total': total,
-    'deliveryAddress': deliveryAddress,
-    'note': note,
-    'items': [for (final e0 in items) e0.toJson()],
-  };
 }
 
 class DashboardDto {
@@ -1457,111 +1716,6 @@ class UpdateCustomerDto {
   };
 }
 
-class OrderItemInputDto {
-  const OrderItemInputDto({required this.productId, required this.quantity});
-
-  factory OrderItemInputDto.fromJson(Json json) => OrderItemInputDto(
-    productId: _int(json['productId']),
-    quantity: _int(json['quantity']),
-  );
-
-  /// Example: `1`.
-  final int productId;
-
-  /// Minimum 1. Maximum 100. Example: `2`.
-  final int quantity;
-
-  Json toJson() => {'productId': productId, 'quantity': quantity};
-}
-
-class CreateOrderDto {
-  const CreateOrderDto({
-    required this.customerId,
-    required this.items,
-    this.deliveryAddress,
-    this.note,
-  });
-
-  factory CreateOrderDto.fromJson(Json json) => CreateOrderDto(
-    customerId: _int(json['customerId']),
-    items: [
-      for (final e0 in json['items'] as List)
-        OrderItemInputDto.fromJson(e0 as Json),
-    ],
-    deliveryAddress: json['deliveryAddress'] as String?,
-    note: json['note'] as String?,
-  );
-
-  /// Example: `1`.
-  final int customerId;
-
-  final List<OrderItemInputDto> items;
-
-  /// Leave empty to use the customer's saved address
-  ///
-  /// Example: `Душанбе, хиёбони Рӯдакӣ 25, хонаи 12`.
-  final String? deliveryAddress;
-
-  /// Example: `Call before coming`.
-  final String? note;
-
-  Json toJson() => {
-    'customerId': customerId,
-    'items': [for (final e0 in items) e0.toJson()],
-    'deliveryAddress': ?deliveryAddress,
-    'note': ?note,
-  };
-}
-
-class OrderListDto {
-  const OrderListDto({required this.data, required this.meta});
-
-  factory OrderListDto.fromJson(Json json) => OrderListDto(
-    data: [for (final e0 in json['data'] as List) Order.fromJson(e0 as Json)],
-    meta: PageMetaDto.fromJson(json['meta'] as Json),
-  );
-
-  final List<Order> data;
-
-  final PageMetaDto meta;
-
-  Json toJson() => {
-    'data': [for (final e0 in data) e0.toJson()],
-    'meta': meta.toJson(),
-  };
-}
-
-class UpdateOrderDto {
-  const UpdateOrderDto({this.deliveryAddress, this.note});
-
-  factory UpdateOrderDto.fromJson(Json json) => UpdateOrderDto(
-    deliveryAddress: json['deliveryAddress'] as String?,
-    note: json['note'] as String?,
-  );
-
-  /// Example: `Душанбе, кӯчаи Айнӣ 7, хонаи 3`.
-  final String? deliveryAddress;
-
-  /// Example: `Leave at the door`.
-  final String? note;
-
-  Json toJson() => {'deliveryAddress': ?deliveryAddress, 'note': note};
-}
-
-class UpdateOrderStatusDto {
-  const UpdateOrderStatusDto({required this.status});
-
-  factory UpdateOrderStatusDto.fromJson(Json json) =>
-      UpdateOrderStatusDto(status: OrderStatus.fromJson(json['status']));
-
-  /// new → confirmed → delivering → delivered. new or confirmed → cancelled.
-  ///
-  /// Example: `confirmed`.
-  final OrderStatus status;
-
-  Json toJson() => {'status': status.value};
-}
-
 /// Every call of the API, grouped like the backend's controllers.
 class KorzinkaApi {
   KorzinkaApi(this.client);
@@ -1574,6 +1728,12 @@ class KorzinkaApi {
 
   /// Auth
   late final auth = AuthApi(client);
+
+  /// Customer account
+  late final account = AccountApi(client);
+
+  /// Orders
+  late final orders = OrdersApi(client);
 
   /// Admin: admins
   late final admins = AdminsApi(client);
@@ -1589,9 +1749,6 @@ class KorzinkaApi {
 
   /// Customers
   late final customers = CustomersApi(client);
-
-  /// Orders
-  late final orders = OrdersApi(client);
 }
 
 class AppApi {
@@ -1644,6 +1801,171 @@ class AuthApi {
   /// `PATCH /auth/password` · needs the admin token
   Future<void> changePassword(ChangePasswordDto body) async {
     await _client.send('PATCH', '/auth/password', body: body.toJson());
+  }
+}
+
+class AccountApi {
+  AccountApi(this._client);
+
+  final ApiClient _client;
+
+  /// Customer sign-up
+  ///
+  /// Makes an account and signs in at once. Press **Authorize**, and paste `accessToken` under **customer**.
+  ///
+  /// `POST /account/register`
+  Future<CustomerAuthResponseDto> register(RegisterDto body) async {
+    final json = await _client.send(
+      'POST',
+      '/account/register',
+      body: body.toJson(),
+    );
+    return CustomerAuthResponseDto.fromJson(json as Json);
+  }
+
+  /// Customer sign-in
+  ///
+  /// Phone and password. Returns a customer token.
+  ///
+  /// `POST /account/login`
+  Future<CustomerAuthResponseDto> login(CustomerLoginDto body) async {
+    final json = await _client.send(
+      'POST',
+      '/account/login',
+      body: body.toJson(),
+    );
+    return CustomerAuthResponseDto.fromJson(json as Json);
+  }
+
+  /// My profile
+  ///
+  /// `GET /account/me` · needs the customer token
+  Future<Customer> me() async {
+    final json = await _client.send('GET', '/account/me');
+    return Customer.fromJson(json as Json);
+  }
+
+  /// Change my name, phone, email or address
+  ///
+  /// `PATCH /account/me` · needs the customer token
+  Future<Customer> updateMe(UpdateMeDto body) async {
+    final json = await _client.send(
+      'PATCH',
+      '/account/me',
+      body: body.toJson(),
+    );
+    return Customer.fromJson(json as Json);
+  }
+
+  /// Change my password
+  ///
+  /// `PATCH /account/password` · needs the customer token
+  Future<void> changePassword(ChangePasswordDto body) async {
+    await _client.send('PATCH', '/account/password', body: body.toJson());
+  }
+
+  /// My orders, newest first
+  ///
+  /// `GET /account/orders` · needs the customer token
+  Future<List<Order>> myOrders() async {
+    final json = await _client.send('GET', '/account/orders');
+    return [for (final e0 in json as List) Order.fromJson(e0 as Json)];
+  }
+
+  /// Place an order as me
+  ///
+  /// Same as POST /orders, without customerId.
+  ///
+  /// `POST /account/orders` · needs the customer token
+  Future<Order> placeOrder(PlaceMyOrderDto body) async {
+    final json = await _client.send(
+      'POST',
+      '/account/orders',
+      body: body.toJson(),
+    );
+    return Order.fromJson(json as Json);
+  }
+}
+
+class OrdersApi {
+  OrdersApi(this._client);
+
+  final ApiClient _client;
+
+  /// List orders
+  ///
+  /// `GET /orders` · needs the admin token
+  ///
+  /// * `page`: Page number, starts at 1
+  /// * `limit`: Items per page
+  Future<OrderListDto> findAll({
+    int? page,
+    int? limit,
+    OrderStatus? status,
+    int? customerId,
+  }) async {
+    final json = await _client.send(
+      'GET',
+      '/orders',
+      query: {
+        'page': page,
+        'limit': limit,
+        'status': status?.value,
+        'customerId': customerId,
+      },
+    );
+    return OrderListDto.fromJson(json as Json);
+  }
+
+  /// Place an order
+  ///
+  /// Checks stock, takes items from stock and counts the total.
+  ///
+  /// `POST /orders`
+  Future<Order> create(CreateOrderDto body) async {
+    final json = await _client.send('POST', '/orders', body: body.toJson());
+    return Order.fromJson(json as Json);
+  }
+
+  /// Get an order with its items
+  ///
+  /// `GET /orders/{id}` · needs the admin token
+  Future<Order> findOne(int id) async {
+    final json = await _client.send('GET', '/orders/${id}');
+    return Order.fromJson(json as Json);
+  }
+
+  /// Delete an order (new or cancelled only)
+  ///
+  /// `DELETE /orders/{id}` · needs the admin token
+  Future<void> remove(int id) async {
+    await _client.send('DELETE', '/orders/${id}');
+  }
+
+  /// Change address or note (new orders only)
+  ///
+  /// `PATCH /orders/{id}` · needs the admin token
+  Future<Order> update(int id, UpdateOrderDto body) async {
+    final json = await _client.send(
+      'PATCH',
+      '/orders/${id}',
+      body: body.toJson(),
+    );
+    return Order.fromJson(json as Json);
+  }
+
+  /// Change order status
+  ///
+  /// new → confirmed → delivering → delivered. Cancelling returns the items to stock.
+  ///
+  /// `PATCH /orders/{id}/status` · needs the admin token
+  Future<Order> updateStatus(int id, UpdateOrderStatusDto body) async {
+    final json = await _client.send(
+      'PATCH',
+      '/orders/${id}/status',
+      body: body.toJson(),
+    );
+    return Order.fromJson(json as Json);
   }
 }
 
@@ -1971,87 +2293,5 @@ class CustomersApi {
   Future<List<Order>> findOrders(int id) async {
     final json = await _client.send('GET', '/customers/${id}/orders');
     return [for (final e0 in json as List) Order.fromJson(e0 as Json)];
-  }
-}
-
-class OrdersApi {
-  OrdersApi(this._client);
-
-  final ApiClient _client;
-
-  /// List orders
-  ///
-  /// `GET /orders` · needs the admin token
-  ///
-  /// * `page`: Page number, starts at 1
-  /// * `limit`: Items per page
-  Future<OrderListDto> findAll({
-    int? page,
-    int? limit,
-    OrderStatus? status,
-    int? customerId,
-  }) async {
-    final json = await _client.send(
-      'GET',
-      '/orders',
-      query: {
-        'page': page,
-        'limit': limit,
-        'status': status?.value,
-        'customerId': customerId,
-      },
-    );
-    return OrderListDto.fromJson(json as Json);
-  }
-
-  /// Place an order
-  ///
-  /// Checks stock, takes items from stock and counts the total.
-  ///
-  /// `POST /orders`
-  Future<Order> create(CreateOrderDto body) async {
-    final json = await _client.send('POST', '/orders', body: body.toJson());
-    return Order.fromJson(json as Json);
-  }
-
-  /// Get an order with its items
-  ///
-  /// `GET /orders/{id}` · needs the admin token
-  Future<Order> findOne(int id) async {
-    final json = await _client.send('GET', '/orders/${id}');
-    return Order.fromJson(json as Json);
-  }
-
-  /// Delete an order (new or cancelled only)
-  ///
-  /// `DELETE /orders/{id}` · needs the admin token
-  Future<void> remove(int id) async {
-    await _client.send('DELETE', '/orders/${id}');
-  }
-
-  /// Change address or note (new orders only)
-  ///
-  /// `PATCH /orders/{id}` · needs the admin token
-  Future<Order> update(int id, UpdateOrderDto body) async {
-    final json = await _client.send(
-      'PATCH',
-      '/orders/${id}',
-      body: body.toJson(),
-    );
-    return Order.fromJson(json as Json);
-  }
-
-  /// Change order status
-  ///
-  /// new → confirmed → delivering → delivered. Cancelling returns the items to stock.
-  ///
-  /// `PATCH /orders/{id}/status` · needs the admin token
-  Future<Order> updateStatus(int id, UpdateOrderStatusDto body) async {
-    final json = await _client.send(
-      'PATCH',
-      '/orders/${id}/status',
-      body: body.toJson(),
-    );
-    return Order.fromJson(json as Json);
   }
 }
