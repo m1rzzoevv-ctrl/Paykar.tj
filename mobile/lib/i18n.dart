@@ -6,12 +6,16 @@ const langs = [('uz', 'Oʻzbek'), ('ru', 'Русский'), ('en', 'English')];
 // A value may be a list of plural forms: uz/en [one, many], ru [one, few, many].
 const Map<String, Object> _uz = {
   'title.tag': 'Supermarketning 3D nusxasi',
-  'title.what': 'Doʻkon boʻylab yuring, savatni toʻldiring va kassada toʻlang. Narxlar va mahsulotlar haqiqiy katalogdan olinadi.',
+  'title.what':
+      'Doʻkon boʻylab yuring, savatni toʻldiring va kassada toʻlang. Narxlar va mahsulotlar haqiqiy katalogdan olinadi.',
   'title.band': 'Savatni toʻldiring, kassada toʻlang!',
   'title.catalog': 'Katalog yuklanmoqda',
   'title.build': 'Doʻkon qurilmoqda',
   'title.enter': 'Doʻkonga kirish',
-  'title.kept': ['Savat saqlangan: {n} ta mahsulot.', 'Savat saqlangan: {n} ta mahsulot.'],
+  'title.kept': [
+    'Savat saqlangan: {n} ta mahsulot.',
+    'Savat saqlangan: {n} ta mahsulot.',
+  ],
   'title.demo': 'Demo: pul yechilmaydi, buyurtma doʻkon serveriga yuboriladi.',
   'ctl.walk': 'Yurish',
   'ctl.look': 'Atrofga qarash',
@@ -53,7 +57,10 @@ const Map<String, Object> _uz = {
   'toast.out': '{what}: omborda qolmagan.',
   'toast.max': 'Omborda faqat {n} ta bor.',
   'toast.cap': 'Bitta mahsulotdan 100 tagacha olish mumkin.',
-  'toast.kept': ['Savat saqlandi: {n} ta mahsulot.', 'Savat saqlandi: {n} ta mahsulot.'],
+  'toast.kept': [
+    'Savat saqlandi: {n} ta mahsulot.',
+    'Savat saqlandi: {n} ta mahsulot.',
+  ],
   'toast.routeOff': 'Yoʻl koʻrsatish oʻchirildi.',
   'guide.here': 'Yetib keldingiz',
   'guide.m': '{m} m',
@@ -95,7 +102,8 @@ const Map<String, Object> _uz = {
   'menu.forget': 'Boshqa xaridor',
   'menu.continue': 'Xaridni davom ettirish',
   'menu.reload': 'Katalogni yangilash',
-  'menu.note': 'Demo: toʻlov haqiqiy emas. Buyurtma doʻkon serveriga yuboriladi va admin panelda koʻrinadi.',
+  'menu.note':
+      'Demo: toʻlov haqiqiy emas. Buyurtma doʻkon serveriga yuboriladi va admin panelda koʻrinadi.',
   'menu.server': 'Server manzili',
   'menu.save': 'Saqlash',
   'menu.cancel': 'Bekor qilish',
@@ -114,7 +122,8 @@ const Map<String, Object> _uz = {
   'till.errName': 'Ism familiyani yozing.',
   'till.errPhone': 'Telefon: 9–15 ta raqam, + bilan boshlanishi mumkin.',
   'till.errAddress': 'Manzilni yozing.',
-  'till.errTaken': 'Bu telefon allaqachon roʻyxatdan oʻtgan. Shu qurilmada oldin ishlatilgan raqamni yoki boshqa raqamni kiriting.',
+  'till.errTaken':
+      'Bu telefon allaqachon roʻyxatdan oʻtgan. Shu qurilmada oldin ishlatilgan raqamni yoki boshqa raqamni kiriting.',
   'till.demo': 'Demo: pul yechilmaydi.',
   'pay.cash': 'Naqd',
   'pay.card': 'Karta',
@@ -141,7 +150,8 @@ const Map<String, Object> _uz = {
   'status.delivered': 'Yetkazildi',
   'status.cancelled': 'Bekor qilingan',
   'err.title': 'Server bilan aloqa yoʻq',
-  'err.why': 'Katalogni yuklab boʻlmadi. Server ishlayotganini va manzil toʻgʻriligini tekshiring.',
+  'err.why':
+      'Katalogni yuklab boʻlmadi. Server ishlayotganini va manzil toʻgʻriligini tekshiring.',
   'err.webgl': 'Qurilmangiz 3D grafikani qoʻllamaydi.',
   'err.empty': 'Katalog boʻsh: admin panelda mahsulot qoʻshing.',
   'err.retry': 'Qayta yuklash',
@@ -152,12 +162,17 @@ const Map<String, Object> _uz = {
 
 const Map<String, Object> _ru = {
   'title.tag': '3D-копия супермаркета',
-  'title.what': 'Ходите по магазину, наполняйте корзину и платите на кассе. Цены и товары берутся из настоящего каталога.',
+  'title.what':
+      'Ходите по магазину, наполняйте корзину и платите на кассе. Цены и товары берутся из настоящего каталога.',
   'title.band': 'Наполните корзину, оплатите на кассе!',
   'title.catalog': 'Загружаем каталог',
   'title.build': 'Строим магазин',
   'title.enter': 'Войти в магазин',
-  'title.kept': ['Корзина сохранилась: {n} товар.', 'Корзина сохранилась: {n} товара.', 'Корзина сохранилась: {n} товаров.'],
+  'title.kept': [
+    'Корзина сохранилась: {n} товар.',
+    'Корзина сохранилась: {n} товара.',
+    'Корзина сохранилась: {n} товаров.',
+  ],
   'title.demo': 'Демо: деньги не списываются, заказ уходит на сервер магазина.',
   'ctl.walk': 'Ходить',
   'ctl.look': 'Осмотреться',
@@ -199,7 +214,11 @@ const Map<String, Object> _ru = {
   'toast.out': '{what}: нет на складе.',
   'toast.max': 'На складе всего {n}.',
   'toast.cap': 'Одного товара можно взять до 100.',
-  'toast.kept': ['Корзина сохранилась: {n} товар.', 'Корзина сохранилась: {n} товара.', 'Корзина сохранилась: {n} товаров.'],
+  'toast.kept': [
+    'Корзина сохранилась: {n} товар.',
+    'Корзина сохранилась: {n} товара.',
+    'Корзина сохранилась: {n} товаров.',
+  ],
   'toast.routeOff': 'Маршрут выключен.',
   'guide.here': 'Вы на месте',
   'guide.m': '{m} м',
@@ -219,7 +238,11 @@ const Map<String, Object> _ru = {
   'search.title': 'Поиск',
   'search.ph': 'Товар или бренд',
   'search.all': 'Все',
-  'search.found': ['Найден {n} товар', 'Найдено {n} товара', 'Найдено {n} товаров'],
+  'search.found': [
+    'Найден {n} товар',
+    'Найдено {n} товара',
+    'Найдено {n} товаров',
+  ],
   'search.none': 'Ничего не найдено',
   'search.route': 'Показать путь',
   'map.title': 'План магазина',
@@ -241,7 +264,8 @@ const Map<String, Object> _ru = {
   'menu.forget': 'Другой покупатель',
   'menu.continue': 'Продолжить покупки',
   'menu.reload': 'Обновить каталог',
-  'menu.note': 'Демо: оплата не настоящая. Заказ уходит на сервер магазина и виден в админ-панели.',
+  'menu.note':
+      'Демо: оплата не настоящая. Заказ уходит на сервер магазина и виден в админ-панели.',
   'menu.server': 'Адрес сервера',
   'menu.save': 'Сохранить',
   'menu.cancel': 'Отмена',
@@ -260,7 +284,8 @@ const Map<String, Object> _ru = {
   'till.errName': 'Напишите имя и фамилию.',
   'till.errPhone': 'Телефон: от 9 до 15 цифр, можно с +.',
   'till.errAddress': 'Напишите адрес.',
-  'till.errTaken': 'Этот телефон уже зарегистрирован. Введите номер, который уже использовали на этом устройстве, или другой номер.',
+  'till.errTaken':
+      'Этот телефон уже зарегистрирован. Введите номер, который уже использовали на этом устройстве, или другой номер.',
   'till.demo': 'Демо: деньги не списываются.',
   'pay.cash': 'Наличные',
   'pay.card': 'Карта',
@@ -287,7 +312,8 @@ const Map<String, Object> _ru = {
   'status.delivered': 'Доставлен',
   'status.cancelled': 'Отменён',
   'err.title': 'Нет связи с сервером',
-  'err.why': 'Не удалось загрузить каталог. Проверьте, что сервер работает и адрес верный.',
+  'err.why':
+      'Не удалось загрузить каталог. Проверьте, что сервер работает и адрес верный.',
   'err.webgl': 'Ваше устройство не поддерживает 3D-графику.',
   'err.empty': 'Каталог пуст: добавьте товары в админ-панели.',
   'err.retry': 'Загрузить заново',
@@ -298,12 +324,16 @@ const Map<String, Object> _ru = {
 
 const Map<String, Object> _en = {
   'title.tag': 'A supermarket in 3D',
-  'title.what': 'Walk around the store, fill your basket and pay at the till. Prices and goods come from the real catalog.',
+  'title.what':
+      'Walk around the store, fill your basket and pay at the till. Prices and goods come from the real catalog.',
   'title.band': 'Fill the basket, pay at the till!',
   'title.catalog': 'Loading the catalog',
   'title.build': 'Building the store',
   'title.enter': 'Enter the store',
-  'title.kept': ['Your basket was kept: {n} item.', 'Your basket was kept: {n} items.'],
+  'title.kept': [
+    'Your basket was kept: {n} item.',
+    'Your basket was kept: {n} items.',
+  ],
   'title.demo': 'Demo: no money is taken, the order goes to the shop server.',
   'ctl.walk': 'Walk',
   'ctl.look': 'Look around',
@@ -345,7 +375,10 @@ const Map<String, Object> _en = {
   'toast.out': '{what}: out of stock.',
   'toast.max': 'Only {n} in stock.',
   'toast.cap': 'You can take up to 100 of one product.',
-  'toast.kept': ['Your basket was kept: {n} item.', 'Your basket was kept: {n} items.'],
+  'toast.kept': [
+    'Your basket was kept: {n} item.',
+    'Your basket was kept: {n} items.',
+  ],
   'toast.routeOff': 'Route turned off.',
   'guide.here': 'You are here',
   'guide.m': '{m} m',
@@ -387,7 +420,8 @@ const Map<String, Object> _en = {
   'menu.forget': 'Another customer',
   'menu.continue': 'Keep shopping',
   'menu.reload': 'Reload the catalog',
-  'menu.note': 'Demo: the payment is not real. The order goes to the shop server and shows up in the admin panel.',
+  'menu.note':
+      'Demo: the payment is not real. The order goes to the shop server and shows up in the admin panel.',
   'menu.server': 'Server address',
   'menu.save': 'Save',
   'menu.cancel': 'Cancel',
@@ -406,7 +440,8 @@ const Map<String, Object> _en = {
   'till.errName': 'Write your full name.',
   'till.errPhone': 'Phone: 9 to 15 digits, may start with +.',
   'till.errAddress': 'Write the address.',
-  'till.errTaken': 'This phone is already registered. Use the number you used on this device before, or another number.',
+  'till.errTaken':
+      'This phone is already registered. Use the number you used on this device before, or another number.',
   'till.demo': 'Demo: no money is taken.',
   'pay.cash': 'Cash',
   'pay.card': 'Card',
@@ -433,7 +468,8 @@ const Map<String, Object> _en = {
   'status.delivered': 'Delivered',
   'status.cancelled': 'Cancelled',
   'err.title': 'No connection to the server',
-  'err.why': 'Could not load the catalog. Check that the server is running and the address is right.',
+  'err.why':
+      'Could not load the catalog. Check that the server is running and the address is right.',
   'err.webgl': 'This device cannot show 3D graphics.',
   'err.empty': 'The catalog is empty: add products in the admin panel.',
   'err.retry': 'Try again',
@@ -455,11 +491,17 @@ int _pluralIndex(String lang, int n) {
   return n == 1 ? 0 : 1;
 }
 
-String translate(String lang, String key, [Map<String, Object> vars = const {}]) {
+String translate(
+  String lang,
+  String key, [
+  Map<String, Object> vars = const {},
+]) {
   final raw = _dicts[lang]?[key] ?? _en[key] ?? key;
   String v;
   if (raw is List) {
-    final n = vars['n'] is num ? (vars['n'] as num).toInt() : int.tryParse('${vars['n'] ?? 0}') ?? 0;
+    final n = vars['n'] is num
+        ? (vars['n'] as num).toInt()
+        : int.tryParse('${vars['n'] ?? 0}') ?? 0;
     final i = _pluralIndex(lang, n);
     v = raw[i < raw.length ? i : raw.length - 1] as String;
   } else {
@@ -470,7 +512,11 @@ String translate(String lang, String key, [Map<String, Object> vars = const {}])
 
 String catName(Category? cat, String lang) {
   if (cat == null) return '';
-  final n = lang == 'ru' ? cat.nameRu : lang == 'en' ? cat.nameEn : cat.nameUz;
+  final n = lang == 'ru'
+      ? cat.nameRu
+      : lang == 'en'
+      ? cat.nameEn
+      : cat.nameUz;
   return n.isNotEmpty ? n : (cat.nameUz.isNotEmpty ? cat.nameUz : cat.slug);
 }
 
@@ -498,13 +544,51 @@ String money(num uzs) {
 
 // Cyrillic → Latin, so that a search for "sut" also finds "сут" and the other way round.
 const _cyr = {
-  'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'j', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l',
-  'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'x', 'ц': 's', 'ч': 'ch', 'ш': 'sh',
-  'щ': 'sh', 'ъ': '', 'ы': 'i', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya', 'қ': 'q', 'ғ': 'g', 'ҳ': 'h', 'ў': 'o',
+  'а': 'a',
+  'б': 'b',
+  'в': 'v',
+  'г': 'g',
+  'д': 'd',
+  'е': 'e',
+  'ё': 'yo',
+  'ж': 'j',
+  'з': 'z',
+  'и': 'i',
+  'й': 'y',
+  'к': 'k',
+  'л': 'l',
+  'м': 'm',
+  'н': 'n',
+  'о': 'o',
+  'п': 'p',
+  'р': 'r',
+  'с': 's',
+  'т': 't',
+  'у': 'u',
+  'ф': 'f',
+  'х': 'x',
+  'ц': 's',
+  'ч': 'ch',
+  'ш': 'sh',
+  'щ': 'sh',
+  'ъ': '',
+  'ы': 'i',
+  'ь': '',
+  'э': 'e',
+  'ю': 'yu',
+  'я': 'ya',
+  'қ': 'q',
+  'ғ': 'g',
+  'ҳ': 'h',
+  'ў': 'o',
 };
 
 String fold(String s) {
   var out = s.toLowerCase().replaceAll(RegExp('[ʻʼ\'`’‘]'), '');
   out = out.replaceAllMapped(RegExp('[а-яёқғҳў]'), (m) => _cyr[m[0]] ?? m[0]!);
-  return out.replaceAll('kh', 'x').replaceAll('h', 'x').replaceAll(RegExp(r'\s+'), ' ').trim();
+  return out
+      .replaceAll('kh', 'x')
+      .replaceAll('h', 'x')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }

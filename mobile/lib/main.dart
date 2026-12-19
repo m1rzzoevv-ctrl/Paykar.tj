@@ -33,7 +33,7 @@ class PaykarApp extends StatelessWidget {
       ),
       home: const ShopScreen(),
     );
-  }
+  } 
 }
 
 class ShopScreen extends StatefulWidget {

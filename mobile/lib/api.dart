@@ -143,5 +143,3 @@ class Api {
     return SavedOrder.fromJson(Map<String, dynamic>.from(b as Map));
   }
 }
-
-
