@@ -41,9 +41,18 @@ export function buildOutside(l: Layout, tex: (c: HTMLCanvasElement) => THREE.Tex
   group.add(sky);
 
   // snowy ground, pavement, road
-  const snow = lambert('#f3f6fa', { roughness: 0.9 });
-  const pavement = lambert('#9ea3aa', { roughness: 0.8 });
-  const asphalt = lambert('#3a3c41', { roughness: 0.55 });
+  const snowT = tex(groundCanvas('snow'));
+  snowT.wrapS = snowT.wrapT = THREE.RepeatWrapping;
+  snowT.repeat.set(span / 6, 8);
+  const snow = lambert('#cfd5de', { map: snowT, roughness: 0.9 });
+  const paveT = tex(groundCanvas('pave'));
+  paveT.wrapS = paveT.wrapT = THREE.RepeatWrapping;
+  paveT.repeat.set(span / 2.4, 2.3);
+  const pavement = lambert('#a9adb4', { map: paveT, roughness: 0.75 });
+  const roadT = tex(groundCanvas('road'));
+  roadT.wrapS = roadT.wrapT = THREE.RepeatWrapping;
+  roadT.repeat.set(span / 9.6, 1);
+  const asphalt = lambert('#c4c6ca', { map: roadT, roughness: 0.4, metalness: 0.05 });
   const kerb = lambert('#d7dade');
   const line = new THREE.MeshBasicMaterial({ color: '#f2f2ee' });
   b.add(box, snow, at(cx, -0.03, 24, span, 0.04, 48));
@@ -119,44 +128,76 @@ export function buildOutside(l: Layout, tex: (c: HTMLCanvasElement) => THREE.Tex
 
   b.build(group);
 
-  // cars on two lanes
+  // cars on two lanes: sedans and crossovers with real body lines
   const cars: Car[] = [];
-  const glass = lambert('#1a2430', { roughness: 0.1, metalness: 0.5 });
+  const glass = lambert('#141c24', { roughness: 0.05, metalness: 0.6 });
   const tyre = lambert('#141416', { roughness: 0.9 });
-  const rim = lambert('#c9ccd2', { metalness: 0.7, roughness: 0.3 });
+  const rim = lambert('#c9ccd2', { metalness: 0.8, roughness: 0.25 });
+  const chrome = lambert('#d9dce0', { metalness: 0.9, roughness: 0.15 });
   const head = new THREE.MeshBasicMaterial({ color: '#fff8e0' });
-  const tail = new THREE.MeshBasicMaterial({ color: '#ff2a2a' });
-  const wheel = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 18).rotateX(Math.PI / 2);
-  const hub = new THREE.CylinderGeometry(0.2, 0.2, 0.26, 12).rotateX(Math.PI / 2);
-  const mk = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => {
-    const o = new THREE.Mesh(geo, m);
-    o.position.set(x, y, z);
-    o.scale.set(sx, sy, sz);
-    return o;
+  const tail = new THREE.MeshBasicMaterial({ color: '#ff2020' });
+  const plate = lambert('#f4f4f2');
+  const wheel = new THREE.CylinderGeometry(0.33, 0.33, 0.22, 22).rotateX(Math.PI / 2);
+  const hub = new THREE.CylinderGeometry(0.21, 0.21, 0.235, 10).rotateX(Math.PI / 2);
+  const shape = (pts: [number, number][]) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(...pts[0]);
+    for (const p of pts.slice(1)) sh.lineTo(...p);
+    return sh;
   };
-  for (let i = 0; i < 10; i++) {
+  const extrude = (pts: [number, number][], depth: number, bevel: number) => {
+    const g = new THREE.ExtrudeGeometry(shape(pts), { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, steps: 1 });
+    g.translate(0, 0, -depth / 2);
+    return g;
+  };
+  // side profiles (x along the car, y up): lower body up to the belt line, then the glasshouse
+  const bodyGeo = [
+    extrude([[-2.15, 0.3], [2.1, 0.3], [2.25, 0.42], [2.25, 0.66], [2.12, 0.8], [0.9, 0.9], [-1.8, 0.93], [-2.2, 0.9], [-2.25, 0.6]], 1.62, 0.05),
+    extrude([[-2.1, 0.32], [2.05, 0.32], [2.2, 0.45], [2.2, 0.8], [2.05, 0.98], [0.9, 1.06], [-1.9, 1.08], [-2.15, 1.0], [-2.2, 0.62]], 1.7, 0.05),
+  ];
+  const cabinGeo = [
+    extrude([[0.88, 0.9], [0.3, 1.36], [-0.95, 1.38], [-1.72, 0.95]], 1.5, 0.04),
+    extrude([[0.85, 1.04], [0.35, 1.58], [-1.85, 1.6], [-1.95, 1.08]], 1.56, 0.04),
+  ];
+  const roofGeo = [
+    extrude([[0.34, 1.33], [0.3, 1.38], [-0.95, 1.4], [-1.0, 1.35]], 1.4, 0.03),
+    extrude([[0.38, 1.55], [0.35, 1.6], [-1.85, 1.62], [-1.86, 1.57]], 1.46, 0.03),
+  ];
+  for (let i = 0; i < 14; i++) {
     const car = new THREE.Group();
-    const paint = lambert(CAR_COLORS[i % CAR_COLORS.length], { roughness: 0.25, metalness: 0.55 });
-    const van = i % 5 === 3;
-    const len = van ? 4.8 : 4.2;
-    car.add(mk(box, paint, 0, 0.62, 0, len, 0.62, 1.8));
-    car.add(mk(box, paint, van ? 0.2 : -0.15, van ? 1.35 : 1.18, 0, van ? 3.8 : 2.3, van ? 0.9 : 0.55, 1.62));
-    // windows: a dark band round the cabin
-    car.add(mk(box, glass, van ? 0.2 : -0.15, van ? 1.45 : 1.2, 0, van ? 3.82 : 2.32, van ? 0.42 : 0.4, 1.64));
-    car.add(mk(box, snow, van ? 0.2 : -0.15, van ? 1.82 : 1.47, 0, van ? 3.6 : 2.1, 0.05, 1.5));
+    const suv = i % 3 === 2 ? 1 : 0;
+    const paint = lambert(CAR_COLORS[i % CAR_COLORS.length], { roughness: 0.18, metalness: 0.6 });
+    const m = (geo: THREE.BufferGeometry, mt: THREE.Material, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => {
+      const o = new THREE.Mesh(geo, mt);
+      o.position.set(x, y, z);
+      o.scale.set(sx, sy, sz);
+      car.add(o);
+      return o;
+    };
+    m(bodyGeo[suv], paint);
+    m(cabinGeo[suv], glass);
+    m(roofGeo[suv], paint);
+    // snow on the roof
+    m(box, snow, -0.35, suv ? 1.66 : 1.44, 0, suv ? 2.0 : 1.2, 0.05, 1.3);
+    const wy = 0.34;
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        car.add(mk(wheel, tyre, sx * (len / 2 - 0.8), 0.34, sz * 0.82));
-        car.add(mk(hub, rim, sx * (len / 2 - 0.8), 0.34, sz * 0.82));
+        m(wheel, tyre, sx * 1.35, wy, sz * 0.8);
+        m(hub, rim, sx * 1.35, wy, sz * 0.8);
       }
-      car.add(mk(box, head, len / 2 + 0.005, 0.72, sx * 0.62, 0.02, 0.14, 0.3));
-      car.add(mk(box, tail, -len / 2 - 0.005, 0.74, sx * 0.66, 0.02, 0.12, 0.26));
+      // lamps, a chrome grille and number plates
+      m(box, head, 2.24 + suv * -0.04, suv ? 0.78 : 0.68, sx * 0.6, 0.04, 0.1, 0.34);
+      m(box, tail, -2.24, suv ? 0.82 : 0.75, sx * 0.62, 0.04, 0.1, 0.3);
+      m(box, chrome, 0.9 - 0.02, suv ? 0.98 : 0.86, sx * 0.84, 0.15, 0.04, 0.04); // mirrors
     }
+    m(box, chrome, 2.27, suv ? 0.62 : 0.52, 0, 0.02, 0.14, 0.7);
+    m(box, plate, 2.29, 0.42, 0, 0.01, 0.11, 0.5);
+    m(box, plate, -2.29, 0.5, 0, 0.01, 0.11, 0.5);
     const dir: 1 | -1 = i % 2 === 0 ? 1 : -1;
-    car.position.set(x0 + ((i * 37) % span), 0, dir === 1 ? 9 : 13.2);
+    car.position.set(x0 + ((i * 41) % span), 0, dir === 1 ? 9 : 13.2);
     car.rotation.y = dir === 1 ? 0 : Math.PI;
     group.add(car);
-    cars.push({ obj: car, dir, speed: 7 + ((i * 13) % 6) });
+    cars.push({ obj: car, dir, speed: 6 + ((i * 13) % 7) });
   }
 
   // falling snow
@@ -201,4 +242,71 @@ export function buildOutside(l: Layout, tex: (c: HTMLCanvasElement) => THREE.Tex
       flakesGeo.attributes.position.needsUpdate = true;
     },
   };
+}
+
+// Ground textures: snow with soft drifts and sparkle, paving slabs with slush,
+// wet asphalt with darker tyre tracks.
+function groundCanvas(kind: 'snow' | 'pave' | 'road'): HTMLCanvasElement {
+  const [c, ctx] = canvas(256, 256);
+  let seed = kind.length * 31;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  if (kind === 'snow') {
+    ctx.fillStyle = '#f2f5fa';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let k = 0; k < 40; k++) {
+      const x = rnd() * 256, y = rnd() * 256, r = 20 + rnd() * 50;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(190,205,225,.35)');
+      g.addColorStop(1, 'rgba(190,205,225,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let k = 0; k < 500; k++) {
+      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.9)' : 'rgba(170,185,205,.35)';
+      ctx.fillRect(rnd() * 256, rnd() * 256, 1, 1);
+    }
+  } else if (kind === 'pave') {
+    ctx.fillStyle = '#8d9096';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        const v = 140 + rnd() * 25;
+        ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+        ctx.fillRect(i * 64 + 2, j * 64 + 2, 60, 60);
+      }
+    }
+    for (let k = 0; k < 30; k++) {
+      const x = rnd() * 256, y = rnd() * 256, r = 10 + rnd() * 30;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(240,244,250,.75)');
+      g.addColorStop(1, 'rgba(240,244,250,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  } else {
+    ctx.fillStyle = '#36383d';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let k = 0; k < 6000; k++) {
+      const v = 40 + rnd() * 40;
+      ctx.fillStyle = `rgb(${v},${v},${v + 3})`;
+      ctx.fillRect(rnd() * 256, rnd() * 256, 1.5, 1.5);
+    }
+    // wet tyre tracks in each lane (v runs across the road)
+    for (const y of [40, 76, 170, 206]) {
+      const g = ctx.createLinearGradient(0, y - 10, 0, y + 10);
+      g.addColorStop(0, 'rgba(10,10,14,0)');
+      g.addColorStop(0.5, 'rgba(10,10,14,.45)');
+      g.addColorStop(1, 'rgba(10,10,14,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, y - 10, 256, 20);
+    }
+    // slush along both edges
+    for (const [y0, y1] of [[0, 14], [242, 256]]) {
+      for (let k = 0; k < 200; k++) {
+        ctx.fillStyle = 'rgba(230,235,242,.5)';
+        ctx.fillRect(rnd() * 256, y0 + rnd() * (y1 - y0), 3, 2);
+      }
+    }
+  }
+  return c;
 }

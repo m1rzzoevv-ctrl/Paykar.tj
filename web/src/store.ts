@@ -12,6 +12,7 @@ export interface Settings {
   sound: boolean;
   sens: number; // 0.2 … 2
   fov: number; // 55 … 90
+  hq: boolean; // post-processing and shadows
 }
 
 export interface SavedOrder extends Order {
@@ -41,9 +42,19 @@ function save(name: string, value: unknown) {
   }
 }
 
+// Tajik is the shop's own language: it is the default, and once (when Tajik was added)
+// it replaces a language saved earlier.
 function startLang(): Lang {
-  const l = navigator.language.slice(0, 2);
-  return l === 'ru' ? 'ru' : l === 'en' ? 'en' : 'uz';
+  return 'tg';
+}
+function tajikOnce(): Partial<Settings> {
+  try {
+    if (localStorage.getItem('paykar.tg')) return {};
+    localStorage.setItem('paykar.tg', '1');
+  } catch {
+    return {};
+  }
+  return { lang: 'tg' };
 }
 
 export class Store {
@@ -53,7 +64,7 @@ export class Store {
   catById = new Map<number, Category>();
   colorOf = new Map<number, string>();
 
-  settings: Settings = { lang: startLang(), sound: true, sens: 1, fov: 70, ...load<Partial<Settings>>('settings', {}) };
+  settings: Settings = { lang: startLang(), sound: true, sens: 1, fov: 70, hq: false, ...load<Partial<Settings>>('settings', {}), ...tajikOnce() };
   cart = new Map<number, number>(load<[number, number][]>('cart', []));
   customer: Customer | null = load<Customer | null>('customer', null);
   knownCustomers: Customer[] = load<Customer[]>('customers', []);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Product } from '../api';
 import type { Store } from '../store';
 import { catName } from '../i18n';
@@ -65,6 +66,8 @@ export class World {
   private decor: Decor | null = null;
   private shoppers: Shoppers | null = null;
   private outside: Outside | null = null;
+  private doorLeaves: { mesh: THREE.Mesh; shut: number; open: number }[] = [];
+  private doorOpen = 0;
   private time = 0;
   private hands: THREE.Group | null = null;
 
@@ -73,14 +76,14 @@ export class World {
     private store: Store,
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 0.95;
     this.maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     this.camera = new THREE.PerspectiveCamera(store.settings.fov, 1, 0.05, 90);
     this.camera.rotation.order = 'YXZ';
-    this.scene.background = new THREE.Color('#1c1b1d');
+    this.scene.background = new THREE.Color('#9db2c8');
     // a faint haze gives the long aisles depth
     this.scene.fog = new THREE.Fog('#cfc6bc', 22, 70);
     this.scene.add(this.root);
@@ -125,13 +128,60 @@ export class World {
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.75;
+    this.scene.environmentIntensity = 0.5;
     this.scene.add(new THREE.HemisphereLight('#fffaf2', '#5e5650', 0.85));
     const sun = new THREE.DirectionalLight('#fff6ea', 1.25);
     sun.position.set(0.4, 1, 0.65);
     this.scene.add(sun);
+    this.sun = sun;
+    this.hq = store.settings.hq;
     this.trolley = this.buildTrolley();
     this.scene.add(this.trolley);
+  }
+
+  // ---- high quality: soft contact shadows (GTAO), bloom on lights, SMAA, real shadows ----
+  private sun!: THREE.DirectionalLight;
+  private hq = true;
+  setQuality(hq: boolean) {
+    if (hq === this.hq) return;
+    this.hq = hq;
+    this.setupShadows();
+  }
+  // The key light casts soft shadows over the part of the shop around the camera.
+  private setupShadows() {
+    const r = this.renderer;
+    r.shadowMap.enabled = this.hq;
+    r.shadowMap.type = THREE.PCFShadowMap;
+    const s = this.sun;
+    s.castShadow = this.hq;
+    s.shadow.mapSize.set(1024, 1024);
+    const cam = s.shadow.camera;
+    cam.left = cam.bottom = -14;
+    cam.right = cam.top = 14;
+    cam.near = 0.5;
+    cam.far = 40;
+    cam.updateProjectionMatrix();
+    s.shadow.bias = -0.0005;
+    s.shadow.normalBias = 0.03;
+    s.shadow.radius = 3;
+    this.scene.add(s.target);
+    // materials must recompile when shadows switch on or off
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      if (m) (Array.isArray(m) ? m : [m]).forEach((x) => (x.needsUpdate = true));
+    });
+  }
+  private castShadows() {
+    this.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = m.material as THREE.Material;
+      const see = Array.isArray(mat) ? true : !mat.transparent && !(mat as THREE.MeshBasicMaterial).isMeshBasicMaterial;
+      m.receiveShadow = see;
+      // the floor and walls only receive; people, shelves, goods and the tree cast
+      // goods (instanced) only receive: thousands of packs casting would slow every frame
+      m.castShadow = see && !(m.geometry instanceof THREE.PlaneGeometry) && !(m as THREE.InstancedMesh).isInstancedMesh;
+    });
   }
 
   resize(w: number, h: number) {
@@ -161,6 +211,7 @@ export class World {
   build(layout: Layout) {
     this.layout = layout;
     this.root.clear();
+    this.doorLeaves = [];
     this.visuals.clear();
     this.pickables = [];
     this.signs = [];
@@ -177,6 +228,8 @@ export class World {
     this.root.add(this.shoppers.group);
     this.outside = buildOutside(layout, (c) => this.tex(c));
     this.root.add(this.outside.group);
+    this.castShadows();
+    this.setupShadows();
   }
 
   private buildRoom(b: Batch) {
@@ -185,7 +238,7 @@ export class World {
     const ft = this.tex(floorCanvas());
     ft.wrapS = ft.wrapT = THREE.RepeatWrapping;
     ft.repeat.set(W / 2.4, D / 2.4); // tiles of 60 cm
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), lambert('#ffffff', { map: ft, roughness: 0.42 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), lambert('#ffffff', { map: ft, roughness: 0.68 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(W / 2, 0, -D / 2);
     this.root.add(floor);
@@ -223,6 +276,36 @@ export class World {
       // a garland of snow-white frost painted along the bottom of the glass
       b.add(box, lambert('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.2 }), at((wx0 + wx1) / 2, wy0 + 0.08, 0.005, wx1 - wx0, 0.06, 0.01));
     }
+    // ---- the street front of the building ----
+    {
+      const clad = lambert('#2e3136', { roughness: 0.55, metalness: 0.3 });
+      const plinth = lambert('#55585e', { roughness: 0.8 });
+      const zO = 0.225;
+      const seg = (x0: number, x1: number, y0: number, y1: number, m = clad) =>
+        x1 > x0 && b.add(box, m, at((x0 + x1) / 2, (y0 + y1) / 2, zO, x1 - x0, y1 - y0, 0.05));
+      seg(-0.3, wx0, 0, H + 0.6);
+      seg(wx1, door.x0, 0, H + 0.6);
+      seg(door.x1, W + 0.3, 0, H + 0.6);
+      seg(wx0, wx1, 0, wy0);
+      seg(wx0, wx1, wy1, H + 0.6);
+      seg(door.x0, door.x1, 2.4, H + 0.6);
+      seg(-0.3, door.x0, 0, 0.35, plinth);
+      seg(door.x1, W + 0.3, 0, 0.35, plinth);
+      // a red band and snow along the parapet
+      b.add(box, lambert('#c41f28', { roughness: 0.45 }), at(W / 2, H + 0.45, zO + 0.03, W + 0.6, 0.18, 0.06));
+      b.add(box, lambert('#f3f6fa', { roughness: 0.9 }), at(W / 2, H + 0.62, 0.12, W + 0.6, 0.06, 0.32));
+      // canopy over the door with snow on it and two warm down-lights
+      const dc = (door.x0 + door.x1) / 2;
+      const dw2 = door.x1 - door.x0 + 1.6;
+      b.add(box, lambert('#c41f28', { roughness: 0.4 }), at(dc, 2.72, 0.95, dw2, 0.14, 1.5));
+      b.add(box, lambert('#f3f6fa', { roughness: 0.9 }), at(dc, 2.82, 0.95, dw2 - 0.1, 0.06, 1.45));
+      const warm = new THREE.MeshBasicMaterial({ color: '#ffe7b8' });
+      for (const k of [-0.25, 0.25]) b.add(box, warm, at(dc + k * dw2, 2.64, 1.2, 0.3, 0.02, 0.3));
+      // the name over the door, lit, facing the street
+      this.board(BRAND, 6.5, 1.25, dc - 4, H - 0.4, zO + 0.04, 0, 'Супермаркет · 24/7', '#c41f28');
+      // opening hours plate by the door
+      this.board('08:00 – 23:00', 0.9, 0.35, door.x1 + 0.7, 1.6, zO + 0.04, 0, undefined, '#ffffff', '#2e3136');
+    }
     b.add(box, wall, at((door.x1 + W) / 2, H / 2, 0.1, W - door.x1, H, 0.2));
     b.add(box, wall, at((door.x0 + door.x1) / 2, (H + 2.4) / 2, 0.1, door.x1 - door.x0, H - 2.4, 0.2));
     // red band and dark skirting all round
@@ -244,11 +327,12 @@ export class World {
     const dw = door.x1 - door.x0;
     for (const k of [0.25, 0.75]) {
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(dw / 2 - 0.08, 2.3), glass);
-      pane.position.set(door.x0 + dw * k, 1.17, 0.02);
+      pane.position.set(door.x0 + dw * k, 1.17, -0.06);
       pane.rotation.y = Math.PI;
       this.root.add(pane);
+      // sliding doors: each leaf slides sideways into the wall
+      this.doorLeaves.push({ mesh: pane, shut: door.x0 + dw * k, open: door.x0 + dw * k + (k < 0.5 ? -1 : 1) * (dw / 2 - 0.05) });
     }
-    b.add(box, frame, at(door.x0 + dw / 2, 1.2, 0.03, 0.06, 2.4, 0.08));
     b.add(box, frame, at(door.x0, 1.2, 0.03, 0.08, 2.4, 0.1));
     b.add(box, frame, at(door.x1, 1.2, 0.03, 0.08, 2.4, 0.1));
     b.add(box, frame, at(door.x0 + dw / 2, 2.36, 0.03, dw, 0.08, 0.1));
@@ -345,6 +429,25 @@ export class World {
       add(mats.frame, 0, f.height + 0.02, -d / 2, L + 0.08, 0.04, d);
       add(mats.frame, 0, f.height + 0.14, -0.05, L + 0.08, 0.2, 0.05);
       add(dept, 0, f.height + 0.05, -0.022, L + 0.08, 0.025, 0.006);
+    } else if (f.kind === 'counter') {
+      // a patisserie case: walnut base, white top, lit glass case with two glass shelves
+      const walnut = this.mats().walnut;
+      add(walnut, 0, 0.15, -d / 2, L, 0.3, d);
+      add(mats.white, 0, 0.31, -d / 2, L + 0.02, 0.025, d + 0.02);
+      add(mats.frame, 0, 0.02, -d / 2 + 0.02, L, 0.04, d - 0.04);
+      for (const y of f.levels.slice(1)) add(this.mats().glassShelf, 0, y - 0.01, -d / 2, L - 0.04, 0.012, d - 0.1);
+      add(mats.coldLight, 0, f.height - 0.02, -d / 2, L - 0.1, 0.015, 0.06);
+      for (const e of [-1, 1]) add(mats.frame, e * (L / 2 - 0.01), (f.height + 0.3) / 2, -d / 2, 0.02, f.height - 0.3, d);
+      add(mats.frame, 0, f.height, -d / 2, L, 0.03, d);
+      // the glass: a sloping front pane and the top
+      const g = this.mats().glass;
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.04, Math.hypot(f.height - 0.32, 0.25)), g);
+      front.applyMatrix4(faceMatrix(f).multiply(at(0, (f.height + 0.32) / 2, 0.01 - 0.125)).multiply(new THREE.Matrix4().makeRotationX(-Math.atan2(0.25, f.height - 0.32))));
+      this.root.add(front);
+      // back counter for the seller, with a till
+      add(walnut, 0, 0.45, -d - 0.95, L, 0.9, 0.5);
+      add(mats.white, 0, 0.91, -d - 0.95, L + 0.02, 0.025, 0.52);
+      add(mats.screen, L / 2 - 0.5, 1.05, -d - 0.85, 0.3, 0.2, 0.02);
     } else if (f.kind === 'chiller') {
       add(mats.white, 0, 0.12, -d / 2, L, 0.24, d);
       add(mats.coldBack, 0, f.height / 2, -d + 0.02, L, f.height, 0.04);
@@ -384,6 +487,9 @@ export class World {
         metal: lambert('#d6d8dc', { roughness: 0.38, metalness: 0.45 }),
         frame: lambert('#2c2e33', { roughness: 0.45, metalness: 0.35 }),
         white: lambert('#f7f6f2'),
+        walnut: lambert('#5a3b26', { roughness: 0.45 }),
+        glassShelf: lambert('#dff1f6', { roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.35 }),
+        glass: new THREE.MeshStandardMaterial({ color: '#e6f4f8', roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide }),
         coldBack: lambert('#dfeef5', { emissive: '#4a6a78', emissiveIntensity: 0.35 }),
         coldLight: new THREE.MeshBasicMaterial({ color: '#f4fbff' }),
         wood: lambert('#8b5e36'),
@@ -523,6 +629,7 @@ export class World {
       case 'fruit': {
         // a slightly lumpy, squashed sphere; apples and the like get dimples at both poles
         const kind = p ? skinOf(p) : 'smooth';
+        if (kind === 'banana') return bananaBunch(w);
         g = new THREE.SphereGeometry(w / 2, 22, 16);
         const pos = g.attributes.position as THREE.BufferAttribute;
         const v = new THREE.Vector3();
@@ -541,11 +648,8 @@ export class World {
         g.translate(0, w / 2, 0);
         return g;
       }
-      case 'cake': {
-        g = new THREE.CylinderGeometry(w / 2, w / 2, h, 32);
-        g.translate(0, h / 2, 0);
-        return g;
-      }
+      case 'cake':
+        return cakeGeometry(w, h);
       case 'loaf':
         g = new THREE.CapsuleGeometry(h / 2, w - h, 4, 10);
         g.rotateZ(Math.PI / 2);
@@ -568,17 +672,24 @@ export class World {
     switch (shape) {
       case 'fruit': {
         const kind = skinOf(p);
-        const t = this.tex(fruitSkinCanvas(kind));
-        return lambert('#ffffff', { map: t, roughness: kind === 'pored' ? 0.62 : kind === 'striped' ? 0.45 : 0.3 });
+        const t = this.tex(fruitSkinCanvas(kind === 'banana' ? 'smooth' : kind));
+        return lambert('#ffffff', { map: t, roughness: kind === 'pored' ? 0.62 : kind === 'striped' ? 0.45 : kind === 'banana' ? 0.5 : 0.3, vertexColors: kind === 'banana' });
       }
       case 'cake': {
         const [side, top] = cakeCanvas(p);
         const sideT = this.tex(side);
         sideT.wrapS = THREE.RepeatWrapping;
+        const n = p.name.toLowerCase();
+        const choc = /шоколад|прага|сникерс|тирамису|choco/.test(n);
+        const berry = /клубник|мева|бархат|berry/.test(n);
+        // order matches cakeGeometry: side, top, board, piping, berries, leaves
         return [
-          lambert('#ffffff', { map: sideT, roughness: 0.55 }),
-          lambert('#ffffff', { map: this.tex(top), roughness: 0.3 }),
-          lambert('#e8dccb'),
+          lambert('#ffffff', { map: sideT, roughness: 0.5 }),
+          lambert('#ffffff', { map: this.tex(top), roughness: 0.25 }),
+          lambert('#d6b35a', { roughness: 0.3, metalness: 0.7 }),
+          lambert(choc ? '#6b3a22' : berry ? '#fbe3ea' : '#fbf3e4', { roughness: 0.45 }),
+          lambert(choc ? '#2a120a' : berry ? '#c8102e' : '#d81f3a', { roughness: 0.2 }),
+          lambert('#3f7a32', { roughness: 0.5 }),
         ];
       }
       case 'loaf': {
@@ -650,7 +761,8 @@ export class World {
             const u = s.u - s.w / 2 + 0.06 + w * 1.02 * (scale > 1.5 ? 1.2 : 1) * (i + 0.5 + layer * 0.5);
             const zz = -0.06 - w * 1.02 * (j + 0.5 + layer * 0.5);
             const y = 0.74 + layer * r * 1.4 + (j / rows) * 0.06;
-            tmpQ.setFromEuler(new THREE.Euler(rnd() * 0.6, rnd() * Math.PI * 2, rnd() * 0.6));
+            const tilt = skinOf(p) === 'banana' ? 0.12 : 0.6;
+            tmpQ.setFromEuler(new THREE.Euler(rnd() * tilt, rnd() * Math.PI * 2, rnd() * tilt));
             const k = 0.9 + rnd() * 0.2;
             tmpS.set(scale > 1.5 ? scale * 0.7 * k : k * Math.min(scale, 1.3), k * (scale > 1.5 ? 0.62 : 1), k * (scale > 1.5 ? 0.62 : 1));
             tmpP.set(u, y, zz);
@@ -668,7 +780,7 @@ export class World {
     const gap = 0.012;
     const across = Math.max(1, Math.floor((s.w - 0.04) / (w + gap)));
     const deep = Math.max(1, Math.min(2, Math.floor((f.depth - 0.08) / (d + gap))));
-    const stack = shape === 'loaf' || shape === 'flat' || shape === 'tray' || shape === 'cake' ? Math.max(1, Math.min(shape === 'flat' ? 3 : 2, Math.floor(clear / (h + 0.005)))) : 1;
+    const stack = shape === 'loaf' || shape === 'flat' || shape === 'tray' ? Math.max(1, Math.min(shape === 'flat' ? 3 : 2, Math.floor(clear / (h + 0.005)))) : 1;
     const span = across * (w + gap) - gap;
     for (let i = 0; i < across; i++) {
       for (let j = 0; j < deep; j++) {
@@ -1154,6 +1266,13 @@ export class World {
     this.time += dt;
     this.decor?.update(this.time, dt);
     this.outside?.update(this.time, dt);
+    if (this.doorLeaves.length && this.layout) {
+      const d = this.layout.door;
+      const c = this.camera.position;
+      const near = c.x > d.x0 - 1.5 && c.x < d.x1 + 1.5 && c.z > -3 && c.z < 3;
+      this.doorOpen += ((near ? 1 : 0) - this.doorOpen) * Math.min(1, dt * 4);
+      for (const l of this.doorLeaves) l.mesh.position.x = l.shut + (l.open - l.shut) * this.doorOpen;
+    }
     this.shoppers?.update(dt, this.time, eye);
     for (let i = this.anims.length - 1; i >= 0; i--) {
       const a = this.anims[i];
@@ -1172,6 +1291,12 @@ export class World {
       pin.position.y = 2.1 + Math.sin(this.routePhase * 3) * 0.08;
       pin.rotation.y += dt * 2;
     }
+    if (this.hq) {
+      // keep the shadow box centred on the camera, a little ahead of it
+      const c = this.camera.position;
+      this.sun.target.position.set(c.x, 0, c.z - 4);
+      this.sun.position.set(c.x + 6, 22, c.z + 4);
+    }
     this.renderer.render(this.scene, this.camera);
   }
 }
@@ -1187,10 +1312,101 @@ function mulberry(a: number) {
 }
 
 // Which skin a fruit gets: citrus is pored, melons striped, the rest smooth.
-function skinOf(p: Product): 'smooth' | 'pored' | 'striped' {
+function skinOf(p: Product): 'smooth' | 'pored' | 'striped' | 'banana' {
   const n = p.name.toLowerCase();
   const has = (...w: string[]) => w.some((x) => n.includes(x));
+  if (has('banan', 'банан')) return 'banana';
   if (has('limon', 'lemon', 'лимон', 'лимӯ', 'apelsin', 'orange', 'апельс', 'mandarin', 'мандарин')) return 'pored';
   if (has('tarvuz', 'арбуз', 'qovun', 'melon', 'дын', 'харбуз', 'watermelon')) return 'striped';
   return 'smooth';
+}
+
+// A bunch of five curved, five-sided bananas joined at a stem, with dark tips
+// (vertex colours; the instance colour tints the yellow).
+function bananaBunch(w: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const L = w * 2.2;
+  const R = w * 0.2;
+  for (let i = 0; i < 5; i++) {
+    const fan = (i - 2) * 0.05;
+    const pts: THREE.Vector3[] = [];
+    for (let k = 0; k <= 8; k++) {
+      const t = k / 8;
+      const a = -0.9 + t * 1.5; // a curve bending upwards
+      pts.push(new THREE.Vector3(Math.sin(a) * L * 0.55, (1 - Math.cos(a)) * L * 0.38 - L * 0.06, 0));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const g = new THREE.TubeGeometry(curve, 20, R, 5, false);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    const col = new Float32Array(pos.count * 3);
+    const c = new THREE.Vector3();
+    const v = new THREE.Vector3();
+    const tubular = 20;
+    const radial = 5;
+    for (let seg = 0; seg <= tubular; seg++) {
+      const t = seg / tubular;
+      curve.getPointAt(t, c);
+      // thin at both ends, thickest just past the middle
+      const k = Math.max(0.12, Math.sin(Math.PI * Math.min(1, t * 1.05)) ** 0.6);
+      for (let r = 0; r <= radial; r++) {
+        const idx = seg * (radial + 1) + r;
+        v.fromBufferAttribute(pos, idx).sub(c).multiplyScalar(k).add(c);
+        pos.setXYZ(idx, v.x, v.y, v.z);
+        const tip = t < 0.08 || t > 0.95 ? 0.28 : t < 0.15 ? 0.7 : 1;
+        col[idx * 3] = tip;
+        col[idx * 3 + 1] = tip * (tip < 1 ? 0.8 : 1);
+        col[idx * 3 + 2] = tip * (tip < 1 ? 0.6 : 1);
+      }
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    g.rotateY(fan);
+    g.translate(0, R * 1.1 + Math.abs(i - 2) * R * 0.25, (i - 2) * R * 1.95);
+    parts.push(g.toNonIndexed());
+  }
+  const stem = new THREE.CylinderGeometry(R * 0.5, R * 0.6, R * 2.2, 6).toNonIndexed();
+  stem.rotateZ(Math.PI / 2);
+  stem.translate(-L * 0.5, R * 1.6, 0);
+  const sc = new Float32Array(stem.attributes.position.count * 3).fill(0.35);
+  stem.setAttribute('color', new THREE.BufferAttribute(sc, 3));
+  stem.deleteAttribute('uv');
+  parts.forEach((p) => p.deleteAttribute('uv'));
+  const merged = mergeGeometries([...parts, stem])!;
+  merged.computeBoundingSphere();
+  return merged;
+}
+
+// A real-looking cake: cream sides and a glazed top, piped rosettes round the rim and the base,
+// berries with mint leaves on top, on a gold cake board. One geometry group per material.
+function cakeGeometry(w: number, h: number): THREE.BufferGeometry {
+  const r = w / 2 - 0.012;
+  const side = new THREE.CylinderGeometry(r, r, h, 40, 1, true).translate(0, h / 2 + 0.006, 0);
+  const top = new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).translate(0, h + 0.006, 0);
+  const board = new THREE.CylinderGeometry(w / 2 + 0.01, w / 2 + 0.01, 0.006, 40).translate(0, 0.003, 0);
+  const piping: THREE.BufferGeometry[] = [];
+  const rosette = new THREE.SphereGeometry(0.013, 8, 6);
+  for (const [y, rr, n] of [[h + 0.006, r * 0.86, 14], [0.012, r + 0.004, 18]] as const) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      piping.push(rosette.clone().scale(1, 0.8, 1).translate(Math.cos(a) * rr, y + 0.004, Math.sin(a) * rr));
+    }
+  }
+  const berries: THREE.BufferGeometry[] = [];
+  const leaves: THREE.BufferGeometry[] = [];
+  const berry = new THREE.SphereGeometry(0.011, 8, 6);
+  const leaf = new THREE.SphereGeometry(0.008, 6, 4).scale(1.6, 0.3, 0.8);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.2;
+    const rr = r * 0.86;
+    berries.push(berry.clone().scale(1, 1.15, 1).translate(Math.cos(a) * rr, h + 0.03, Math.sin(a) * rr));
+    leaves.push(leaf.clone().rotateY(a).translate(Math.cos(a) * rr * 0.9, h + 0.026, Math.sin(a) * rr * 0.9));
+  }
+  berries.push(berry.clone().scale(1.4, 1.5, 1.4).translate(0, h + 0.02, 0));
+  const strip = (gs: THREE.BufferGeometry[]) => mergeGeometries(gs.map((g) => g.toNonIndexed()))!;
+  const parts = [side, top, board, strip(piping), strip(berries), strip(leaves)].map((g) => {
+    const n = g.index ? g.toNonIndexed() : g;
+    if (!n.attributes.uv) n.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count * 2), 2));
+    return n;
+  });
+  return mergeGeometries(parts, true)!;
 }

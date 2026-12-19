@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { loadCatalog, type Product } from './api';
 import { catName, money } from './i18n';
-import { musicOn, startMusic, stopMusic } from './music';
 import { setSound, sfx } from './sound';
 import { Store, type SavedOrder } from './store';
 import { toast } from './ui/toast';
@@ -55,7 +54,6 @@ export class Engine {
   private lay!: Layout;
   private grid!: PathGrid;
   private locked = false;
-  private wantMusic = true; // N turns the New Year song off and on
   private mouse = new THREE.Vector2();
   private mouseIn = false;
   private hover: Pick | null = null;
@@ -94,9 +92,8 @@ export class Engine {
     s.on('lang', () => this.relabel());
     s.on('settings', () => {
       setSound(s.settings.sound);
-      if (!s.settings.sound) stopMusic();
-      else if (this.wantMusic && this.snap.phase === 'walk') startMusic();
       this.world.setFov(s.settings.fov);
+      this.world.setQuality(s.settings.hq);
     });
 
     requestAnimationFrame((t) => this.frame(t));
@@ -170,7 +167,6 @@ export class Engine {
   enter = () => {
     if (this.state !== 'title') return;
     sfx.wake();
-    if (this.wantMusic && this.store.settings.sound) startMusic();
     const st = this.lay.start;
     this.player.place(st.x, st.z, st.yaw);
     this.set({ phase: 'walk' });
@@ -576,13 +572,6 @@ export class Engine {
       case 'KeyQ':
         this.put();
         break;
-      case 'KeyN': {
-        this.wantMusic = !musicOn();
-        if (this.wantMusic && this.store.settings.sound) startMusic();
-        else stopMusic();
-        toast(this.store.t(musicOn() ? 'music.on' : 'music.off'), 1600);
-        break;
-      }
       case 'KeyT': {
         const r = this.world.toggleCart(this.player);
         toast(this.store.t(`cart.${r}`), 2600);
