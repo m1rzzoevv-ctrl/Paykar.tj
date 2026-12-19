@@ -748,6 +748,135 @@
         ]
       }
     },
+    "/admin/telegram": {
+      "get": {
+        "operationId": "TelegramController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Do new orders come to my Telegram?",
+        "tags": [
+          "Admin: telegram"
+        ]
+      },
+      "delete": {
+        "operationId": "TelegramController_disconnect",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop sending new orders to my Telegram",
+        "tags": [
+          "Admin: telegram"
+        ]
+      }
+    },
+    "/admin/telegram/link": {
+      "post": {
+        "description": "Returns a one-time link to the bot. Open it and press Start within 10 minutes, then ask for the status again.",
+        "operationId": "TelegramController_link",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramLinkDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "502": {
+            "description": "Telegram does not answer, or does not accept the token"
+          },
+          "503": {
+            "description": "The server has no TELEGRAM_BOT_TOKEN"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Connect my Telegram",
+        "tags": [
+          "Admin: telegram"
+        ]
+      }
+    },
+    "/admin/telegram/test": {
+      "post": {
+        "operationId": "TelegramController_test",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "409": {
+            "description": "Telegram is not connected, or the bot is blocked there"
+          },
+          "502": {
+            "description": "Telegram does not answer"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send me a test message",
+        "tags": [
+          "Admin: telegram"
+        ]
+      }
+    },
     "/admin/admins": {
       "post": {
         "operationId": "AdminsController_create",
@@ -2032,6 +2161,10 @@
       "description": "Managing admin accounts (super admin)"
     },
     {
+      "name": "Admin: telegram",
+      "description": "New orders in Telegram (super admin)"
+    },
+    {
       "name": "Categories",
       "description": "Shop sections"
     },
@@ -2580,6 +2713,51 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "TelegramStatusDto": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "example": true,
+            "description": "The server has a bot token"
+          },
+          "connected": {
+            "type": "boolean",
+            "example": true,
+            "description": "New orders are sent to my Telegram"
+          },
+          "account": {
+            "type": "string",
+            "example": "@aziz",
+            "nullable": true,
+            "description": "My connected Telegram account"
+          }
+        },
+        "required": [
+          "configured",
+          "connected",
+          "account"
+        ]
+      },
+      "TelegramLinkDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://t.me/paykartj_bot?start=3fKx0vQ2",
+            "description": "Open it in Telegram and press Start. Works once."
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:10:00.000Z"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
         ]
       },
       "CreateAdminDto": {

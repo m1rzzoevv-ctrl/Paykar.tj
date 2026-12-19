@@ -204,6 +204,7 @@ On **401**, delete the token and show the sign-in page. Use `admin.role` to show
 | Orders | `GET /orders?status=new`, `GET /orders/:id`, `PATCH /orders/:id/status` (`{ "status": "confirmed" }`), `PATCH /orders/:id` (address, note), `DELETE /orders/:id` |
 | Admins | `GET /admin/admins`, `POST /admin/admins`, `PATCH /admin/admins/:id`, `DELETE /admin/admins/:id` |
 | Profile | `GET /auth/me`, `PATCH /auth/password` |
+| Telegram (super admin) | `GET /admin/telegram` (status), `POST /admin/telegram/link` (open `url`, press Start, then ask for the status until `connected`), `POST /admin/telegram/test`, `DELETE /admin/telegram` |
 
 Dashboard answer:
 

@@ -24,6 +24,15 @@ Routes for the shop apps (catalog, sign-up, placing an order) are public. Everyt
 
 The first `super_admin` is created on first start from `ADMIN_USERNAME` / `ADMIN_PASSWORD`. If `ADMIN_PASSWORD` is empty, a random password is printed in the logs once. After 5 wrong passwords a username is blocked for 15 minutes.
 
+### New orders in Telegram
+
+Put a bot token from [@BotFather](https://t.me/BotFather) in `TELEGRAM_BOT_TOKEN`. Each super admin then connects their own Telegram in the panel (**Профил**): `POST /admin/telegram/link` gives a one-time link to the bot, and pressing **Start** there within 10 minutes connects the chat. From then on every new order (website, customer account or the panel) is sent to all connected super admins with the customer's name, phone, address and goods.
+
+- Nobody else gets messages: a Start without a link, a group chat, a blocked or demoted admin are all ignored.
+- The message is sent after the order is saved. If Telegram is slow or down the order is not affected; sending is tried 4 times.
+- Keep the token secret. If it leaks, use `/revoke` in @BotFather and put the new one here.
+- A local and a live server can share one bot, but each has its own connections.
+
 ## Endpoints
 
 🔓 public, 🔒 admin token (role in brackets; `super_admin` can always do everything).
@@ -35,6 +44,7 @@ The first `super_admin` is created on first start from `ADMIN_USERNAME` / `ADMIN
 | | 🔒 `PATCH /auth/password` | Change my password |
 | Dashboard | 🔒 `GET /admin/dashboard` | Totals, revenue, orders by status, daily sales (`days`), top products, low stock (`lowStock`), latest orders |
 | Admins | 🔒 `GET/POST /admin/admins`, `GET/PATCH/DELETE /admin/admins/:id` | Manage admins (super_admin) |
+| Telegram | 🔒 `GET/DELETE /admin/telegram`, `POST /admin/telegram/link`, `POST /admin/telegram/test` | New orders in my Telegram: status, connect, test message, stop (super_admin) |
 | System | 🔓 `GET /` | API name and version |
 | | 🔓 `GET /health` | Checks the database |
 | Categories | 🔓 `GET /categories` | List, with product count |
@@ -112,6 +122,7 @@ npm run build    # compile to dist/
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
    - `ADMIN_PASSWORD` = a strong password for the first admin
    - `JWT_SECRET` = 32+ random characters
+   - `TELEGRAM_BOT_TOKEN` = the bot that tells super admins about new orders (optional)
 5. **Settings → Networking → Generate Domain**.
 6. Open `https://<your-domain>/docs`.
 
@@ -119,7 +130,7 @@ npm run build    # compile to dist/
 
 ## Settings
 
-See `.env.example`. Main ones: `DATABASE_URL`, `PORT`, `DB_SYNC` (creates tables from code; set to `false` once you move to migrations), `SEED_DATA`, `CORS_ORIGINS`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `JWT_SECRET`, `JWT_EXPIRES_IN`.
+See `.env.example`. Main ones: `DATABASE_URL`, `PORT`, `DB_SYNC` (creates tables from code; set to `false` once you move to migrations), `SEED_DATA`, `CORS_ORIGINS`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `TELEGRAM_BOT_TOKEN`.
 
 ## Note
 

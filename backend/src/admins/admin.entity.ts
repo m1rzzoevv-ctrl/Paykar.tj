@@ -36,4 +36,12 @@ export class Admin extends BaseEntity {
   @ApiPropertyOptional({ example: '2026-12-16T10:00:00.000Z', nullable: true })
   @Column({ type: 'timestamptz', nullable: true })
   lastLoginAt: Date | null;
+
+  /** Where new orders are sent (super admins only). Set by connecting the bot, never sent to clients. */
+  @Column({ type: 'varchar', length: 32, nullable: true, select: false })
+  telegramChatId: string | null;
+
+  /** "@aziz" or the name in Telegram, shown to that admin only */
+  @Column({ type: 'varchar', length: 120, nullable: true, select: false })
+  telegramName: string | null;
 }

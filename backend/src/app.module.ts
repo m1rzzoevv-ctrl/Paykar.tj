@@ -13,6 +13,7 @@ import { SeedService } from './seed/seed.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AdminsModule } from './admins/admins.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
+import { TelegramModule } from './telegram/telegram.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -29,6 +30,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     AdminsModule,
     DashboardModule,
+    TelegramModule,
     CategoriesModule,
     ProductsModule,
     CustomersModule,

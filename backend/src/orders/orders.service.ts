@@ -4,6 +4,7 @@ import { DataSource, EntityManager, FindOptionsWhere, In, Repository } from 'typ
 import { toPage } from '../common/pagination.js';
 import { Customer } from '../customers/customer.entity.js';
 import { Product } from '../products/product.entity.js';
+import { TelegramService } from '../telegram/telegram.service.js';
 import { OrderItem } from './order-item.entity.js';
 import { Order, OrderStatus } from './order.entity.js';
 import { canMove, mergeItems, NEXT_STATUS } from './order-status.js';
@@ -14,9 +15,10 @@ export class OrdersService {
   constructor(
     @InjectRepository(Order) private readonly repo: Repository<Order>,
     @InjectDataSource() private readonly dataSource: DataSource,
+    private readonly telegram: TelegramService,
   ) {}
 
-  /** Creates the order and takes the items from stock, all in one transaction. */
+  /** Creates the order and takes the items from stock, all in one transaction. Then tells the super admins. */
   async create(dto: CreateOrderDto) {
     const id = await this.dataSource.transaction(async (em) => {
       const customer = await em.findOneBy(Customer, { id: dto.customerId });
@@ -57,7 +59,9 @@ export class OrdersService {
       });
       return (await em.save(order)).id;
     });
-    return this.findOne(id);
+    const order = await this.findOne(id);
+    this.telegram.orderPlaced(order);
+    return order;
   }
 
   async findAll(q: OrderQueryDto) {
