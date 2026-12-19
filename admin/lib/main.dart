@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'pages/home_shell.dart';
 import 'pages/login_page.dart';
 import 'session.dart';
+import 'theme.dart';
 
 void main() {
   final session = Session()..restore();
@@ -27,8 +28,7 @@ class PaykarAdminApp extends StatelessWidget {
             key: ValueKey(signedIn ? session.admin!.id : 0),
             title: 'Paykar.tj — Админ',
             debugShowCheckedModeBanner: false,
-            theme: _theme(Brightness.light),
-            darkTheme: _theme(Brightness.dark),
+            theme: shopTheme(),
             home: !session.ready
                 ? const Scaffold(body: Center(child: CircularProgressIndicator()))
                 : signedIn
@@ -39,10 +39,4 @@ class PaykarAdminApp extends StatelessWidget {
       ),
     );
   }
-
-  static ThemeData _theme(Brightness brightness) => ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1B8A4B), brightness: brightness),
-        inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
-        cardTheme: const CardThemeData(margin: EdgeInsets.zero),
-      );
 }

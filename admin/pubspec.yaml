@@ -1,5 +1,5 @@
 name: paykar_admin
-description: "A new Flutter project."
+description: "Admin panel of the Paykar.tj shop: web, Android and iOS."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -12,6 +12,7 @@ dependencies:
     sdk: flutter
   http: ^1.7.0
   shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -20,3 +21,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    # Golos Text (OFL): close to the shop's Rubik, which has no Tajik "ҳ".
+    - family: Golos
+      fonts:
+        - asset: assets/fonts/GolosText.ttf

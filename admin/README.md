@@ -9,17 +9,25 @@ One Flutter app for shop staff that runs **in the browser, on Android and on iOS
 | Page | What it does | Who sees it |
 |---|---|---|
 | Sign-in | Username + password → `POST /auth/login`. The token is saved, so the app stays signed in | everyone |
-| Асосӣ (Dashboard) | Totals, revenue, sales chart (7/30/90 days), orders by status, top products, low stock, latest orders | everyone |
-| Фармоишҳо (Orders) | Filter by status; order page with customer, items, total; status buttons `new → confirmed → delivering → delivered` or cancel; edit address/note of new orders; delete new/cancelled orders; **new order** for a customer (search or add the customer, pick products and quantities, address, note) | everyone (delete: not manager) |
-| Маҳсулот (Products) | Search, category filter, hidden products too; add/edit/delete; stock +/- | everyone (manager: stock only) |
-| Категорияҳо (Categories) | Add/edit/delete (only empty ones) | super_admin, admin |
+| Асосӣ (Home) | What to do now: new orders, orders to pack, orders on the way, products running out (refill them right there). Then revenue, sales chart (7/30/90 days), latest orders, best sellers | everyone |
+| Фармоишҳо (Orders) | A tab per status with a line that says what to do; the button for the next step is on each order. An order opens as a till receipt with its steps `new → confirmed → delivering → delivered` or cancel; edit address/note of new orders; delete new/cancelled ones; new order for a customer who phones | everyone (delete: not manager) |
+| Маҳсулот (Products) | The shelf: each product as its price ticket, yellow when on sale. Search, category chips, hidden products too; add/edit with a live preview; stock in/out | everyone (manager: stock only) |
 | Мизоҷон (Customers) | Search; add a customer; customer page with their orders; edit/delete (only without orders) | everyone (edit: not manager) |
-| Админҳо (Admins) | Add, change role/password, block, delete | super_admin |
-| Профил (Profile) | Who I am; server address, API version and database state (`GET /`, `GET /health`); change my password, sign out | everyone |
+| Категорияҳо (Categories) | Departments in shop order, with the colour they have in the shop; add/edit/delete (only empty ones) | super_admin, admin |
+| Кормандон (Staff) | Accounts: add, change role/password, block, delete; each role says what it may do | super_admin |
+| Профил (Profile) | Who I am; new orders in my Telegram (connect the bot, test message, stop); change my password; server state (`GET /`, `GET /health`); sign out | everyone (Telegram: super_admin) |
 
-The menu is built from `admin.role`. When the server answers 401 (token expired, admin blocked), the app goes back to the sign-in page.
+The menu is built from `admin.role`. The number of new orders is refreshed every minute and shown in the menu. When the server answers 401 (token expired, account blocked), the app goes back to the sign-in page.
 
-Wide screens get a side menu; phones get a drawer and full-screen forms.
+Wide screens get a menu on the left; phones get buttons at the bottom and full-screen forms.
+
+## Design
+
+The panel uses the look of the shop website: colours, "leaf" buttons, price tickets with cut corners, the red poster with a yellow band, the till receipt. It is all in [lib/theme.dart](lib/theme.dart), taken from [../web/src/style.css](../web/src/style.css). Department colours are the shop's `DEPT_COLORS`, so a category has the same colour in both. If the shop changes them, change them there too.
+
+The font is Golos Text (OFL, in `assets/fonts`), not the shop's Rubik: Rubik has no Tajik letter "ҳ".
+
+Writing rules: short plain Tajik, every page says in one line what it is for, a button names what it does, an empty list says what to do next. Server errors are English; [lib/api/api_client.dart](lib/api/api_client.dart) turns the known ones into Tajik (`inTajik`). Add a line there when the backend gets a new message.
 
 ## Run
 
@@ -46,10 +54,12 @@ To build with another default, add `--dart-define=API_URL=https://your-api.up.ra
 ## Build
 
 ```bash
-flutter build web --release --dart-define=API_URL=https://your-api.up.railway.app   # → build/web, any static hosting
+flutter build web --release --no-web-resources-cdn --dart-define=API_URL=https://your-api.up.railway.app   # → build/web, any static hosting
 flutter build apk --release --dart-define=API_URL=https://your-api.up.railway.app   # → build/app/outputs/flutter-apk/app-release.apk
 flutter build ios --release --dart-define=API_URL=https://your-api.up.railway.app   # on a Mac
 ```
+
+`--no-web-resources-cdn` serves Flutter's engine (about 6 MB, cached after the first visit) from your own hosting. Without it the browser fetches it from Google's servers, which can take 20 seconds on a slow connection.
 
 If the website is on another domain, add it to the backend's `CORS_ORIGINS` (or leave that empty to allow any site).
 
@@ -90,18 +100,22 @@ The generator is [tool/openapi_codegen.dart](tool/openapi_codegen.dart) (plain D
 
 ```
 lib/
-  main.dart            app, theme, sign-in vs. panel
-  api/api_client.dart  sends requests: server address, token, errors (ApiException)
+  main.dart            app, sign-in vs. panel
+  theme.dart           the shop's colours, shapes, font and logo
+  api/api_client.dart  sends requests: server address, token, errors (ApiException) in Tajik
   api/korzinka_api.g.dart  GENERATED from Swagger: models, enums, every call
   models.dart          what the screens add on top: labels, role rights, order status rules, PageResult
+  departments.dart     category colours and icons
+  nav.dart             which page is open, its filter, order counts
   session.dart         sign-in, saved token and server address
-  widgets.dart         formatting (сомонӣ, dates), paged list, form dialog, tags
+  widgets.dart         formatting (сомонӣ, dates), page frame, tickets, chips, paged list, form dialog
   pages/               one file per menu item, plus the new-order page
 tool/
   generate_api.dart    run it to regenerate the API code
   openapi_codegen.dart the generator
 test/
-  app_test.dart        formatting, status rules, roles, sign-in page
+  app_test.dart        formatting, codes, Tajik errors, status rules, roles, sign-in page
+  telegram_card_test.dart  connecting Telegram on the profile page
   api_code_test.dart   generated code matches openapi.json; generator rules
 ```
 

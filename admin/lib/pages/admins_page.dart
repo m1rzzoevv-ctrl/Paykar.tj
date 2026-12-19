@@ -2,7 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../session.dart';
+import '../theme.dart';
 import '../widgets.dart';
+import 'customers_page.dart' show Initial;
+
+Color roleColor(AdminRole role) => switch (role) {
+      AdminRole.superAdmin => Shop.red,
+      AdminRole.admin => Shop.blue,
+      AdminRole.manager => Shop.green,
+    };
 
 /// Staff accounts. Only a super admin sees this page.
 class AdminsPage extends StatefulWidget {
@@ -23,77 +31,50 @@ class _AdminsPageState extends State<AdminsPage> {
 
   Future<void> _edit([Admin? a]) async {
     final saved = await showDialog<Object>(context: context, builder: (_) => AdminDialog(admin: a));
-    if (saved != null) {
-      _reloader.reload();
-      // Editing myself changes the name in the top bar.
-      if (mounted && a != null && a.id == context.me.id) context.session.refreshMe();
-    }
-  }
-
-  Future<void> _delete(Admin a) async {
-    if (!await confirm(context, '«${a.fullName}» (${a.username})-ро нест кунем?', yes: 'Нест кардан', danger: true)) {
-      return;
-    }
-    if (!mounted) return;
-    if (await runAction(context, () => context.api.admins.remove(a.id), success: 'Нест шуд')) {
-      _reloader.reload();
-    }
+    if (saved == null || !mounted) return;
+    if (saved is Admin) showMessage(context, 'Нигоҳ дошта шуд: ${saved.fullName}');
+    _reloader.reload();
+    // Editing myself changes the name in the menu.
+    if (a != null && a.id == context.me.id) context.session.refreshMe();
   }
 
   @override
   Widget build(BuildContext context) {
     final me = context.me;
-    return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _edit(),
-        icon: const Icon(Icons.person_add),
-        label: const Text('Админ'),
-      ),
-      body: PageBody(
-        child: PagedList<Admin>(
-          reloader: _reloader,
-          load: (page) async {
-            final r = await context.api.admins.findAll(page: page, limit: 50);
-            return PageResult(r.data, r.meta);
-          },
-          itemBuilder: (context, a) {
-            final roleColor = switch (a.role) {
-              AdminRole.superAdmin => Colors.purple,
-              AdminRole.admin => Colors.blue,
-              AdminRole.manager => Colors.teal,
-            };
-            return Card(
-              child: ListTile(
-                onTap: () => _edit(a),
-                isThreeLine: true,
-                leading: CircleAvatar(
-                  backgroundColor: a.isActive ? null : Colors.grey.shade300,
-                  child: Icon(a.isActive ? Icons.person : Icons.block),
-                ),
-                title: Text(a.fullName, overflow: TextOverflow.ellipsis),
-                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(
-                    '${a.username} · охирин даромад: ${dateTime(a.lastLoginAt)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(spacing: 6, runSpacing: 4, children: [
-                    Tag(a.role.label, roleColor),
-                    if (!a.isActive) const Tag('баста', Colors.red),
-                    if (a.id == me.id) const Tag('шумо', Colors.green),
-                  ]),
+    return PageFrame(
+      title: 'Кормандон',
+      hint: 'Онҳое, ки ба ин панел медароянд. Ба ҳар кас логин, парол ва нақш диҳед.',
+      action: PageAction('Корманди нав', Icons.person_add_alt, () => _edit()),
+      child: PagedList<Admin>(
+        reloader: _reloader,
+        empty: const EmptyView(icon: Icons.badge_outlined, title: 'Ҳоло корманд нест'),
+        load: (page) async {
+          final r = await context.api.admins.findAll(page: page, limit: 50);
+          return PageResult(r.data, r.meta);
+        },
+        itemBuilder: (context, a) => Ticket(
+          onTap: () => _edit(a),
+          child: Row(children: [
+            Initial(a.fullName, color: a.isActive ? roleColor(a.role) : Shop.dim),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(a.fullName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  Tag(a.role.label, roleColor(a.role)),
+                  if (a.id == me.id) const Tag('ин шумо', Shop.rail),
+                  if (!a.isActive) const Tag('баста', Shop.redDark, icon: Icons.block),
                 ]),
-                trailing: PopupMenuButton<String>(
-                  onSelected: (v) => v == 'edit' ? _edit(a) : _delete(a),
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'edit', child: Text('Таҳрир')),
-                    if (a.id != me.id) const PopupMenuItem(value: 'delete', child: Text('Нест кардан')),
-                  ],
+                const SizedBox(height: 3),
+                Text(a.role.about),
+                Text(
+                  'Логин: ${a.username} · охирин даромад: ${a.lastLoginAt == null ? 'ҳанӯз не' : dateTime(a.lastLoginAt)}',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ),
-            );
-          },
+              ]),
+            ),
+            const Icon(Icons.chevron_right, color: Shop.dim),
+          ]),
         ),
       ),
     );
@@ -118,6 +99,14 @@ class _AdminDialogState extends State<AdminDialog> {
   late bool _active = a?.isActive ?? true;
   bool _hide = true;
 
+  @override
+  void dispose() {
+    _username.dispose();
+    _name.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
   Future<Admin> _save() {
     final password = _password.text.isEmpty ? null : _password.text;
     if (a == null) {
@@ -135,67 +124,130 @@ class _AdminDialogState extends State<AdminDialog> {
     );
   }
 
+  Future<void> _delete() async {
+    if (!await confirm(context, '«${a!.fullName}»-ро нест мекунед?',
+        details: 'Ӯ дигар ба панел даромада наметавонад.', yes: 'Нест кардан', danger: true)) {
+      return;
+    }
+    if (!mounted) return;
+    final ok = await runAction(context, () => context.api.admins.remove(a!.id), success: 'Корманд нест шуд');
+    if (ok && mounted) Navigator.pop<Object>(context, true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isNew = a == null;
     final isMe = a?.id == context.me.id;
     return EditDialog(
-      title: isNew ? 'Админи нав' : 'Таҳрири ${a!.username}',
+      title: isNew ? 'Корманди нав' : a!.fullName,
       onSave: _save,
       children: [
-        if (isNew)
-          TextFormField(
-            controller: _username,
-            decoration: const InputDecoration(labelText: 'Логин *', helperText: '3-50 аломат: a-z, 0-9, _ . -'),
-            validator: (v) =>
-                RegExp(r'^[a-z0-9_.-]{3,50}$').hasMatch(v?.trim().toLowerCase() ?? '') ? null : '3-50 аломат: a-z, 0-9, _ . -',
-          ),
         TextFormField(
           controller: _name,
-          decoration: const InputDecoration(labelText: 'Ному насаб *'),
+          decoration: const InputDecoration(labelText: 'Ном ва насаб', counterText: ''),
           validator: requiredRule,
           maxLength: 120,
         ),
+        if (isNew)
+          TextFormField(
+            controller: _username,
+            decoration: const InputDecoration(
+              labelText: 'Логин',
+              helperText: 'Ҳарфҳои a-z ва рақам. Баъд онро иваз кардан намешавад.',
+            ),
+            autocorrect: false,
+            validator: (v) => RegExp(r'^[a-z0-9_.-]{3,50}$').hasMatch(v?.trim().toLowerCase() ?? '')
+                ? null
+                : 'Ақаллан 3 аломат: a-z, рақам, _ . -',
+          ),
         TextFormField(
           controller: _password,
           obscureText: _hide,
           decoration: InputDecoration(
-            labelText: isNew ? 'Парол *' : 'Пароли нав',
+            labelText: isNew ? 'Парол' : 'Пароли нав',
             helperText: isNew ? 'Ақаллан 8 аломат' : 'Холӣ монед, агар иваз намекунед',
             suffixIcon: IconButton(
-              icon: Icon(_hide ? Icons.visibility : Icons.visibility_off),
+              icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+              tooltip: _hide ? 'Паролро нишон додан' : 'Паролро пинҳон кардан',
               onPressed: () => setState(() => _hide = !_hide),
             ),
           ),
           validator: (v) {
-            if ((v ?? '').isEmpty) return isNew ? 'Пур кунед' : null;
+            if ((v ?? '').isEmpty) return isNew ? 'Инро пур кунед' : null;
             return v!.length < 8 ? 'Ақаллан 8 аломат' : null;
           },
         ),
-        DropdownButtonFormField<AdminRole>(
-          initialValue: _role,
-          decoration: const InputDecoration(labelText: 'Нақш'),
-          items: [
-            for (final r in AdminRole.values)
-              DropdownMenuItem(
-                value: r,
-                child: Text(switch (r) {
-                  AdminRole.superAdmin => '${r.label}: ҳама чиз + админҳо',
-                  AdminRole.admin => '${r.label}: каталог, мизоҷон, фармоишҳо',
-                  AdminRole.manager => '${r.label}: фармоишҳо ва захира',
-                }),
-              ),
-          ],
-          onChanged: (v) => setState(() => _role = v!),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Фаъол'),
-          subtitle: Text(isMe ? 'Худро баста наметавонед' : 'Админи баста даромада наметавонад'),
-          value: _active,
-          onChanged: isMe ? null : (v) => setState(() => _active = v),
-        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Чӣ кор карда метавонад?', style: Shop.heading(17)),
+          if (isMe)
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text('Нақши худро иваз кардан мумкин нест.', style: TextStyle(fontSize: 14, color: Shop.dim)),
+            ),
+          const SizedBox(height: 10),
+          for (final r in isMe ? [_role] : AdminRole.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _RoleChoice(role: r, selected: r == _role, onTap: () => setState(() => _role = r)),
+            ),
+        ]),
+        if (!isMe)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Ба панел даромада метавонад'),
+            subtitle: Text(_active ? 'Ҳисоб фаъол аст' : 'Ҳисоб баста аст, логин кор намекунад'),
+            value: _active,
+            onChanged: (v) => setState(() => _active = v),
+          ),
+        if (!isNew && !isMe)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _delete,
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Ин кормандро нест кардан'),
+            ),
+          ),
       ],
     );
   }
+}
+
+class _RoleChoice extends StatelessWidget {
+  const _RoleChoice({required this.role, required this.selected, required this.onTap});
+
+  final AdminRole role;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        selected: selected,
+        button: true,
+        child: Material(
+          color: selected ? Shop.redSoft : Colors.white,
+          shape: Shop.leaf(11, 18,
+              side: BorderSide(color: selected ? Shop.red : const Color(0xFFB9AB98), width: selected ? 2.2 : 1.4)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              child: Row(children: [
+                Icon(
+                  selected ? Icons.check_circle : Icons.circle_outlined,
+                  color: selected ? Shop.red : Shop.dim,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(role.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(role.about, style: const TextStyle(fontSize: 14, color: Shop.dim)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../session.dart';
+import '../theme.dart';
 import '../widgets.dart';
 import 'orders_page.dart';
 
@@ -43,19 +44,20 @@ class _CustomersPageState extends State<CustomersPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _add,
-        icon: const Icon(Icons.person_add),
-        label: const Text('Мизоҷи нав'),
-      ),
-      body: PageBody(
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+    final add = PageAction('Мизоҷи нав', Icons.person_add_alt, _add);
+    return PageFrame(
+      title: 'Мизоҷон',
+      hint: 'Онҳое, ки аз мағоза фармоиш додаанд. Барои дидани фармоишҳояшон номро пахш кунед.',
+      action: add,
+      filters: Padding(
+        padding: EdgeInsets.fromLTRB(gutter(context), 4, gutter(context), 8),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
             child: TextField(
               decoration: const InputDecoration(
-                hintText: 'Ҷустуҷӯ: ном, телефон ё email',
+                hintText: 'Ном, телефон ё email',
                 prefixIcon: Icon(Icons.search),
                 isDense: true,
               ),
@@ -65,30 +67,62 @@ class _CustomersPageState extends State<CustomersPage> {
               },
             ),
           ),
-          Expanded(
-            child: PagedList<Customer>(
-              key: ValueKey(_search),
-              reloader: _reloader,
-              emptyText: 'Мизоҷ ёфт нашуд',
-              load: (page) async {
-                final r = await context.api.customers.findAll(page: page, limit: 20, search: _search);
-                return PageResult(r.data, r.meta);
-              },
-              itemBuilder: (context, c) => Card(
-                child: ListTile(
-                  leading: CircleAvatar(child: Text(c.fullName.isEmpty ? '?' : c.fullName[0].toUpperCase())),
-                  title: Text(c.fullName),
-                  subtitle: Text([c.phone, if (c.email != null) c.email!].join(' · ')),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _open(c.id),
-                ),
+        ),
+      ),
+      child: PagedList<Customer>(
+        key: ValueKey(_search),
+        reloader: _reloader,
+        empty: _search.isNotEmpty
+            ? EmptyView(icon: Icons.search_off, title: '«$_search» ёфт нашуд', hint: 'Бо рақами телефон ҷустуҷӯ кунед.')
+            : EmptyView(
+                icon: Icons.people_outline,
+                title: 'Ҳоло мизоҷ нест',
+                hint: 'Вақте касе дар мағоза фармоиш медиҳад, ӯ худаш дар ин ҷо пайдо мешавад.',
+                action: add,
               ),
+        load: (page) async {
+          final r = await context.api.customers.findAll(page: page, limit: 20, search: _search);
+          return PageResult(r.data, r.meta);
+        },
+        itemBuilder: (context, c) => Ticket(
+          onTap: () => _open(c.id),
+          child: Row(children: [
+            Initial(c.fullName),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(c.fullName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                Text(
+                  [c.phone, ?c.address].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ]),
             ),
-          ),
-        ]),
+            const Icon(Icons.chevron_right, color: Shop.dim),
+          ]),
+        ),
       ),
     );
   }
+}
+
+/// The first letter of a name on a leaf.
+class Initial extends StatelessWidget {
+  const Initial(this.name, {super.key, this.color = Shop.red});
+
+  final String name;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 46,
+        height: 46,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: Shop.leafRadius(13, 22)),
+        child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: Shop.heading(22, color: color)),
+      );
 }
 
 class CustomerDetailsPage extends StatefulWidget {
@@ -138,12 +172,12 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
 
   Future<void> _delete() async {
     final c = _customer!;
-    if (!await confirm(context, '«${c.fullName}»-ро нест кунем?\nМизоҷе, ки фармоиш дорад, нест намешавад.',
-        yes: 'Нест кардан', danger: true)) {
+    if (!await confirm(context, '«${c.fullName}»-ро нест мекунед?',
+        details: 'Мизоҷе, ки фармоиш дорад, нест намешавад.', yes: 'Нест кардан', danger: true)) {
       return;
     }
     if (!mounted) return;
-    final ok = await runAction(context, () => context.api.customers.remove(c.id), success: 'Нест шуд');
+    final ok = await runAction(context, () => context.api.customers.remove(c.id), success: 'Мизоҷ нест шуд');
     if (ok && mounted) Navigator.pop(context, true);
   }
 
@@ -157,40 +191,48 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
         if (!didPop) Navigator.pop(context, _changed);
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(c?.fullName ?? 'Мизоҷ'),
-          actions: [
-            if (c != null && me.canEditCustomers) ...[
-              IconButton(onPressed: _edit, icon: const Icon(Icons.edit), tooltip: 'Таҳрир'),
-              IconButton(onPressed: _delete, icon: const Icon(Icons.delete_outline), tooltip: 'Нест кардан'),
-            ],
-          ],
-        ),
+        appBar: AppBar(title: Text(c?.fullName ?? 'Мизоҷ')),
         body: c == null
-            ? (_error != null ? ErrorView(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
+            ? (_error != null
+                ? ErrorView(message: _error!, onRetry: _load)
+                : const Center(child: CircularProgressIndicator()))
             : PageBody(
-                maxWidth: 800,
+                maxWidth: 900,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                    padding: EdgeInsets.fromLTRB(gutter(context), 20, gutter(context), 0),
                     child: SectionCard(
-                      title: 'Маълумот',
+                      title: 'Маълумоти мизоҷ',
+                      trailing: me.canEditCustomers
+                          ? Row(mainAxisSize: MainAxisSize.min, children: [
+                              TextButton.icon(
+                                onPressed: _edit,
+                                icon: const Icon(Icons.edit_outlined),
+                                label: const Text('Иваз'),
+                              ),
+                              IconButton(
+                                onPressed: _delete,
+                                icon: const Icon(Icons.delete_outline, color: Shop.redDark),
+                                tooltip: 'Мизоҷро нест кардан',
+                              ),
+                            ])
+                          : null,
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        _line(Icons.phone, c.phone),
-                        _line(Icons.email, c.email ?? '—'),
-                        _line(Icons.location_on, c.address ?? '—'),
-                        _line(Icons.event, 'Сабт шуд: ${dateTime(c.createdAt)}'),
+                        _line(Icons.phone_outlined, c.phone),
+                        if (c.email != null) _line(Icons.mail_outline, c.email!),
+                        _line(Icons.place_outlined, c.address ?? 'Суроға навишта нашудааст'),
+                        _line(Icons.event_outlined, 'Сабт шуд: ${dateTime(c.createdAt)}'),
                       ]),
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: Text('Фармоишҳо', style: Theme.of(context).textTheme.titleMedium),
+                    padding: EdgeInsets.fromLTRB(gutter(context), 22, gutter(context), 4),
+                    child: Text('Фармоишҳояш', style: Shop.heading(22)),
                   ),
                   Expanded(
                     child: PagedList<Order>(
                       reloader: _orders,
-                      emptyText: 'Фармоиш надорад',
+                      empty: const EmptyView(icon: Icons.receipt_long_outlined, title: 'Ҳоло фармоиш надодааст'),
                       // Paged, unlike GET /customers/:id/orders, which sends every order at once.
                       load: (page) async {
                         final r = await context.api.orders.findAll(customerId: c.id, page: page, limit: 20);
@@ -215,11 +257,11 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
   }
 
   Widget _line(IconData icon, String text) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(children: [
-          Icon(icon, size: 18, color: Theme.of(context).hintColor),
-          const SizedBox(width: 10),
-          Expanded(child: SelectableText(text)),
+          Icon(icon, size: 21, color: Shop.red),
+          const SizedBox(width: 12),
+          Expanded(child: SelectableText(text, style: const TextStyle(fontSize: 16))),
         ]),
       );
 }
@@ -264,26 +306,26 @@ class _CustomerDialogState extends State<CustomerDialog> {
       children: [
         TextFormField(
           controller: _name,
-          decoration: const InputDecoration(labelText: 'Ному насаб *'),
+          decoration: const InputDecoration(labelText: 'Ном ва насаб', counterText: ''),
           validator: requiredRule,
           maxLength: 120,
         ),
         TextFormField(
           controller: _phone,
-          decoration: const InputDecoration(labelText: 'Телефон *', hintText: '+992931234567'),
+          decoration: const InputDecoration(labelText: 'Телефон', hintText: '+992931234567'),
           keyboardType: TextInputType.phone,
           validator: (v) =>
-              RegExp(r'^\+?[0-9]{9,15}$').hasMatch(v?.trim() ?? '') ? null : '9-15 рақам, метавонад бо + сар шавад',
+              RegExp(r'^\+?[0-9]{9,15}$').hasMatch(v?.trim() ?? '') ? null : 'Рақамро пурра нависед, масалан +992931234567',
         ),
         TextFormField(
           controller: _email,
-          decoration: const InputDecoration(labelText: 'Email'),
+          decoration: const InputDecoration(labelText: 'Email', hintText: 'Агар бошад'),
           keyboardType: TextInputType.emailAddress,
           validator: (v) => v == null || v.trim().isEmpty || v.contains('@') ? null : 'Email-и дуруст нависед',
         ),
         TextFormField(
           controller: _address,
-          decoration: const InputDecoration(labelText: 'Суроға'),
+          decoration: const InputDecoration(labelText: 'Суроға', hintText: 'Шаҳр, кӯча, хона', counterText: ''),
           maxLength: 300,
           maxLines: 2,
         ),

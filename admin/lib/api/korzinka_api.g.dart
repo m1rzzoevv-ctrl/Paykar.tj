@@ -704,6 +704,60 @@ class UpdateOrderStatusDto {
   Json toJson() => {'status': status.value};
 }
 
+class TelegramStatusDto {
+  const TelegramStatusDto({
+    required this.configured,
+    required this.connected,
+    required this.account,
+  });
+
+  factory TelegramStatusDto.fromJson(Json json) => TelegramStatusDto(
+    configured: json['configured'] as bool,
+    connected: json['connected'] as bool,
+    account: json['account'] as String?,
+  );
+
+  /// The server has a bot token
+  ///
+  /// Example: `true`.
+  final bool configured;
+
+  /// New orders are sent to my Telegram
+  ///
+  /// Example: `true`.
+  final bool connected;
+
+  /// My connected Telegram account
+  ///
+  /// Example: `@aziz`.
+  final String? account;
+
+  Json toJson() => {
+    'configured': configured,
+    'connected': connected,
+    'account': account,
+  };
+}
+
+class TelegramLinkDto {
+  const TelegramLinkDto({required this.url, required this.expiresAt});
+
+  factory TelegramLinkDto.fromJson(Json json) => TelegramLinkDto(
+    url: json['url'] as String,
+    expiresAt: _date(json['expiresAt']),
+  );
+
+  /// Open it in Telegram and press Start. Works once.
+  ///
+  /// Example: `https://t.me/paykartj_bot?start=3fKx0vQ2`.
+  final String url;
+
+  /// Example: `2026-12-16T10:10:00.000Z`.
+  final DateTime expiresAt;
+
+  Json toJson() => {'url': url, 'expiresAt': expiresAt.toIso8601String()};
+}
+
 class CreateAdminDto {
   const CreateAdminDto({
     required this.username,
@@ -1735,6 +1789,9 @@ class KorzinkaApi {
   /// Orders
   late final orders = OrdersApi(client);
 
+  /// Admin: telegram
+  late final telegram = TelegramApi(client);
+
   /// Admin: admins
   late final admins = AdminsApi(client);
 
@@ -1966,6 +2023,44 @@ class OrdersApi {
       body: body.toJson(),
     );
     return Order.fromJson(json as Json);
+  }
+}
+
+class TelegramApi {
+  TelegramApi(this._client);
+
+  final ApiClient _client;
+
+  /// Do new orders come to my Telegram?
+  ///
+  /// `GET /admin/telegram` · needs the admin token
+  Future<TelegramStatusDto> status() async {
+    final json = await _client.send('GET', '/admin/telegram');
+    return TelegramStatusDto.fromJson(json as Json);
+  }
+
+  /// Stop sending new orders to my Telegram
+  ///
+  /// `DELETE /admin/telegram` · needs the admin token
+  Future<void> disconnect() async {
+    await _client.send('DELETE', '/admin/telegram');
+  }
+
+  /// Connect my Telegram
+  ///
+  /// Returns a one-time link to the bot. Open it and press Start within 10 minutes, then ask for the status again.
+  ///
+  /// `POST /admin/telegram/link` · needs the admin token
+  Future<TelegramLinkDto> link() async {
+    final json = await _client.send('POST', '/admin/telegram/link');
+    return TelegramLinkDto.fromJson(json as Json);
+  }
+
+  /// Send me a test message
+  ///
+  /// `POST /admin/telegram/test` · needs the admin token
+  Future<void> test() async {
+    await _client.send('POST', '/admin/telegram/test');
   }
 }
 

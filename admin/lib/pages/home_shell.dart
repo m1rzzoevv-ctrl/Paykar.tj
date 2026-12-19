@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../nav.dart';
 import '../session.dart';
+import '../theme.dart';
 import '../widgets.dart';
 import 'admins_page.dart';
 import 'categories_page.dart';
@@ -11,16 +15,35 @@ import 'orders_page.dart';
 import 'products_page.dart';
 import 'profile_page.dart';
 
-class _Section {
-  const _Section(this.title, this.icon, this.build);
+class _Place {
+  const _Place(this.section, this.title, this.about, this.icon, this.page);
 
+  final AppSection section;
   final String title;
+
+  /// One short line under the name, so nobody has to guess.
+  final String about;
   final IconData icon;
-  final Widget Function() build;
+  final Widget page;
 }
 
-/// The frame around every page: a side menu on wide screens, a drawer on phones.
-/// The menu shows only what the signed-in admin's role may open.
+const _daily = [
+  _Place(AppSection.home, 'Асосӣ', 'Чӣ кор кардан лозим', Icons.home_outlined, DashboardPage()),
+  _Place(AppSection.orders, 'Фармоишҳо', 'Қабул ва расонидан', Icons.receipt_long_outlined, OrdersPage()),
+  _Place(AppSection.products, 'Маҳсулот', 'Нарх, сурат ва захира', Icons.shopping_basket_outlined, ProductsPage()),
+  _Place(AppSection.customers, 'Мизоҷон', 'Телефон ва суроға', Icons.people_outline, CustomersPage()),
+];
+
+const _categories =
+    _Place(AppSection.categories, 'Категорияҳо', 'Бахшҳои мағоза', Icons.grid_view_outlined, CategoriesPage());
+const _staff = _Place(AppSection.staff, 'Кормандон', 'Кӣ ба панел медарояд', Icons.badge_outlined, AdminsPage());
+const _bossProfile =
+    _Place(AppSection.profile, 'Профил', 'Telegram ва пароли ман', Icons.account_circle_outlined, ProfilePage());
+const _profile = _Place(AppSection.profile, 'Профил', 'Пароли ман ва сервер', Icons.account_circle_outlined, ProfilePage());
+
+/// The frame around every page. Wide screens: a dark menu on the left, like
+/// the shelf rail in the shop. Phones: a red bar on top, buttons at the bottom.
+/// The menu shows only what the signed-in person's role may open.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -29,20 +52,30 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int _index = 0;
+  final _nav = HomeNav();
+  Timer? _timer;
 
-  List<_Section> _sections(Admin me) => [
-        _Section('Асосӣ', Icons.dashboard, () => const DashboardPage()),
-        _Section('Фармоишҳо', Icons.receipt_long, () => const OrdersPage()),
-        _Section('Маҳсулот', Icons.inventory_2, () => const ProductsPage()),
-        if (me.canEditCatalog) _Section('Категорияҳо', Icons.category, () => const CategoriesPage()),
-        _Section('Мизоҷон', Icons.people, () => const CustomersPage()),
-        if (me.canManageAdmins) _Section('Админҳо', Icons.admin_panel_settings, () => const AdminsPage()),
-        _Section('Профил', Icons.account_circle, () => const ProfilePage()),
-      ];
+  @override
+  void initState() {
+    super.initState();
+    _checkOrders();
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) => _checkOrders());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _nav.dispose();
+    super.dispose();
+  }
+
+  Future<void> _checkOrders() async {
+    final more = await _nav.refreshCounts(context.api);
+    if (mounted && more > 0) showMessage(context, more == 1 ? 'Фармоиши нав омад' : '$more фармоиши нав омад');
+  }
 
   Future<void> _logout() async {
-    if (await confirm(context, 'Аз панел баромадан?', yes: 'Баромадан')) {
+    if (await confirm(context, 'Аз панел мебароед?', yes: 'Баромадан')) {
       if (mounted) await context.session.logout();
     }
   }
@@ -50,68 +83,217 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final me = context.me;
-    final sections = _sections(me);
-    if (_index >= sections.length) _index = 0;
-    final current = sections[_index];
-    final narrow = isNarrow(context);
-    final wide = MediaQuery.sizeOf(context).width >= 1100;
+    final setup = [if (me.canEditCatalog) _categories, if (me.canManageAdmins) _staff, me.isSuper ? _bossProfile : _profile];
 
-    final appBar = AppBar(
-      title: Text(current.title),
-      actions: [
-        if (!narrow)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Center(child: Text('${me.fullName} · ${me.role.label}')),
-          ),
-        IconButton(onPressed: _logout, icon: const Icon(Icons.logout), tooltip: 'Баромадан'),
-      ],
+    return HomeNavScope(
+      nav: _nav,
+      child: ListenableBuilder(
+        listenable: _nav,
+        builder: (context, _) {
+          final places = [..._daily, ...setup];
+          final current = places.firstWhere((p) => p.section == _nav.section, orElse: () => _daily.first);
+          final body = KeyedSubtree(key: ValueKey(current.section), child: current.page);
+          return isNarrow(context) ? _phone(current, setup, body) : _wide(current, setup, body);
+        },
+      ),
     );
-    final body = KeyedSubtree(key: ValueKey(_index), child: current.build());
+  }
 
-    if (narrow) {
-      return Scaffold(
-        appBar: appBar,
-        drawer: NavigationDrawer(
-          selectedIndex: _index,
-          onDestinationSelected: (i) {
-            setState(() => _index = i);
-            Navigator.pop(context);
-          },
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(28, 20, 16, 12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Paykar.tj', style: Theme.of(context).textTheme.titleLarge),
-                Text('${me.fullName} · ${me.role.label}'),
+  Widget _wide(_Place current, List<_Place> setup, Widget body) => Scaffold(
+        body: Row(children: [
+          _SideMenu(current: current, setup: setup, nav: _nav, onLogout: _logout),
+          Expanded(child: body),
+        ]),
+      );
+
+  Widget _phone(_Place current, List<_Place> setup, Widget body) {
+    final index = _daily.indexOf(current);
+    final fresh = _nav.count(OrderStatus.new_);
+    return Scaffold(
+      appBar: AppBar(
+        title: current.section == AppSection.home ? const ShopName(size: 26) : Text(current.title),
+        actions: [
+          IconButton(onPressed: _logout, icon: const Icon(Icons.logout), tooltip: 'Баромадан'),
+        ],
+      ),
+      body: body,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: index < 0 ? _daily.length : index,
+        onDestinationSelected: (i) => i < _daily.length ? _nav.go(_daily[i].section) : _more(setup),
+        destinations: [
+          for (final p in _daily)
+            NavigationDestination(
+              label: p.title,
+              icon: p.section == AppSection.orders && fresh > 0
+                  ? Badge(
+                      backgroundColor: Shop.yellow,
+                      textColor: Shop.ink,
+                      label: Text('$fresh', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      child: Icon(p.icon),
+                    )
+                  : Icon(p.icon),
+            ),
+          const NavigationDestination(label: 'Дигар', icon: Icon(Icons.menu)),
+        ],
+      ),
+    );
+  }
+
+  /// The less used places, on phones.
+  void _more(List<_Place> setup) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final p in setup)
+            ListTile(
+              leading: Icon(p.icon, color: Shop.red),
+              title: Text(p.title, style: Shop.heading(18)),
+              subtitle: Text(p.about),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.pop(sheet);
+                _nav.go(p.section);
+              },
+            ),
+          const SizedBox(height: 12),
+        ]),
+      ),
+    );
+  }
+}
+
+class _SideMenu extends StatelessWidget {
+  const _SideMenu({required this.current, required this.setup, required this.nav, required this.onLogout});
+
+  final _Place current;
+  final List<_Place> setup;
+  final HomeNav nav;
+  final VoidCallback onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    final me = context.me;
+    Widget heading(String text) => Padding(
+          padding: const EdgeInsets.fromLTRB(14, 18, 14, 6),
+          child: Text(text, style: const TextStyle(color: Color(0xFFB9B4AE), fontSize: 13, fontWeight: FontWeight.w600)),
+        );
+    Widget item(_Place p) => _MenuItem(
+          place: p,
+          selected: p == current,
+          count: p.section == AppSection.orders ? nav.count(OrderStatus.new_) : 0,
+          onTap: () => nav.go(p.section),
+        );
+
+    return Container(
+      width: 262,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(colors: [Shop.railDark, Shop.rail, Shop.rail], stops: [0, 0.12, 1]),
+      ),
+      child: SafeArea(
+        right: false,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 22, 16, 8),
+            child: Row(children: [
+              ShopLogo(size: 42),
+              SizedBox(width: 12),
+              Expanded(child: ShopName(size: 29)),
+            ]),
+          ),
+          Expanded(
+            child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+              heading('Ҳар рӯз'),
+              for (final p in _daily) item(p),
+              heading('Танзимот'),
+              for (final p in setup) item(p),
+            ]),
+          ),
+          Container(
+            margin: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+            decoration: BoxDecoration(color: Shop.railDark, borderRadius: BorderRadius.circular(12)),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    me.fullName,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                  ),
+                  Text(me.role.label, style: const TextStyle(color: Color(0xFFCFC9C1), fontSize: 13)),
+                ]),
+              ),
+              IconButton(
+                onPressed: onLogout,
+                icon: const Icon(Icons.logout, color: Shop.onRail),
+                tooltip: 'Аз панел баромадан',
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _MenuItem extends StatelessWidget {
+  const _MenuItem({required this.place, required this.selected, required this.count, required this.onTap});
+
+  final _Place place;
+  final bool selected;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = Shop.leaf(12, 20);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Semantics(
+        selected: selected,
+        child: Material(
+          color: selected ? Shop.paper : Colors.transparent,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            hoverColor: selected ? Colors.transparent : const Color(0x1CFFFFFF),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 9, 12, 9),
+              child: Row(children: [
+                Icon(place.icon, size: 25, color: selected ? Shop.red : Shop.onRail),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(
+                      place.title,
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.25,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? Shop.ink : Colors.white,
+                      ),
+                    ),
+                    Text(
+                      place.about,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.3,
+                        color: selected ? Shop.dim : const Color(0xFFCFC9C1),
+                      ),
+                    ),
+                  ]),
+                ),
+                if (count > 0) CountDot(count),
               ]),
             ),
-            for (final s in sections) NavigationDrawerDestination(icon: Icon(s.icon), label: Text(s.title)),
-          ],
-        ),
-        body: body,
-      );
-    }
-
-    return Scaffold(
-      appBar: appBar,
-      body: Row(children: [
-        NavigationRail(
-          extended: wide,
-          selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
-          labelType: wide ? NavigationRailLabelType.none : NavigationRailLabelType.all,
-          leading: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Icon(Icons.storefront, color: Theme.of(context).colorScheme.primary),
           ),
-          destinations: [
-            for (final s in sections) NavigationRailDestination(icon: Icon(s.icon), label: Text(s.title)),
-          ],
         ),
-        const VerticalDivider(width: 1),
-        Expanded(child: body),
-      ]),
+      ),
     );
   }
 }

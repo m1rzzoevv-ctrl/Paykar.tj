@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:paykar_admin/api/api_client.dart';
+import 'package:paykar_admin/departments.dart';
 import 'package:paykar_admin/main.dart';
 import 'package:paykar_admin/models.dart';
 import 'package:paykar_admin/session.dart';
+import 'package:paykar_admin/theme.dart';
 import 'package:paykar_admin/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,6 +16,39 @@ void main() {
     expect(money(12500), '12\u202F500 сомонӣ');
     expect(money(1250000), '1\u202F250\u202F000 сомонӣ');
     expect(grouped(-3500), '-3\u202F500');
+  });
+
+  test('dates read like people say them', () {
+    final now = DateTime(2026, 12, 19, 18);
+    expect(dateTime(DateTime(2026, 12, 19, 9, 5), now: now), 'имрӯз, 09:05');
+    expect(dateTime(DateTime(2026, 12, 18, 23, 59), now: now), 'дирӯз, 23:59');
+    expect(dateTime(DateTime(2026, 12, 1, 7), now: now), '01.12.2026, 07:00');
+    expect(dateTime(null), '—');
+  });
+
+  test('a code is made from a Tajik name', () {
+    expect(slugify('Шир 3,2% 1 л'), 'shir-3-2-1-l');
+    expect(slugify('Ҳалвои офтобпараст'), 'halvoi-oftobparast');
+    expect(slugify('  Ҷурғот, қаймоқ ӯ ӣ '), 'jurghot-qaymoq-u-i');
+    expect(slugRule(slugify('Нӯшокиҳо & чой')), isNull);
+  });
+
+  test('server errors are shown in Tajik', () {
+    expect(inTajik('Not enough "Шир 3,2%": 3 left, 5 wanted'), 'Моли «Шир 3,2%» намерасад: 3 мондааст, 5 лозим аст.');
+    expect(inTajik('Category has 4 products. Move or delete them first.'), contains('4 мол'));
+    expect(inTajik('Order 7 not found'), contains('ёфт нашуд'));
+    expect(inTajik('Something new'), 'Something new');
+  });
+
+  test('a category has the colour of its place in the shop', () {
+    CategoryWithCountDto category(int id, int order) => CategoryWithCountDto(
+        id: id, createdAt: DateTime(2026), updatedAt: DateTime(2026), slug: 'c$id', nameTg: 'C$id', nameRu: '', nameEn: '', sortOrder: order, productCount: 0);
+    final d = Departments([category(9, 2), category(4, 1), category(3, 2)]);
+    expect(d.all.map((c) => c.id), [4, 3, 9]);
+    expect(d.color(4), Shop.departments[0]);
+    expect(d.color(9), Shop.departments[2]);
+    expect(d.color(77), Shop.dim);
+    expect(d.byId(null), isNull);
   });
 
   test('order status moves follow the server rules', () {
@@ -85,12 +121,12 @@ void main() {
     await tester.pumpWidget(PaykarAdminApp(session: session));
     await tester.runAsync(session.restore);
     await tester.pumpAndSettle();
-    expect(find.text('Панели админ'), findsOneWidget);
+    expect(find.text('Барои кормандони мағоза'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Даромадан'), findsOneWidget);
 
     // Empty form: both fields complain, nothing is sent.
     await tester.tap(find.widgetWithText(FilledButton, 'Даромадан'));
     await tester.pump();
-    expect(find.text('Пур кунед'), findsNWidgets(2));
+    expect(find.text('Инро пур кунед'), findsNWidgets(2));
   });
 }

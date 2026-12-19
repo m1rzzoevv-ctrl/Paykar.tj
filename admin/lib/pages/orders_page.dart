@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models.dart';
+import '../nav.dart';
 import '../session.dart';
+import '../theme.dart';
 import '../widgets.dart';
 import 'new_order_page.dart';
 
@@ -14,37 +16,83 @@ Future<bool> openOrder(BuildContext context, int id) async {
   return changed ?? false;
 }
 
-/// One row of an order list, used here and on a customer's page.
+/// Moves an order on; asks first before cancelling. Returns true when done.
+Future<bool> moveOrder(BuildContext context, int id, OrderStatus to) async {
+  if (to == OrderStatus.cancelled &&
+      !await confirm(context, 'Фармоиши №$id-ро бекор мекунед?',
+          details: 'Мол ба захира бармегардад. Баъд фармоишро барқарор кардан мумкин нест.',
+          yes: 'Бекор кардан',
+          danger: true)) {
+    return false;
+  }
+  if (!context.mounted) return false;
+  return runAction(
+    context,
+    () => context.api.orders.updateStatus(id, UpdateOrderStatusDto(status: to)),
+    success: 'Фармоиши №$id: ${to.label}',
+  );
+}
+
+/// One order in a list, used here and on a customer's page. With [onMoved]
+/// it carries the button for the next step, so most orders never need opening.
 class OrderTile extends StatelessWidget {
-  const OrderTile(this.order, {super.key, required this.onTap, this.showCustomer = true});
+  const OrderTile(this.order, {super.key, required this.onTap, this.onMoved, this.showCustomer = true});
 
   final Order order;
   final VoidCallback onTap;
+  final VoidCallback? onMoved;
   final bool showCustomer;
 
   @override
   Widget build(BuildContext context) {
     final o = order;
-    final who = o.customer?.fullName ?? 'Мизоҷ ${o.customerId}';
-    return Card(
-      child: ListTile(
-        onTap: onTap,
-        title: Text(showCustomer ? '№${o.id} · $who' : 'Фармоиши №${o.id}'),
-        subtitle: Text([
-          dateTime(o.createdAt),
-          if (showCustomer && o.customer != null) o.customer!.phone,
-          '${o.items.length} мол',
-        ].join(' · ')),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(money(o.total), style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 4),
-            StatusBadge(o.status),
-          ],
+    final small = Theme.of(context).textTheme.bodySmall;
+    final goods = o.items.map((i) => '${i.productName} ×${i.quantity}').join(', ');
+    final next = o.status.next.where((s) => s != OrderStatus.cancelled).firstOrNull;
+    final button = next == null || onMoved == null
+        ? null
+        : FilledButton(
+            onPressed: () async {
+              if (await moveOrder(context, o.id, next)) onMoved!();
+            },
+            child: Text(next.actionLabel),
+          );
+
+    final what = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Text(
+          showCustomer ? (o.customer?.fullName ?? 'Мизоҷ ${o.customerId}') : 'Фармоиши №${o.id}',
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
+        StatusBadge(o.status),
+      ]),
+      const SizedBox(height: 4),
+      Text(
+        [if (showCustomer) '№${o.id}', dateTime(o.createdAt), if (showCustomer) ?o.customer?.phone].join(' · '),
+        style: small,
       ),
+      const SizedBox(height: 4),
+      Text(goods, maxLines: 2, overflow: TextOverflow.ellipsis),
+    ]);
+
+    return Ticket(
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
+      child: isNarrow(context)
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              what,
+              const DashedLine(space: 18),
+              Row(children: [
+                Expanded(child: PriceText(o.total, size: 24)),
+                ?button,
+              ]),
+            ])
+          : Row(children: [
+              Expanded(child: what),
+              const SizedBox(width: 18),
+              PriceText(o.total, size: 26),
+              if (button != null) ...[const SizedBox(width: 18), SizedBox(width: 200, child: button)],
+            ]),
     );
   }
 }
@@ -57,7 +105,6 @@ class OrdersPage extends StatefulWidget {
 }
 
 class _OrdersPageState extends State<OrdersPage> {
-  OrderStatus? _status = OrderStatus.new_;
   final _reloader = Reloader();
 
   @override
@@ -66,53 +113,67 @@ class _OrdersPageState extends State<OrdersPage> {
     super.dispose();
   }
 
+  void _changed() {
+    if (!mounted) return;
+    _reloader.reload();
+    context.nav.refreshCounts(context.api);
+  }
+
   Future<void> _newOrder() async {
     final id = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => const NewOrderPage()));
     if (id == null || !mounted) return;
-    _reloader.reload();
-    if (await openOrder(context, id)) _reloader.reload();
+    _changed();
+    if (await openOrder(context, id)) _changed();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _newOrder,
-        icon: const Icon(Icons.add_shopping_cart),
-        label: const Text('Фармоиши нав'),
-      ),
-      body: PageBody(
-        child: Column(children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-            child: Row(children: [
-              for (final s in <OrderStatus?>[null, ...OrderStatus.values])
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(s?.label ?? 'Ҳама'),
-                    selected: _status == s,
-                    onSelected: (_) => setState(() => _status = s),
-                  ),
-                ),
-            ]),
+    final nav = context.watchNav;
+    final status = nav.orderStatus;
+    return PageFrame(
+      title: 'Фармоишҳо',
+      hint: status?.todo ?? 'Ҳамаи фармоишҳо, навтаринаш дар боло.',
+      action: PageAction('Фармоиши нав', Icons.add_shopping_cart, _newOrder),
+      filters: ChipRow(children: [
+        for (final s in OrderStatus.values)
+          ShopChip(
+            label: s.label,
+            color: statusColor(s),
+            selected: status == s,
+            // Numbers only where work is waiting.
+            count: s.next.isEmpty ? 0 : nav.count(s),
+            onTap: () => nav.showOrders(s),
           ),
-          Expanded(
-            child: PagedList<Order>(
-              key: ValueKey(_status),
-              reloader: _reloader,
-              emptyText: 'Фармоиш нест',
-              load: (page) async {
-                final r = await context.api.orders.findAll(page: page, limit: 20, status: _status);
-                return PageResult(r.data, r.meta);
-              },
-              itemBuilder: (context, o) => OrderTile(o, onTap: () async {
-                if (await openOrder(context, o.id)) _reloader.reload();
-              }),
+        ShopChip(label: 'Ҳама', selected: status == null, onTap: () => nav.showOrders(null)),
+      ]),
+      child: PagedList<Order>(
+        key: ValueKey(status),
+        reloader: _reloader,
+        empty: switch (status) {
+          OrderStatus.new_ => const EmptyView(
+              icon: Icons.done_all,
+              title: 'Фармоиши нав нест',
+              hint: 'Вақте мизоҷ дар мағоза фармоиш диҳад, он дар ин ҷо пайдо мешавад.',
             ),
-          ),
-        ]),
+          null => EmptyView(
+              icon: Icons.receipt_long_outlined,
+              title: 'Ҳоло ягон фармоиш нест',
+              hint: 'Агар мизоҷ занг занад, фармоишро худатон илова кунед.',
+              action: PageAction('Фармоиши нав', Icons.add_shopping_cart, _newOrder),
+            ),
+          final s => EmptyView(icon: statusIcon(s), title: 'Дар ин ҷо фармоиш нест'),
+        },
+        load: (page) async {
+          final r = await context.api.orders.findAll(page: page, limit: 20, status: status);
+          return PageResult(r.data, r.meta);
+        },
+        itemBuilder: (context, o) => OrderTile(
+          o,
+          onMoved: _changed,
+          onTap: () async {
+            if (await openOrder(context, o.id)) _changed();
+          },
+        ),
       ),
     );
   }
@@ -150,20 +211,10 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   }
 
   Future<void> _move(OrderStatus to) async {
-    if (to == OrderStatus.cancelled &&
-        !await confirm(context, 'Фармоишро бекор кунем? Мол ба захира бармегардад.', yes: 'Бекор кардан', danger: true)) {
-      return;
-    }
-    if (!mounted) return;
     setState(() => _busy = true);
-    final ok = await runAction(
-      context,
-      () => context.api.orders.updateStatus(widget.orderId, UpdateOrderStatusDto(status: to)),
-      success: 'Статус: ${to.label}',
-    );
-    if (ok) {
+    if (await moveOrder(context, widget.orderId, to)) {
       _changed = true;
-      await _load();
+      if (mounted) await _load();
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -175,7 +226,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     final saved = await showDialog<Object>(
       context: context,
       builder: (_) => EditDialog(
-        title: 'Фармоиши №${o.id}',
+        title: 'Суроға ва эзоҳ',
         onSave: () => context.api.orders.update(
           o.id,
           UpdateOrderDto(deliveryAddress: address.text.trim(), note: emptyToNull(note.text)),
@@ -183,95 +234,112 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
         children: [
           TextFormField(
             controller: address,
-            decoration: const InputDecoration(labelText: 'Суроғаи расонидан'),
+            decoration: const InputDecoration(labelText: 'Ба куҷо мебарем'),
             maxLength: 300,
+            maxLines: 2,
             validator: requiredRule,
           ),
           TextFormField(
             controller: note,
-            decoration: const InputDecoration(labelText: 'Эзоҳ'),
+            decoration: const InputDecoration(labelText: 'Эзоҳ барои курер'),
             maxLength: 500,
             maxLines: 3,
           ),
         ],
       ),
     );
-    if (saved != null) {
+    if (saved != null && mounted) {
       _changed = true;
       _load();
     }
   }
 
   Future<void> _delete() async {
-    if (!await confirm(context, 'Фармоиши №${widget.orderId}-ро нест кунем?', yes: 'Нест кардан', danger: true)) return;
+    if (!await confirm(context, 'Фармоиши №${widget.orderId}-ро нест мекунед?',
+        details: 'Онро баъд баргардонидан мумкин нест.', yes: 'Нест кардан', danger: true)) {
+      return;
+    }
     if (!mounted) return;
-    final ok = await runAction(context, () => context.api.orders.remove(widget.orderId), success: 'Нест шуд');
+    final ok = await runAction(context, () => context.api.orders.remove(widget.orderId), success: 'Фармоиш нест шуд');
     if (ok && mounted) Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
     final o = _order;
-    final me = context.me;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) Navigator.pop(context, _changed);
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text('Фармоиши №${widget.orderId}'),
-          actions: [
-            if (o != null && o.status.editable)
-              IconButton(onPressed: _edit, icon: const Icon(Icons.edit), tooltip: 'Иваз кардани суроға ва эзоҳ'),
-            if (o != null && o.status.deletable && me.canDeleteOrders)
-              IconButton(onPressed: _delete, icon: const Icon(Icons.delete_outline), tooltip: 'Нест кардан'),
-          ],
-        ),
+        appBar: AppBar(title: Text('Фармоиши №${widget.orderId}')),
         body: o == null
-            ? (_error != null ? ErrorView(message: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
+            ? (_error != null
+                ? ErrorView(message: _error!, onRetry: _load)
+                : const Center(child: CircularProgressIndicator()))
             : RefreshIndicator(
                 onRefresh: _load,
-                child: ListView(padding: const EdgeInsets.all(16), children: [
-                  PageBody(
-                    maxWidth: 800,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      _statusCard(o),
-                      const SizedBox(height: 16),
-                      _customerCard(o),
-                      const SizedBox(height: 16),
-                      _itemsCard(o),
-                    ]),
-                  ),
+                child: ListView(padding: EdgeInsets.all(isNarrow(context) ? 16 : 28), children: [
+                  PageBody(maxWidth: 1000, child: _body(o)),
                 ]),
               ),
       ),
     );
   }
 
-  Widget _statusCard(Order o) {
+  Widget _body(Order o) {
+    final canDelete = o.status.deletable && context.me.canDeleteOrders;
+    final left = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _stepCard(o),
+      const SizedBox(height: 18),
+      _customerCard(o),
+      if (canDelete) ...[
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _delete,
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Ин фармоишро нест кардан'),
+          ),
+        ),
+      ],
+    ]);
+    if (isNarrow(context)) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        left,
+        const SizedBox(height: 18),
+        Receipt(o),
+      ]);
+    }
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: left),
+      const SizedBox(width: 24),
+      SizedBox(width: 370, child: Receipt(o)),
+    ]);
+  }
+
+  Widget _stepCard(Order o) {
     final next = o.status.next;
     return SectionCard(
-      title: 'Статус',
-      trailing: StatusBadge(o.status),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      title: next.isEmpty ? o.status.label : 'Ҳоло чӣ бояд кард?',
+      hint: o.status.todo,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _Steps(o.status),
-        const SizedBox(height: 12),
-        Text('Сана: ${dateTime(o.createdAt)}'),
         if (next.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          const SizedBox(height: 18),
+          Wrap(spacing: 10, runSpacing: 10, children: [
             for (final s in next)
               s == OrderStatus.cancelled
                   ? OutlinedButton.icon(
                       onPressed: _busy ? null : () => _move(s),
                       icon: const Icon(Icons.close),
                       label: Text(s.actionLabel),
-                      style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
                     )
                   : FilledButton.icon(
                       onPressed: _busy ? null : () => _move(s),
-                      icon: const Icon(Icons.arrow_forward),
+                      icon: Icon(statusIcon(s)),
                       label: Text(s.actionLabel),
                     ),
           ]),
@@ -282,55 +350,122 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
 
   Widget _customerCard(Order o) {
     final c = o.customer;
-    Widget row(IconData icon, String text, {bool copy = false}) => ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(icon, size: 20),
-          title: SelectableText(text),
-          trailing: copy
-              ? IconButton(
-                  icon: const Icon(Icons.copy, size: 18),
-                  tooltip: 'Нусха',
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: text));
-                    showMessage(context, 'Нусха шуд');
-                  },
-                )
-              : null,
+    Widget row(IconData icon, String label, String text, {bool copy = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Row(children: [
+            Icon(icon, size: 22, color: Shop.red),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: const TextStyle(fontSize: 13, color: Shop.dim)),
+                SelectableText(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+            if (copy)
+              IconButton(
+                icon: const Icon(Icons.copy, size: 20),
+                tooltip: 'Нусха гирифтан',
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: text));
+                  showMessage(context, 'Нусха гирифта шуд: $text');
+                },
+              ),
+          ]),
         );
     return SectionCard(
       title: 'Мизоҷ ва расонидан',
+      trailing: o.status.editable
+          ? TextButton.icon(onPressed: _edit, icon: const Icon(Icons.edit_outlined), label: const Text('Иваз'))
+          : null,
       child: Column(children: [
-        row(Icons.person, c?.fullName ?? 'Мизоҷ ${o.customerId}'),
-        if (c != null) row(Icons.phone, c.phone, copy: true),
-        row(Icons.location_on, o.deliveryAddress, copy: true),
-        if (o.note != null && o.note!.isNotEmpty) row(Icons.sticky_note_2, o.note!),
+        row(Icons.person_outline, 'Мизоҷ', c?.fullName ?? 'Мизоҷ ${o.customerId}'),
+        if (c != null) row(Icons.phone_outlined, 'Телефон', c.phone, copy: true),
+        row(Icons.place_outlined, 'Ба куҷо мебарем', o.deliveryAddress, copy: true),
+        if (o.note != null && o.note!.isNotEmpty) row(Icons.chat_bubble_outline, 'Эзоҳ', o.note!),
       ]),
     );
+  }
+}
+
+/// The order as the shop's till receipt, torn off at the bottom.
+class Receipt extends StatelessWidget {
+  const Receipt(this.order, {super.key});
+
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = order;
+    const small = TextStyle(fontSize: 14, color: Shop.dim);
+    return PhysicalShape(
+      clipper: const _TornEdge(),
+      color: const Color(0xFFFBFAF6),
+      elevation: 3,
+      shadowColor: Shop.shadow,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 22, 22, 32),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Center(child: ShopName(size: 34, color: Shop.red, tjColor: Shop.red)),
+          const SizedBox(height: 8),
+          Text('Фармоиши №${o.id}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(dateTime(o.createdAt), textAlign: TextAlign.center, style: small),
+          const DashedLine(color: Color(0x992B2829), space: 28),
+          for (final i in o.items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 11),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(i.productName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(
+                      '${i.quantity} × ${money(i.price)}${i.productId == null ? ' · мол дигар дар мағоза нест' : ''}',
+                      style: small,
+                    ),
+                  ]),
+                ),
+                const SizedBox(width: 12),
+                Text(grouped(i.lineTotal), style: const TextStyle(fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          const DashedLine(color: Color(0x992B2829), space: 16),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('Ҳамагӣ', style: Shop.heading(20)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: PriceText(o.total, size: 32),
+              ),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+class _TornEdge extends CustomClipper<Path> {
+  const _TornEdge();
+
+  @override
+  Path getClip(Size size) {
+    const tooth = 10.0;
+    final n = (size.width / tooth).round();
+    final w = size.width / n;
+    final path = Path()
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height);
+    for (var i = n; i > 0; i--) {
+      path
+        ..lineTo((i - 0.5) * w, size.height - tooth * 0.6)
+        ..lineTo((i - 1) * w, size.height);
+    }
+    return path..close();
   }
 
-  Widget _itemsCard(Order o) {
-    final theme = Theme.of(context);
-    return SectionCard(
-      title: 'Мол (${o.items.length})',
-      child: Column(children: [
-        for (final i in o.items)
-          ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text(i.productName),
-            subtitle: Text('${money(i.price)} × ${i.quantity}${i.productId == null ? ' · маҳсулот нест шудааст' : ''}'),
-            trailing: Text(money(i.lineTotal)),
-          ),
-        const Divider(),
-        Row(children: [
-          Text('Ҳамагӣ', style: theme.textTheme.titleMedium),
-          const Spacer(),
-          Text(money(o.total), style: theme.textTheme.titleMedium),
-        ]),
-      ]),
-    );
-  }
+  @override
+  bool shouldReclip(_TornEdge oldClipper) => false;
 }
 
 /// new → confirmed → delivering → delivered, with the reached steps filled.
@@ -342,31 +477,47 @@ class _Steps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (status == OrderStatus.cancelled) {
-      return Text('Фармоиш бекор шудааст', style: TextStyle(color: statusColor(status)));
+      return const Align(alignment: Alignment.centerLeft, child: StatusBadge(OrderStatus.cancelled));
     }
     const steps = [OrderStatus.new_, OrderStatus.confirmed, OrderStatus.delivering, OrderStatus.delivered];
     final reached = steps.indexOf(status);
-    final scheme = Theme.of(context).colorScheme;
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      for (final (i, s) in steps.indexed) ...[
-        if (i > 0)
-          Expanded(
-            child: Container(
-              height: 2,
-              margin: const EdgeInsets.only(top: 11),
-              color: i <= reached ? scheme.primary : scheme.outlineVariant,
+      for (final (i, s) in steps.indexed)
+        Expanded(
+          child: Column(children: [
+            Row(children: [
+              Expanded(child: Container(height: 3, color: i == 0 ? null : (i <= reached ? Shop.red : Shop.line))),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: i <= reached ? Shop.red : Shop.cream,
+                  borderRadius: Shop.leafRadius(10, 16),
+                ),
+                child: Icon(
+                  i < reached ? Icons.check : statusIcon(s),
+                  size: 19,
+                  color: i <= reached ? Colors.white : Shop.dim,
+                ),
+              ),
+              Expanded(
+                child: Container(height: 3, color: i == steps.length - 1 ? null : (i < reached ? Shop.red : Shop.line)),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            Text(
+              s.label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: isNarrow(context) ? 12 : 13,
+                height: 1.2,
+                letterSpacing: 0,
+                color: i <= reached ? Shop.ink : Shop.dim,
+                fontWeight: i == reached ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
-          ),
-        Column(mainAxisSize: MainAxisSize.min, children: [
-          CircleAvatar(
-            radius: 12,
-            backgroundColor: i <= reached ? scheme.primary : scheme.outlineVariant,
-            child: Icon(Icons.check, size: 14, color: i <= reached ? scheme.onPrimary : scheme.surface),
-          ),
-          const SizedBox(height: 4),
-          Text(s.label, style: Theme.of(context).textTheme.labelSmall),
-        ]),
-      ],
+          ]),
+        ),
     ]);
   }
 }

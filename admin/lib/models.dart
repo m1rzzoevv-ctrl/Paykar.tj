@@ -26,6 +26,13 @@ extension AdminRoleLabel on AdminRole {
         AdminRole.admin => 'Админ',
         AdminRole.manager => 'Менеҷер',
       };
+
+  /// What this person may do, in plain words.
+  String get about => switch (this) {
+        AdminRole.superAdmin => 'Ҳама чиз, ҳамчунин илова кардани кормандон',
+        AdminRole.admin => 'Маҳсулот, категорияҳо, мизоҷон ва фармоишҳо',
+        AdminRole.manager => 'Фармоишҳо, захираи мол ва дидани мизоҷон',
+      };
 }
 
 /// What each role may do. Same rules as the server's @AdminOnly(...).
@@ -63,9 +70,18 @@ extension OrderStatusRules on OrderStatus {
   String get actionLabel => switch (this) {
         OrderStatus.confirmed => 'Тасдиқ кардан',
         OrderStatus.delivering => 'Ба роҳ фиристодан',
-        OrderStatus.delivered => 'Супорида шуд',
+        OrderStatus.delivered => 'Мизоҷ гирифт',
         OrderStatus.cancelled => 'Бекор кардан',
         OrderStatus.new_ => 'Нав',
+      };
+
+  /// What to do with an order in this status.
+  String get todo => switch (this) {
+        OrderStatus.new_ => 'Ба мизоҷ занг занед ва фармоишро тасдиқ кунед.',
+        OrderStatus.confirmed => 'Молро ҷамъ кунед, ба курер диҳед ва ба роҳ фиристед.',
+        OrderStatus.delivering => 'Курер дар роҳ аст. Вақте мизоҷ молро гирифт, қайд кунед.',
+        OrderStatus.delivered => 'Тамом: мизоҷ молро гирифт.',
+        OrderStatus.cancelled => 'Бекор шуд, мол ба захира баргашт.',
       };
 
   /// Address and note can be changed only while the order is new.

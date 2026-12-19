@@ -53,7 +53,7 @@ class ApiClient {
         await _http.send(request).timeout(const Duration(seconds: 20)),
       );
     } catch (_) {
-      throw ApiException(0, 'Сервер ҷавоб намедиҳад: $baseUrl');
+      throw ApiException(0, 'Сервер ҷавоб намедиҳад. Интернет ва суроғаи серверро санҷед: $baseUrl');
     }
 
     final text = utf8.decode(res.bodyBytes);
@@ -73,11 +73,50 @@ class ApiClient {
   }
 
   static String _messageOf(int status, Object? data) {
-    final raw = data is Map ? data['message'] : null;
-    final message = raw is List ? raw.join('\n') : raw?.toString();
     if (status == 429) return 'Аз ҳад зиёд пароли хато. 15 дақиқа баъд боз кӯшиш кунед.';
-    if (status == 403) return 'Барои ин амал ҳуқуқ надоред.';
-    if (message != null && message.isNotEmpty) return message;
-    return 'Хатои сервер ($status)';
+    final raw = data is Map ? data['message'] : null;
+    final messages = raw is List ? raw.map((m) => '$m') : [if (raw != null) '$raw'];
+    final text = messages.where((m) => m.isNotEmpty).map(inTajik).join('\n');
+    return text.isNotEmpty ? text : 'Хатои сервер ($status)';
   }
 }
+
+/// The server speaks English, the staff read Tajik. A message that is not
+/// listed here is shown as the server sent it.
+String inTajik(String message) {
+  for (final (pattern, tajik) in _messages) {
+    final m = RegExp(pattern).firstMatch(message);
+    if (m != null) return tajik.replaceAllMapped(RegExp(r'\{(\d)\}'), (g) => m[int.parse(g[1]!)] ?? '');
+  }
+  return message;
+}
+
+const _messages = [
+  (r'^Not enough "(.+)": (\d+) left, (\d+) wanted$', 'Моли «{1}» намерасад: {2} мондааст, {3} лозим аст.'),
+  (r'^Product \d+ is not available$', 'Яке аз молҳо дигар фурӯхта намешавад. Онро аз фармоиш хориҷ кунед.'),
+  (r'^deliveryAddress is required', 'Суроғаи расониданро нависед.'),
+  (r'^Cannot move from ', 'Ҳолати ин фармоиш аллакай иваз шудааст. Саҳифаро нав кунед.'),
+  (r'^Category has (\d+) products', 'Дар ин категория {1} мол ҳаст. Аввал онҳоро ба категорияи дигар гузаронед.'),
+  (r'^Category \d+ does not exist$', 'Ин категория дигар нест. Категорияи дигарро интихоб кунед.'),
+  (r'^Customer has (\d+) orders and cannot be deleted$', 'Ин мизоҷ {1} фармоиш дорад, барои ҳамин нест намешавад.'),
+  (r'^Phone already registered', 'Ин рақами телефон аллакай сабт шудааст.'),
+  (r'^Already exists$', 'Чунин чиз аллакай ҳаст. Код, логин ё рақами дигарро нависед.'),
+  (r'^Linked record exists or is missing$', 'Ин ба маълумоти дигар пайваст аст, барои ҳамин намешавад.'),
+  (r'^Only new orders can be changed$', 'Танҳо фармоиши навро иваз кардан мумкин аст.'),
+  (r'^Only new or cancelled orders can be deleted$', 'Танҳо фармоиши нав ё бекоршударо нест кардан мумкин аст.'),
+  (r'^Stock cannot go below 0$', 'Захира аз 0 кам шуда наметавонад.'),
+  (r'^There must be at least one active super admin$', 'Ақаллан як супер-админи фаъол бояд бошад.'),
+  (r'^You cannot block yourself or change your own role$', 'Худро бастан ё нақши худро иваз кардан мумкин нест.'),
+  (r'^You cannot delete yourself$', 'Ҳисоби худро нест кардан мумкин нест.'),
+  (r'^Current password is wrong$', 'Пароли ҳозира нодуруст аст.'),
+  (r'^Needs role: ', 'Барои ин амал ҳуқуқ надоред.'),
+  (r'^TELEGRAM_BOT_TOKEN is not set', 'Дар сервер токени бот навишта нашудааст.'),
+  (r'^Telegram does not accept the bot token$', 'Токени бот нодуруст аст. Аз @BotFather токени нав гиред.'),
+  (r'^Telegram does not answer$', 'Telegram ҷавоб намедиҳад. Каме баъд боз кӯшиш кунед.'),
+  (r'^Telegram is not connected$', 'Telegram пайваст нест.'),
+  (r'^The bot is blocked in Telegram$', 'Бот дар Telegram баста шудааст. Онро аз нав пайваст кунед.'),
+  (r'^phone must be ', 'Рақами телефон бояд 9-15 рақам бошад.'),
+  (r'^email must be an email$', 'Email-и дуруст нависед.'),
+  (r'^imageUrl must be a URL address$', 'Линки сурат нодуруст аст.'),
+  (r'^(Order|Product|Customer|Category|Admin) .*not found$', 'Ин чиз ёфт нашуд. Шояд онро касе нест кардааст.'),
+];
