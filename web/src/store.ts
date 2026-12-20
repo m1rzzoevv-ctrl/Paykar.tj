@@ -57,6 +57,18 @@ function tajikOnce(): Partial<Settings> {
   return { lang: 'tg' };
 }
 
+// The realistic graphics (shadows, ambient occlusion, glow) are on by default; once, when they
+// came, they replace an older saved "off".
+function realOnce(): Partial<Settings> {
+  try {
+    if (localStorage.getItem('paykar.real')) return {};
+    localStorage.setItem('paykar.real', '1');
+  } catch {
+    return {};
+  }
+  return { hq: true };
+}
+
 export class Store {
   categories: Category[] = [];
   products: Product[] = [];
@@ -64,7 +76,7 @@ export class Store {
   catById = new Map<number, Category>();
   colorOf = new Map<number, string>();
 
-  settings: Settings = { lang: startLang(), sound: true, sens: 1, fov: 70, hq: false, ...load<Partial<Settings>>('settings', {}), ...tajikOnce() };
+  settings: Settings = { lang: startLang(), sound: true, sens: 1, fov: 70, hq: true, ...load<Partial<Settings>>('settings', {}), ...tajikOnce(), ...realOnce() };
   cart = new Map<number, number>(load<[number, number][]>('cart', []));
   customer: Customer | null = load<Customer | null>('customer', null);
   knownCustomers: Customer[] = load<Customer[]>('customers', []);
