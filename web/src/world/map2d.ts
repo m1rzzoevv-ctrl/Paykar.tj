@@ -23,10 +23,10 @@ export function renderPlan(l: Layout, store: Store, s: number): HTMLCanvasElemen
   c.width = Math.ceil(l.W * s);
   c.height = Math.ceil(l.D * s);
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#f6efe2';
+  ctx.fillStyle = '#f4eef6';
   ctx.fillRect(0, 0, c.width, c.height);
   // grey bodies for every solid, then department colour on top of the faces
-  ctx.fillStyle = '#cfc6b8';
+  ctx.fillStyle = '#d6cfe3';
   for (const r of l.solids) {
     const a = toMap(l, s, r.x0, r.z0);
     const b = toMap(l, s, r.x1, r.z1);
@@ -40,21 +40,21 @@ export function renderPlan(l: Layout, store: Store, s: number): HTMLCanvasElemen
     ctx.fillRect(a.x, b.y, b.x - a.x, a.y - b.y);
   }
   // tills
-  ctx.fillStyle = '#3b3b42';
+  ctx.fillStyle = '#17163f';
   for (const t of l.tills) {
     const a = toMap(l, s, t.x - 0.35, t.z1);
     ctx.fillRect(a.x, a.y, 0.7 * s, (t.z0 - t.z1) * s);
   }
   // door
   const d0 = toMap(l, s, l.door.x0, 0);
-  ctx.fillStyle = '#25702c';
+  ctx.fillStyle = '#0a8a59';
   ctx.fillRect(d0.x, c.height - Math.max(3, s * 0.3), (l.door.x1 - l.door.x0) * s, Math.max(3, s * 0.3));
   return c;
 }
 
 export function drawRoute(ctx: CanvasRenderingContext2D, l: Layout, s: number, pts: { x: number; z: number }[], width: number) {
   if (pts.length < 2) return;
-  ctx.strokeStyle = '#d8232a';
+  ctx.strokeStyle = '#c8126a';
   ctx.lineWidth = width;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -68,7 +68,7 @@ export function drawRoute(ctx: CanvasRenderingContext2D, l: Layout, s: number, p
   ctx.stroke();
   ctx.setLineDash([]);
   const e = toMap(l, s, pts[pts.length - 1].x, pts[pts.length - 1].z);
-  ctx.fillStyle = '#d8232a';
+  ctx.fillStyle = '#c8126a';
   ctx.beginPath();
   ctx.arc(e.x, e.y, width * 1.6, 0, Math.PI * 2);
   ctx.fill();
@@ -79,13 +79,13 @@ export function drawYou(ctx: CanvasRenderingContext2D, x: number, y: number, yaw
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-yaw);
-  ctx.fillStyle = 'rgba(216,35,42,.18)';
+  ctx.fillStyle = 'rgba(200,18,106,.2)';
   ctx.beginPath();
   ctx.moveTo(0, 0);
   ctx.arc(0, 0, size * 3, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#2b2829';
+  ctx.fillStyle = '#17163f';
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = size * 0.35;
   ctx.beginPath();

@@ -2,8 +2,8 @@
 import type { Rect } from './layout';
 
 const R = 0.3; // body radius
-const WALK = 2.6;
-const RUN = 4.6;
+const WALK = 3.6;
+const RUN = 6.2;
 
 export class Player {
   x = 0;
@@ -15,6 +15,10 @@ export class Player {
   keys = new Set<string>();
   stick = { x: 0, y: 0 }; // touch stick, −1…1
   cart = true; // pushing the trolley: it collides too
+  // Where the trolley points. Turning the head does not turn it: it swings round
+  // towards the view only while you walk, like a real trolley you push.
+  cartYaw = 0;
+  private wasCart = true;
   private vx = 0;
   private vz = 0;
   private phase = 0;
@@ -25,6 +29,7 @@ export class Player {
     this.x = x;
     this.z = z;
     this.yaw = yaw;
+    this.cartYaw = yaw;
     this.pitch = -0.3; // a little down: the trolley handle and your hands are in view
     this.vx = this.vz = 0;
   }
@@ -59,16 +64,41 @@ export class Player {
     }
     const run = k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(this.stick.x, this.stick.y) > 0.95;
     const sp = run ? RUN : WALK;
-    const sin = Math.sin(this.yaw);
-    const cos = Math.cos(this.yaw);
-    // forward is (−sin, −cos); right is (cos, −sin)
-    const tx = (-sin * f + cos * s) * sp;
-    const tz = (-cos * f - sin * s) * sp;
+    if (this.cart && !this.wasCart) this.cartYaw = this.yaw; // just took it back
+    let tx: number;
+    let tz: number;
+    if (this.cart) {
+      // with a trolley the side keys turn it (and you with it), like a real trolley; back
+      // pulls it straight back, a little slower
+      const turn = -s * 1.9 * dt;
+      this.cartYaw += turn;
+      this.yaw += turn;
+      const back = f < 0 ? 0.6 : 1;
+      tx = -Math.sin(this.cartYaw) * f * sp * back;
+      tz = -Math.cos(this.cartYaw) * f * sp * back;
+    } else {
+      const sin = Math.sin(this.yaw);
+      const cos = Math.cos(this.yaw);
+      // forward is (−sin, −cos); right is (cos, −sin)
+      tx = (-sin * f + cos * s) * sp;
+      tz = (-cos * f - sin * s) * sp;
+    }
     const a = 1 - Math.exp(-dt * (len ? 9 : 12));
     this.vx += (tx - this.vx) * a;
     this.vz += (tz - this.vz) * a;
     this.x += this.vx * dt;
     this.z += this.vz * dt;
+    this.wasCart = this.cart;
+    if (this.cart) {
+      // steer only when pushing forward, and only towards a view within 100° of it
+      const sp = Math.hypot(this.vx, this.vz);
+      let d = this.yaw - this.cartYaw;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (f > 0.1 && sp > 0.3 && Math.abs(d) < 1.75) {
+        const step = dt * 2.4 * Math.min(1, sp / WALK);
+        this.cartYaw += Math.max(-step, Math.min(step, d));
+      }
+    }
     this.collide();
     this.speed = Math.hypot(this.vx, this.vz);
     this.phase += dt * this.speed * 2.3;
@@ -89,8 +119,9 @@ export class Player {
   private push(off: number, rad: number) {
     {
       for (const r of this.extra.length ? [...this.solids, ...this.extra] : this.solids) {
-        const bx = this.x - Math.sin(this.yaw) * off;
-        const bz = this.z - Math.cos(this.yaw) * off;
+        const h = this.cart ? this.cartYaw : this.yaw;
+        const bx = this.x - Math.sin(h) * off;
+        const bz = this.z - Math.cos(h) * off;
         if (bx < r.x0 - rad || bx > r.x1 + rad || bz < r.z0 - rad || bz > r.z1 + rad) continue;
         const cx = Math.max(r.x0, Math.min(bx, r.x1));
         const cz = Math.max(r.z0, Math.min(bz, r.z1));
