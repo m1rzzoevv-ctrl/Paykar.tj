@@ -166,6 +166,588 @@
         ]
       }
     },
+    "/account/register": {
+      "post": {
+        "description": "Makes an account and signs in at once. Press **Authorize**, and paste `accessToken` under **customer**.",
+        "operationId": "AccountController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAuthResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (password: at least 8 characters)"
+          },
+          "409": {
+            "description": "Phone already registered"
+          }
+        },
+        "summary": "Customer sign-up",
+        "tags": [
+          "Customer account"
+        ]
+      }
+    },
+    "/account/login": {
+      "post": {
+        "description": "Phone and password. Returns a customer token.",
+        "operationId": "AccountController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAuthResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong phone or password"
+          },
+          "429": {
+            "description": "Too many failed tries, wait 15 minutes"
+          }
+        },
+        "summary": "Customer sign-in",
+        "tags": [
+          "Customer account"
+        ]
+      }
+    },
+    "/account/me": {
+      "get": {
+        "operationId": "AccountController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No customer token, or it is invalid or expired"
+          }
+        },
+        "security": [
+          {
+            "customer": []
+          }
+        ],
+        "summary": "My profile",
+        "tags": [
+          "Customer account"
+        ]
+      },
+      "patch": {
+        "operationId": "AccountController_updateMe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Customer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No customer token, or it is invalid or expired"
+          },
+          "409": {
+            "description": "Phone already registered"
+          }
+        },
+        "security": [
+          {
+            "customer": []
+          }
+        ],
+        "summary": "Change my name, phone, email or address",
+        "tags": [
+          "Customer account"
+        ]
+      }
+    },
+    "/account/password": {
+      "patch": {
+        "operationId": "AccountController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Current password is wrong or the new one is too short"
+          },
+          "401": {
+            "description": "No customer token, or it is invalid or expired"
+          }
+        },
+        "security": [
+          {
+            "customer": []
+          }
+        ],
+        "summary": "Change my password",
+        "tags": [
+          "Customer account"
+        ]
+      }
+    },
+    "/account/orders": {
+      "get": {
+        "operationId": "AccountController_myOrders",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No customer token, or it is invalid or expired"
+          }
+        },
+        "security": [
+          {
+            "customer": []
+          }
+        ],
+        "summary": "My orders, newest first",
+        "tags": [
+          "Customer account"
+        ]
+      },
+      "post": {
+        "description": "Same as POST /orders, without customerId.",
+        "operationId": "AccountController_placeOrder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceMyOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or unknown product"
+          },
+          "401": {
+            "description": "No customer token, or it is invalid or expired"
+          },
+          "409": {
+            "description": "Not enough stock"
+          }
+        },
+        "security": [
+          {
+            "customer": []
+          }
+        ],
+        "summary": "Place an order as me",
+        "tags": [
+          "Customer account"
+        ]
+      }
+    },
+    "/orders": {
+      "post": {
+        "description": "Checks stock, takes items from stock and counts the total.",
+        "operationId": "OrdersController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, unknown customer or product"
+          },
+          "409": {
+            "description": "Not enough stock"
+          }
+        },
+        "summary": "Place an order",
+        "tags": [
+          "Orders"
+        ]
+      },
+      "get": {
+        "operationId": "OrdersController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number, starts at 1",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "confirmed",
+                "delivering",
+                "delivered",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "customerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderListDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List orders",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "operationId": "OrdersController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get an order with its items",
+        "tags": [
+          "Orders"
+        ]
+      },
+      "patch": {
+        "operationId": "OrdersController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Order is no longer new"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change address or note (new orders only)",
+        "tags": [
+          "Orders"
+        ]
+      },
+      "delete": {
+        "operationId": "OrdersController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Order is already being processed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an order (new or cancelled only)",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/orders/{id}/status": {
+      "patch": {
+        "description": "new → confirmed → delivering → delivered. Cancelling returns the items to stock.",
+        "operationId": "OrdersController_updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "This status change is not allowed"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change order status",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
     "/admin/admins": {
       "post": {
         "operationId": "AdminsController_create",
@@ -1424,330 +2006,11 @@
           "Customers"
         ]
       }
-    },
-    "/orders": {
-      "post": {
-        "description": "Checks stock, takes items from stock and counts the total.",
-        "operationId": "OrdersController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateOrderDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Order"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed, unknown customer or product"
-          },
-          "409": {
-            "description": "Not enough stock"
-          }
-        },
-        "summary": "Place an order",
-        "tags": [
-          "Orders"
-        ]
-      },
-      "get": {
-        "operationId": "OrdersController_findAll",
-        "parameters": [
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number, starts at 1",
-            "schema": {
-              "minimum": 1,
-              "default": 1,
-              "example": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Items per page",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20,
-              "example": 20,
-              "type": "number"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "new",
-                "confirmed",
-                "delivering",
-                "delivered",
-                "cancelled"
-              ]
-            }
-          },
-          {
-            "name": "customerId",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": 1,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderListDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No token, or the token is invalid or expired"
-          },
-          "403": {
-            "description": "Your role may not do this"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "List orders",
-        "tags": [
-          "Orders"
-        ]
-      }
-    },
-    "/orders/{id}": {
-      "get": {
-        "operationId": "OrdersController_findOne",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Order"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No token, or the token is invalid or expired"
-          },
-          "403": {
-            "description": "Your role may not do this"
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get an order with its items",
-        "tags": [
-          "Orders"
-        ]
-      },
-      "patch": {
-        "operationId": "OrdersController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateOrderDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Order"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No token, or the token is invalid or expired"
-          },
-          "403": {
-            "description": "Your role may not do this"
-          },
-          "404": {
-            "description": ""
-          },
-          "409": {
-            "description": "Order is no longer new"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Change address or note (new orders only)",
-        "tags": [
-          "Orders"
-        ]
-      },
-      "delete": {
-        "operationId": "OrdersController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": "No token, or the token is invalid or expired"
-          },
-          "403": {
-            "description": "Your role may not do this"
-          },
-          "404": {
-            "description": ""
-          },
-          "409": {
-            "description": "Order is already being processed"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Delete an order (new or cancelled only)",
-        "tags": [
-          "Orders"
-        ]
-      }
-    },
-    "/orders/{id}/status": {
-      "patch": {
-        "description": "new → confirmed → delivering → delivered. Cancelling returns the items to stock.",
-        "operationId": "OrdersController_updateStatus",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateOrderStatusDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Order"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No token, or the token is invalid or expired"
-          },
-          "403": {
-            "description": "Your role may not do this"
-          },
-          "404": {
-            "description": ""
-          },
-          "409": {
-            "description": "This status change is not allowed"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Change order status",
-        "tags": [
-          "Orders"
-        ]
-      }
     }
   },
   "info": {
     "title": "Korzinka API",
-    "description": "Backend for the Korzinka 3D shop: categories, products, customers, orders and the admin panel.\n\n**Public** routes (no lock icon) are for the shop web and mobile apps.\n\n**Admin** routes (lock icon) need a token: call `POST /auth/login`, copy `accessToken`, press **Authorize** and paste it.\n\nRoles: `super_admin` (everything, manages admins), `admin` (catalog, customers, orders), `manager` (orders and stock).\n\nPrices are whole UZS (so'm). Lists return `{ data, meta }` and take `page` and `limit`.",
+    "description": "Backend for the Korzinka 3D shop: categories, products, customers, orders and the admin panel.\n\n**Public** routes (no lock icon) are for the shop web and mobile apps.\n\n**Admin** routes (lock icon) need an admin token: call `POST /auth/login`, copy `accessToken`, press **Authorize** and paste it under **bearer**.\n\n**Customer account** routes need a customer token: `POST /account/register` (sign-up) or `POST /account/login` (phone + password), then paste it under **customer**.\n\nRoles: `super_admin` (everything, manages admins), `admin` (catalog, customers, orders), `manager` (orders and stock).\n\nPrices are whole UZS (so'm). Lists return `{ data, meta }` and take `page` and `limit`.",
     "version": "1.1.0",
     "contact": {}
   },
@@ -1755,6 +2018,10 @@
     {
       "name": "Auth",
       "description": "Admin sign-in"
+    },
+    {
+      "name": "Customer account",
+      "description": "Customer sign-up, sign-in, profile and own orders"
     },
     {
       "name": "Admin: dashboard",
@@ -1792,7 +2059,13 @@
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "type": "http",
-        "description": "Token from POST /auth/login"
+        "description": "Admin token from POST /auth/login"
+      },
+      "customer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "Customer token from POST /account/login or /account/register"
       }
     },
     "schemas": {
@@ -1909,6 +2182,406 @@
           "newPassword"
         ]
       },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Aziz Karimov"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+998901234567",
+            "description": "Phone with country code"
+          },
+          "email": {
+            "type": "object",
+            "example": "aziz@example.com",
+            "nullable": true
+          },
+          "address": {
+            "type": "object",
+            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "nullable": true
+          },
+          "password": {
+            "type": "string",
+            "example": "my-strong-password",
+            "minLength": 8
+          }
+        },
+        "required": [
+          "fullName",
+          "phone",
+          "password"
+        ]
+      },
+      "Customer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Aziz Karimov"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+998901234567",
+            "description": "Unique phone number"
+          },
+          "email": {
+            "type": "object",
+            "example": "aziz@example.com",
+            "nullable": true
+          },
+          "address": {
+            "type": "object",
+            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "fullName",
+          "phone"
+        ]
+      },
+      "CustomerAuthResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            "description": "Send as: Authorization: Bearer <token>"
+          },
+          "expiresIn": {
+            "type": "string",
+            "example": "7d",
+            "description": "How long the token works"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Customer"
+          }
+        },
+        "required": [
+          "accessToken",
+          "expiresIn",
+          "customer"
+        ]
+      },
+      "CustomerLoginDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+998901234567"
+          },
+          "password": {
+            "type": "string",
+            "example": "my-strong-password"
+          }
+        },
+        "required": [
+          "phone",
+          "password"
+        ]
+      },
+      "UpdateMeDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Aziz Karimov"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+998901234567",
+            "description": "Phone with country code"
+          },
+          "email": {
+            "type": "object",
+            "example": "aziz@example.com",
+            "nullable": true
+          },
+          "address": {
+            "type": "object",
+            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "nullable": true
+          }
+        }
+      },
+      "OrderItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "productId": {
+            "type": "object",
+            "example": 3,
+            "nullable": true,
+            "description": "Null if the product was later deleted"
+          },
+          "productName": {
+            "type": "string",
+            "example": "Sut 3.2%",
+            "description": "Product name at the time of the order"
+          },
+          "price": {
+            "type": "number",
+            "example": 14990,
+            "description": "Unit price at the time of the order"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 3
+          },
+          "lineTotal": {
+            "type": "number",
+            "example": 44970
+          }
+        },
+        "required": [
+          "id",
+          "productId",
+          "productName",
+          "price",
+          "quantity",
+          "lineTotal"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "example": 1
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-12-16T10:00:00.000Z"
+          },
+          "customerId": {
+            "type": "number",
+            "example": 1
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Customer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "confirmed",
+              "delivering",
+              "delivered",
+              "cancelled"
+            ],
+            "example": "new"
+          },
+          "total": {
+            "type": "number",
+            "example": 44970,
+            "description": "Sum of all items in UZS"
+          },
+          "deliveryAddress": {
+            "type": "string",
+            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy"
+          },
+          "note": {
+            "type": "object",
+            "example": "Call before coming",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "customerId",
+          "status",
+          "total",
+          "deliveryAddress",
+          "items"
+        ]
+      },
+      "OrderItemInputDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "number",
+            "example": 1
+          },
+          "quantity": {
+            "type": "number",
+            "example": 2,
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "productId",
+          "quantity"
+        ]
+      },
+      "PlaceMyOrderDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemInputDto"
+            }
+          },
+          "deliveryAddress": {
+            "type": "string",
+            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "description": "Leave empty to use the customer's saved address"
+          },
+          "note": {
+            "type": "string",
+            "example": "Call before coming"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CreateOrderDto": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "number",
+            "example": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemInputDto"
+            }
+          },
+          "deliveryAddress": {
+            "type": "string",
+            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
+            "description": "Leave empty to use the customer's saved address"
+          },
+          "note": {
+            "type": "string",
+            "example": "Call before coming"
+          }
+        },
+        "required": [
+          "customerId",
+          "items"
+        ]
+      },
+      "PageMetaDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "example": 20
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "limit",
+          "totalPages"
+        ]
+      },
+      "OrderListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateOrderDto": {
+        "type": "object",
+        "properties": {
+          "deliveryAddress": {
+            "type": "string",
+            "example": "Toshkent, Yunusobod 4-kvartal, 7-uy"
+          },
+          "note": {
+            "type": "object",
+            "example": "Leave at the door",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateOrderStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "confirmed",
+              "delivering",
+              "delivered",
+              "cancelled"
+            ],
+            "example": "confirmed",
+            "description": "new → confirmed → delivering → delivered. new or confirmed → cancelled."
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
       "CreateAdminDto": {
         "type": "object",
         "properties": {
@@ -1945,33 +2618,6 @@
           "username",
           "password",
           "fullName"
-        ]
-      },
-      "PageMetaDto": {
-        "type": "object",
-        "properties": {
-          "total": {
-            "type": "number",
-            "example": 42
-          },
-          "page": {
-            "type": "number",
-            "example": 1
-          },
-          "limit": {
-            "type": "number",
-            "example": 20
-          },
-          "totalPages": {
-            "type": "number",
-            "example": 3
-          }
-        },
-        "required": [
-          "total",
-          "page",
-          "limit",
-          "totalPages"
         ]
       },
       "AdminListDto": {
@@ -2187,159 +2833,6 @@
           "sku",
           "name",
           "stock"
-        ]
-      },
-      "Customer": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number",
-            "example": 1
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string",
-            "example": "2026-12-16T10:00:00.000Z"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string",
-            "example": "2026-12-16T10:00:00.000Z"
-          },
-          "fullName": {
-            "type": "string",
-            "example": "Aziz Karimov"
-          },
-          "phone": {
-            "type": "string",
-            "example": "+998901234567",
-            "description": "Unique phone number"
-          },
-          "email": {
-            "type": "object",
-            "example": "aziz@example.com",
-            "nullable": true
-          },
-          "address": {
-            "type": "object",
-            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "createdAt",
-          "updatedAt",
-          "fullName",
-          "phone"
-        ]
-      },
-      "OrderItem": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number",
-            "example": 1
-          },
-          "productId": {
-            "type": "object",
-            "example": 3,
-            "nullable": true,
-            "description": "Null if the product was later deleted"
-          },
-          "productName": {
-            "type": "string",
-            "example": "Sut 3.2%",
-            "description": "Product name at the time of the order"
-          },
-          "price": {
-            "type": "number",
-            "example": 14990,
-            "description": "Unit price at the time of the order"
-          },
-          "quantity": {
-            "type": "number",
-            "example": 3
-          },
-          "lineTotal": {
-            "type": "number",
-            "example": 44970
-          }
-        },
-        "required": [
-          "id",
-          "productId",
-          "productName",
-          "price",
-          "quantity",
-          "lineTotal"
-        ]
-      },
-      "Order": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number",
-            "example": 1
-          },
-          "createdAt": {
-            "format": "date-time",
-            "type": "string",
-            "example": "2026-12-16T10:00:00.000Z"
-          },
-          "updatedAt": {
-            "format": "date-time",
-            "type": "string",
-            "example": "2026-12-16T10:00:00.000Z"
-          },
-          "customerId": {
-            "type": "number",
-            "example": 1
-          },
-          "customer": {
-            "$ref": "#/components/schemas/Customer"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "new",
-              "confirmed",
-              "delivering",
-              "delivered",
-              "cancelled"
-            ],
-            "example": "new"
-          },
-          "total": {
-            "type": "number",
-            "example": 44970,
-            "description": "Sum of all items in UZS"
-          },
-          "deliveryAddress": {
-            "type": "string",
-            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy"
-          },
-          "note": {
-            "type": "object",
-            "example": "Call before coming",
-            "nullable": true
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrderItem"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "createdAt",
-          "updatedAt",
-          "customerId",
-          "status",
-          "total",
-          "deliveryAddress",
-          "items"
         ]
       },
       "DashboardDto": {
@@ -2901,105 +3394,6 @@
             "nullable": true
           }
         }
-      },
-      "OrderItemInputDto": {
-        "type": "object",
-        "properties": {
-          "productId": {
-            "type": "number",
-            "example": 1
-          },
-          "quantity": {
-            "type": "number",
-            "example": 2,
-            "minimum": 1,
-            "maximum": 100
-          }
-        },
-        "required": [
-          "productId",
-          "quantity"
-        ]
-      },
-      "CreateOrderDto": {
-        "type": "object",
-        "properties": {
-          "customerId": {
-            "type": "number",
-            "example": 1
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrderItemInputDto"
-            }
-          },
-          "deliveryAddress": {
-            "type": "string",
-            "example": "Toshkent, Chilonzor 5-kvartal, 12-uy",
-            "description": "Leave empty to use the customer's saved address"
-          },
-          "note": {
-            "type": "string",
-            "example": "Call before coming"
-          }
-        },
-        "required": [
-          "customerId",
-          "items"
-        ]
-      },
-      "OrderListDto": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Order"
-            }
-          },
-          "meta": {
-            "$ref": "#/components/schemas/PageMetaDto"
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ]
-      },
-      "UpdateOrderDto": {
-        "type": "object",
-        "properties": {
-          "deliveryAddress": {
-            "type": "string",
-            "example": "Toshkent, Yunusobod 4-kvartal, 7-uy"
-          },
-          "note": {
-            "type": "object",
-            "example": "Leave at the door",
-            "nullable": true
-          }
-        }
-      },
-      "UpdateOrderStatusDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "new",
-              "confirmed",
-              "delivering",
-              "delivered",
-              "cancelled"
-            ],
-            "example": "confirmed",
-            "description": "new → confirmed → delivering → delivered. new or confirmed → cancelled."
-          }
-        },
-        "required": [
-          "status"
-        ]
       }
     }
   }

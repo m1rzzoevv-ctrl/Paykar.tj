@@ -4,6 +4,11 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { randomBytes } from 'node:crypto';
 import { Admin } from '../admins/admin.entity.js';
+import { Customer } from '../customers/customer.entity.js';
+import { Order } from '../orders/order.entity.js';
+import { OrdersModule } from '../orders/orders.module.js';
+import { AccountController } from './account.controller.js';
+import { AccountService } from './account.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService, TOKEN_TTL } from './auth.service.js';
@@ -20,12 +25,13 @@ function jwtSecret(): string {
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Admin]),
+    TypeOrmModule.forFeature([Admin, Customer, Order]),
+    OrdersModule,
     JwtModule.registerAsync({
       useFactory: () => ({ secret: jwtSecret(), signOptions: { expiresIn: TOKEN_TTL as never } }),
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, LoginThrottle, { provide: APP_GUARD, useClass: AuthGuard }],
+  controllers: [AuthController, AccountController],
+  providers: [AuthService, AccountService, LoginThrottle, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AuthModule {}
