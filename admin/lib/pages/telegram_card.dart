@@ -175,7 +175,7 @@ class _TelegramCardState extends State<TelegramCard> {
     }
     if (status.connected) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _Line(Icons.check_circle, Shop.green, 'Пайваст аст: ${status.account ?? 'Telegram'}',
+        _Line(Icons.check_circle, Shop.emerald, 'Пайваст аст: ${status.account ?? 'Telegram'}',
             'Хабари ҳар фармоиши нав ба ҳамин ҳисоб меояд.'),
         const SizedBox(height: 14),
         Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -253,7 +253,7 @@ class _Step extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 26, child: Text('$number', style: Shop.heading(19, color: Shop.red))),
+          SizedBox(width: 26, child: Text('$number', style: Shop.number(18))),
           Expanded(child: Text(text)),
         ]),
       );

@@ -22,7 +22,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
-    # Golos Text (OFL): close to the shop's Rubik, which has no Tajik "ҳ".
+    # Golos Text (OFL) for reading, as in the shop. Montserrat (OFL) for titles and
+    # numbers: the shop's Unbounded has no Tajik letters (ӣ ӯ ҳ қ ғ ҷ).
     - family: Golos
       fonts:
         - asset: assets/fonts/GolosText.ttf
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat.ttf

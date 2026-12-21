@@ -49,6 +49,14 @@ class OrderTile extends StatelessWidget {
     final small = Theme.of(context).textTheme.bodySmall;
     final goods = o.items.map((i) => '${i.productName} ×${i.quantity}').join(', ');
     final next = o.status.next.where((s) => s != OrderStatus.cancelled).firstOrNull;
+    // How long the customer has waited, while the shop still owes them a step.
+    final (String, Color)? wait = switch (o.status) {
+      OrderStatus.new_ || OrderStatus.confirmed => (
+          waited(o.createdAt) == 'ҳозир' ? 'ҳозир омад' : '${waited(o.createdAt)} интизор',
+          o.status == OrderStatus.new_ ? Shop.magentaDeep : Shop.dim,
+        ),
+      _ => null,
+    };
     final button = next == null || onMoved == null
         ? null
         : FilledButton(
@@ -65,6 +73,12 @@ class OrderTile extends StatelessWidget {
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
         StatusBadge(o.status),
+        if (wait != null)
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.schedule, size: 16, color: wait.$2),
+            const SizedBox(width: 4),
+            Text(wait.$1, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: wait.$2)),
+          ]),
       ]),
       const SizedBox(height: 4),
       Text(
@@ -75,7 +89,7 @@ class OrderTile extends StatelessWidget {
       Text(goods, maxLines: 2, overflow: TextOverflow.ellipsis),
     ]);
 
-    return Ticket(
+    return Plate(
       onTap: onTap,
       padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
       child: isNarrow(context)
@@ -353,7 +367,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     Widget row(IconData icon, String label, String text, {bool copy = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
           child: Row(children: [
-            Icon(icon, size: 22, color: Shop.red),
+            Icon(icon, size: 22, color: Shop.indigo),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -405,7 +419,7 @@ class Receipt extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 32),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Center(child: ShopName(size: 34, color: Shop.red, tjColor: Shop.red)),
+          const Center(child: ShopName(size: 32, color: Shop.indigo, tjColor: Shop.saffronDeep)),
           const SizedBox(height: 8),
           Text('Фармоиши №${o.id}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
           Text(dateTime(o.createdAt), textAlign: TextAlign.center, style: small),
@@ -429,7 +443,7 @@ class Receipt extends StatelessWidget {
             ),
           const DashedLine(color: Color(0x992B2829), space: 16),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('Ҳамагӣ', style: Shop.heading(20)),
+            Text('Ҳамагӣ', style: Shop.title(20)),
             const SizedBox(width: 12),
             Expanded(
               child: FittedBox(
@@ -481,18 +495,21 @@ class _Steps extends StatelessWidget {
     }
     const steps = [OrderStatus.new_, OrderStatus.confirmed, OrderStatus.delivering, OrderStatus.delivered];
     final reached = steps.indexOf(status);
+    // Indigo on the way, emerald once the customer has it.
+    final tone = status == OrderStatus.delivered ? Shop.emerald : Shop.indigo;
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       for (final (i, s) in steps.indexed)
         Expanded(
           child: Column(children: [
             Row(children: [
-              Expanded(child: Container(height: 3, color: i == 0 ? null : (i <= reached ? Shop.red : Shop.line))),
+              Expanded(child: Container(height: 3, color: i == 0 ? null : (i <= reached ? tone : Shop.line))),
               Container(
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: i <= reached ? Shop.red : Shop.cream,
-                  borderRadius: Shop.leafRadius(10, 16),
+                  color: i <= reached ? tone : Colors.white,
+                  shape: BoxShape.circle,
+                  border: i <= reached ? null : Border.all(color: Shop.rule, width: 2),
                 ),
                 child: Icon(
                   i < reached ? Icons.check : statusIcon(s),
@@ -501,7 +518,7 @@ class _Steps extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: Container(height: 3, color: i == steps.length - 1 ? null : (i < reached ? Shop.red : Shop.line)),
+                child: Container(height: 3, color: i == steps.length - 1 ? null : (i < reached ? tone : Shop.line)),
               ),
             ]),
             const SizedBox(height: 6),

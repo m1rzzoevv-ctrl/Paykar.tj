@@ -92,14 +92,14 @@ class _ProfilePageState extends State<ProfilePage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Ticket(
+              Plate(
                 padding: const EdgeInsets.all(18),
                 child: Row(children: [
                   Initial(me.fullName),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(me.fullName, style: Shop.heading(22)),
+                      Text(me.fullName, style: Shop.title(22)),
                       const SizedBox(height: 2),
                       Text('Логин: ${me.username}'),
                       Text('${me.role.label}: ${me.role.about}', style: Theme.of(context).textTheme.bodySmall),
@@ -157,7 +157,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   Row(children: [
                     Icon(
                       _health == null ? Icons.hourglass_empty : (_healthy ? Icons.check_circle : Icons.error),
-                      color: _health == null ? Shop.dim : (_healthy ? Shop.green : Shop.redDark),
+                      color: _health == null ? Shop.dim : (_healthy ? Shop.emerald : Shop.magentaDeep),
                     ),
                     const SizedBox(width: 10),
                     Expanded(

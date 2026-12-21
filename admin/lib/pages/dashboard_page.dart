@@ -96,28 +96,18 @@ class _DashboardPageState extends State<DashboardPage> {
                 : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [a, gap, b]);
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (_error != null) ...[FormError(_error!), gap],
-              _Poster(name: context.me.fullName, waiting: _waiting(d)),
+              _Poster(
+                name: context.me.fullName,
+                waiting: _waiting(d),
+                onNewOrder: _newOrder,
+                onNewCustomer: _newCustomer,
+              ),
+              if (d.totals.activeProducts == 0) ...[gap, _EmptyShop(canEdit: context.me.canEditCatalog)],
               gap,
+              const _Heading('Чӣ кор кардан лозим', 'Пахш кунед, то худи ҳамон фармоишҳо кушода шаванд.'),
               _Tasks(data: d, columns: wide ? 4 : 2),
               gap,
-              Wrap(spacing: 10, runSpacing: 10, children: [
-                FilledButton.icon(
-                  onPressed: _newOrder,
-                  icon: const Icon(Icons.add_shopping_cart),
-                  label: const Text('Фармоиши нав'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _newCustomer,
-                  icon: const Icon(Icons.person_add_alt),
-                  label: const Text('Мизоҷи нав'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => context.nav.go(AppSection.products),
-                  icon: const Icon(Icons.shopping_basket_outlined),
-                  label: const Text('Ба маҳсулот'),
-                ),
-              ]),
-              gap,
+              const _Heading('Пул', 'Ҳама нархҳо бо сомонӣ.'),
               _Money(data: d, columns: wide ? 4 : 2),
               gap,
               pair(
@@ -152,7 +142,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: p.stock == 0 ? Shop.redDark : Shop.amber,
+                            color: p.stock == 0 ? Shop.magentaDeep : Shop.saffronDeep,
                           ),
                         ),
                       ]),
@@ -226,7 +216,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 for (final (i, p) in d.topProducts.take(6).indexed) ...[
                   if (i > 0) const DashedLine(),
                   Row(children: [
-                    SizedBox(width: 30, child: Text('${i + 1}', style: Shop.heading(20, color: Shop.red))),
+                    SizedBox(width: 30, child: Text('${i + 1}', style: Shop.number(19, color: Shop.magentaDeep))),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -240,43 +230,135 @@ class _DashboardPageState extends State<DashboardPage> {
       );
 }
 
-/// The shop's red poster with its yellow band: hello, and how much is waiting.
+/// The shop's indigo poster with its atlas edge: hello, what is waiting, and
+/// the two things people start here.
 class _Poster extends StatelessWidget {
-  const _Poster({required this.name, required this.waiting});
+  const _Poster({required this.name, required this.waiting, required this.onNewOrder, required this.onNewCustomer});
 
   final String name;
   final int waiting;
+  final VoidCallback onNewOrder;
+  final VoidCallback onNewCustomer;
 
   @override
   Widget build(BuildContext context) {
     final narrow = isNarrow(context);
-    return Material(
-      color: Shop.red,
-      elevation: 3,
-      shadowColor: Shop.shadow,
-      borderRadius: BorderRadius.circular(6),
-      clipBehavior: Clip.antiAlias,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(narrow ? 18 : 26, narrow ? 16 : 20, 20, narrow ? 14 : 18),
-          child: Text(
-            'Салом, $name!',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Shop.heading(narrow ? 26 : 34, color: Colors.white),
+    final side = narrow ? 18.0 : 28.0;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(Shop.card),
+      child: ColoredBox(
+        color: Shop.indigo,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(side, narrow ? 18 : 26, side, narrow ? 18 : 24),
+            child: Wrap(
+              spacing: 24,
+              runSpacing: 16,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    'Салом, $name!',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Shop.title(narrow ? 24 : 32, color: Colors.white),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(
+                      waiting == 0 ? Icons.check_circle_outline : Icons.notifications_active_outlined,
+                      color: Shop.saffron,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        waiting == 0 ? 'Ҳамаи фармоишҳо иҷро шудаанд' : '$waiting фармоиш кори шуморо интизор аст',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Shop.saffron),
+                      ),
+                    ),
+                  ]),
+                ]),
+                Wrap(spacing: 10, runSpacing: 10, children: [
+                  FilledButton.icon(
+                    onPressed: onNewOrder,
+                    icon: const Icon(Icons.add_shopping_cart),
+                    label: const Text('Фармоиши нав'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onNewCustomer,
+                    style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.white, width: 2)),
+                    icon: const Icon(Icons.person_add_alt),
+                    label: const Text('Мизоҷи нав'),
+                  ),
+                ]),
+              ],
+            ),
           ),
-        ),
-        Container(
-          color: Shop.band,
-          padding: EdgeInsets.symmetric(horizontal: narrow ? 18 : 26, vertical: 9),
-          child: Text(
-            waiting == 0 ? 'Ҳамаи фармоишҳо иҷро шудаанд' : '$waiting фармоиш кори шуморо интизор аст',
-            style: Shop.heading(narrow ? 16 : 19, color: const Color(0xFFB0160E)),
-          ),
-        ),
-      ]),
+          const AtlasBand(height: 8),
+        ]),
+      ),
     );
   }
+}
+
+/// A title over a row of tiles, with one line on how to use them.
+class _Heading extends StatelessWidget {
+  const _Heading(this.title, this.hint);
+
+  final String title;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.end, children: [
+          Text(title, style: Shop.title(19)),
+          Text(hint, style: Theme.of(context).textTheme.bodySmall),
+        ]),
+      );
+}
+
+/// Before the first product: one clear first step instead of empty numbers.
+class _EmptyShop extends StatelessWidget {
+  const _EmptyShop({required this.canEdit});
+
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) => Plate(
+        color: Shop.saffronBlush,
+        ring: Shop.saffron,
+        padding: const EdgeInsets.all(20),
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Icon(Icons.storefront_outlined, color: Shop.indigo, size: 34),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Дар мағоза ҳоло мол нест', style: Shop.title(18)),
+                const SizedBox(height: 4),
+                Text(
+                  canEdit
+                      ? 'Аввал категорияҳоро тафтиш кунед, баъд молро бо нарх ва сурат илова кунед. Мизоҷон онро дарҳол дар сайт мебинанд.'
+                      : 'Молро админ илова мекунад. То он вақт фармоиш қабул кардан мумкин нест.',
+                  style: const TextStyle(fontSize: 15, height: 1.4, color: Shop.ink),
+                ),
+              ]),
+            ),
+            if (canEdit)
+              FilledButton.icon(
+                onPressed: () => context.nav.go(AppSection.products),
+                icon: const Icon(Icons.add),
+                label: const Text('Моли аввал'),
+              ),
+          ],
+        ),
+      );
 }
 
 /// The way of an order as three steps, each with its number and a way in.
@@ -289,23 +371,24 @@ class _Tasks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     int count(OrderStatus s) => data.ordersByStatus.where((c) => c.status == s).fold(0, (n, c) => n + c.count);
-    Widget orders(OrderStatus status, String title, String todo) => _Task(
+    Widget orders(OrderStatus status, String todo, {bool urgent = false}) => _Task(
           icon: statusIcon(status),
           color: statusColor(status),
           count: count(status),
-          title: title,
+          label: status.label,
           todo: todo,
+          urgent: urgent,
           onTap: () => context.nav.go(AppSection.orders, status: status),
         );
     return _Grid(columns: columns, children: [
-      orders(OrderStatus.new_, 'Фармоиши нав', 'Занг занед ва тасдиқ кунед'),
-      orders(OrderStatus.confirmed, 'Бояд ҷамъ шавад', 'Молро ҷамъ карда фиристед'),
-      orders(OrderStatus.delivering, 'Дар роҳ', 'Гирифтани мизоҷро қайд кунед'),
+      orders(OrderStatus.new_, 'Занг занед ва тасдиқ кунед', urgent: true),
+      orders(OrderStatus.confirmed, 'Ҷамъ карда ба роҳ фиристед'),
+      orders(OrderStatus.delivering, 'Гирифтани мизоҷро қайд кунед'),
       _Task(
         icon: Icons.production_quantity_limits,
-        color: Shop.amber,
+        color: Shop.saffronDeep,
         count: data.lowStock.length,
-        title: 'Мол кам мондааст',
+        label: 'Мол кам',
         todo: 'Захираро пур кунед',
         onTap: () => context.nav.go(AppSection.products),
       ),
@@ -318,45 +401,57 @@ class _Task extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.count,
-    required this.title,
+    required this.label,
     required this.todo,
     required this.onTap,
+    this.urgent = false,
   });
 
   final IconData icon;
   final Color color;
   final int count;
-  final String title;
+
+  /// The same word as on the order's badge, so the two are easy to match.
+  final String label;
   final String todo;
   final VoidCallback onTap;
+
+  /// Rings the tile while something is in it: new orders wait for a call.
+  final bool urgent;
 
   @override
   Widget build(BuildContext context) {
     final idle = count == 0;
-    final tone = idle ? Shop.dim : color;
-    return Ticket(
-      onTap: onTap,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text('$count', style: Shop.heading(38, color: tone).copyWith(height: 1)),
-          const Spacer(),
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: tone.withValues(alpha: 0.12), borderRadius: Shop.leafRadius(12, 20)),
-            child: Icon(icon, color: tone, size: 22),
-          ),
+    final tone = idle ? Shop.edge : color;
+    return Semantics(
+      button: true,
+      label: '$label: $count. ${idle ? 'Ҳоло нест' : todo}',
+      excludeSemantics: true,
+      child: Plate(
+        onTap: onTap,
+        ring: urgent && !idle ? color : Shop.line,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Text('$count', style: Shop.number(36, color: idle ? Shop.dim : color).copyWith(height: 1)),
+            const Spacer(),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: tone.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(Shop.plate)),
+              child: Icon(icon, color: tone, size: 22),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          Tag(label, idle ? Shop.dim : color),
+          const SizedBox(height: 8),
+          Text(idle ? 'Ҳоло нест' : todo, style: const TextStyle(fontSize: 14, height: 1.3, color: Shop.dim)),
         ]),
-        const SizedBox(height: 10),
-        Text(title, style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 3),
-        Text(idle ? 'Ҳоло нест' : todo, style: const TextStyle(fontSize: 14, height: 1.25, color: Shop.dim)),
-      ]),
+      ),
     );
   }
 }
 
-/// Money as price tags; today's is the yellow one.
+/// Money as price tags; today's is the saffron one.
 class _Money extends StatelessWidget {
   const _Money({required this.data, required this.columns});
 
@@ -365,23 +460,23 @@ class _Money extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tag(String title, int value, String about, {bool yellow = false}) => Ticket(
-          color: yellow ? Shop.yellow : Shop.paper,
+    Widget tag(String title, int value, String about, {bool today = false}) => Plate(
+          color: today ? Shop.saffronBlush : Colors.white,
+          ring: today ? Shop.saffron : Shop.line,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Shop.ink)),
             const SizedBox(height: 8),
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: PriceText(value, size: 29)),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: PriceText(value, size: 28)),
             const SizedBox(height: 6),
-            Text(about,
-                style: TextStyle(fontSize: 13, height: 1.25, color: yellow ? const Color(0xFF574B33) : Shop.dim)),
+            Text(about, style: const TextStyle(fontSize: 13, height: 1.3, color: Shop.dim)),
           ]),
         );
     final r = data.revenue;
     return _Grid(columns: columns, children: [
-      tag('Имрӯз', r.today, 'фармоишҳои имрӯза', yellow: true),
-      tag('Ин моҳ', r.thisMonth, 'аз аввали моҳ'),
-      tag('Гирифта шуд', r.delivered, 'фармоишҳои супоридашуда'),
-      tag('Интизорӣ', r.pending, 'ҳанӯз нарасидааст'),
+      tag('Имрӯз', r.today, 'фармоишҳои имрӯза', today: true),
+      tag('Ин моҳ', r.thisMonth, 'аз рӯзи аввали моҳ'),
+      tag('Супорида шуд', r.delivered, 'мизоҷон гирифтанд'),
+      tag('Ҳанӯз нарасида', r.pending, 'нав, тасдиқшуда ва дар роҳ'),
     ]);
   }
 }
@@ -441,7 +536,7 @@ class _SalesChart extends StatelessWidget {
                   margin: EdgeInsets.symmetric(horizontal: days.length > 60 ? 0.5 : 1.5),
                   height: d.revenue == 0 ? 2 : 6 + 144 * d.revenue / max,
                   decoration: BoxDecoration(
-                    color: d.revenue == 0 ? Shop.line : Shop.red,
+                    color: d.revenue == 0 ? Shop.line : Shop.indigo,
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
                   ),
                 ),

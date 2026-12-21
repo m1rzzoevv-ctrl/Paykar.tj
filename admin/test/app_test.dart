@@ -26,6 +26,14 @@ void main() {
     expect(dateTime(null), '—');
   });
 
+  test('waiting time reads in whole minutes, hours or days', () {
+    final now = DateTime(2026, 12, 19, 12);
+    expect(waited(now.subtract(const Duration(seconds: 30)), now: now), 'ҳозир');
+    expect(waited(now.subtract(const Duration(minutes: 12)), now: now), '12 дақиқа');
+    expect(waited(now.subtract(const Duration(hours: 3, minutes: 59)), now: now), '3 соат');
+    expect(waited(now.subtract(const Duration(days: 2, hours: 5)), now: now), '2 рӯз');
+  });
+
   test('a code is made from a Tajik name', () {
     expect(slugify('Шир 3,2% 1 л'), 'shir-3-2-1-l');
     expect(slugify('Ҳалвои офтобпараст'), 'halvoi-oftobparast');
@@ -121,7 +129,7 @@ void main() {
     await tester.pumpWidget(PaykarAdminApp(session: session));
     await tester.runAsync(session.restore);
     await tester.pumpAndSettle();
-    expect(find.text('Барои кормандони мағоза'), findsOneWidget);
+    expect(find.text('Панели кормандон'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Даромадан'), findsOneWidget);
 
     // Empty form: both fields complain, nothing is sent.

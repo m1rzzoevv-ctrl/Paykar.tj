@@ -82,7 +82,7 @@ class _ProductsPageState extends State<ProductsPage> {
     return PageFrame(
       title: 'Маҳсулот',
       hint: canEdit
-          ? 'Ҳар корт як мол аст, мисли нархнома дар раф. Барои иваз кардан онро пахш кунед.'
+          ? 'Ҳар корт як мол аст, ҳамон тавре ки мизоҷ дар сайт мебинад. Барои иваз кардан онро пахш кунед.'
           : 'Вақте мол омад ё рафт, «Захира»-ро пахш кунед.',
       action: canEdit ? add : null,
       filters: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -118,8 +118,8 @@ class _ProductsPageState extends State<ProductsPage> {
       child: PagedList<Product>(
         key: ValueKey((_search, category)),
         reloader: _reloader,
-        tileWidth: 300,
-        tileHeight: 248,
+        tileWidth: 280,
+        tileHeight: isNarrow(context) ? 216 : 310,
         empty: _search.isNotEmpty
             ? EmptyView(
                 icon: Icons.search_off,
@@ -142,7 +142,7 @@ class _ProductsPageState extends State<ProductsPage> {
           );
           return PageResult(r.data, r.meta);
         },
-        itemBuilder: (context, p) => _ShelfTicket(
+        itemBuilder: (context, p) => _ProductCard(
           product: p,
           color: _departments.color(p.categoryId),
           onStock: () => _stock(p),
@@ -153,8 +153,10 @@ class _ProductsPageState extends State<ProductsPage> {
   }
 }
 
-class _ShelfTicket extends StatelessWidget {
-  const _ShelfTicket({required this.product, required this.color, required this.onStock, this.onEdit});
+/// One product as the shop's product card, with what staff need under it:
+/// how much is left and the two buttons.
+class _ProductCard extends StatelessWidget {
+  const _ProductCard({required this.product, required this.color, required this.onStock, this.onEdit});
 
   final Product product;
   final Color color;
@@ -165,21 +167,19 @@ class _ShelfTicket extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = product;
     final (stockText, stockColor) = switch (p.stock) {
-      0 => ('Тамом шуд', Shop.redDark),
-      <= 10 => ('Кам монд: ${p.stock} ${p.unit.label}', Shop.amber),
-      _ => ('Дар анбор: ${grouped(p.stock)} ${p.unit.label}', Shop.green),
+      0 => ('Тамом шуд', Shop.magentaDeep),
+      <= 10 => ('Кам монд: ${p.stock} ${p.unit.label}', Shop.saffronDeep),
+      _ => ('Дар анбор: ${grouped(p.stock)} ${p.unit.label}', Shop.emerald),
     };
     final compact = OutlinedButton.styleFrom(
       minimumSize: const Size(0, 38),
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      shape: Shop.leaf(11, 18),
-      textStyle: const TextStyle(
-          fontFamily: 'Golos', fontSize: 15, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic),
+      textStyle: const TextStyle(fontFamily: 'Golos', fontSize: 14, fontWeight: FontWeight.w600),
     );
-    return Ticket(
+    return Plate(
       onTap: onEdit ?? onStock,
-      color: p.onSale ? Shop.yellow : Shop.paper,
-      padding: EdgeInsets.zero,
+      radius: Shop.card,
+      padding: const EdgeInsets.all(12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         PriceTag(
           name: p.name,
@@ -193,42 +193,49 @@ class _ShelfTicket extends StatelessWidget {
           slug: p.category?.slug,
           color: color,
           hidden: !p.isActive,
+          across: isNarrow(context),
         ),
         const Spacer(),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(color: stockColor, shape: BoxShape.circle),
+        Row(children: [
+          Container(width: 9, height: 9, decoration: BoxDecoration(color: stockColor, shape: BoxShape.circle)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              stockText,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: stockColor),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              style: compact,
+              onPressed: onStock,
+              icon: const Icon(Icons.inventory_2_outlined, size: 18),
+              label: const Text('Захира'),
+            ),
+          ),
+          if (onEdit != null) ...[
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                style: compact,
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Таҳрир'),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  stockText,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: stockColor),
-                ),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: OutlinedButton(style: compact, onPressed: onStock, child: const Text('Захира'))),
-              if (onEdit != null) ...[
-                const SizedBox(width: 8),
-                Expanded(child: OutlinedButton(style: compact, onPressed: onEdit, child: const Text('Таҳрир'))),
-              ],
-            ]),
-          ]),
-        ),
+            ),
+          ],
+        ]),
       ]),
     );
   }
 }
 
-/// What a customer sees on the shelf: department strip, picture, name, price.
+/// What a customer sees in the shop: the picture well with its pills, the
+/// name, the price. [across] lays it out sideways, for phones.
 class PriceTag extends StatelessWidget {
   const PriceTag({
     super.key,
@@ -243,6 +250,7 @@ class PriceTag extends StatelessWidget {
     this.imageUrl,
     this.slug,
     this.hidden = false,
+    this.across = false,
   });
 
   final String name;
@@ -256,89 +264,147 @@ class PriceTag extends StatelessWidget {
   final String? slug;
   final Color color;
   final bool hidden;
+  final bool across;
 
   @override
   Widget build(BuildContext context) {
-    final dim = oldPrice != null ? const Color(0xFF574B33) : Shop.dim;
     final details = [brand, size].where((s) => s.isNotEmpty).join(' · ');
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(
-        margin: const EdgeInsets.fromLTRB(9, 9, 9, 0),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        decoration: BoxDecoration(color: color, borderRadius: const BorderRadius.vertical(top: Radius.circular(6))),
-        child: Row(children: [
-          Expanded(
-            child: Text(
-              category,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Shop.heading(14, color: Colors.white).copyWith(fontWeight: FontWeight.w700),
+    final old = oldPrice;
+    final sale = old == null || old <= 0 ? null : _Pill('−${((old - price) * 100 / old).round()}%');
+    final hiddenTag = hidden ? const Tag('Пинҳон', Shop.dim, icon: Icons.visibility_off, ground: Colors.white) : null;
+    final words = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      if (across) ...[_CategoryPill(category, color), const SizedBox(height: 6)],
+      Text(
+        name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 16, height: 1.25, fontWeight: FontWeight.w600, color: Shop.ink),
+      ),
+      if (details.isNotEmpty)
+        Text(details, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: Shop.dim)),
+      const SizedBox(height: 6),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          PriceText(price, size: 22, color: sale != null ? Shop.magentaDeep : Shop.indigo, unit: 'сомонӣ / ${unit.label}'),
+          if (sale != null) ...[
+            const SizedBox(width: 10),
+            Text(
+              grouped(old!),
+              style: const TextStyle(
+                fontSize: 15,
+                height: 1.3,
+                color: Shop.dim,
+                decoration: TextDecoration.lineThrough,
+                decorationColor: Shop.dim,
+              ),
             ),
-          ),
-          if (hidden) ...[
-            const Icon(Icons.visibility_off, size: 15, color: Colors.white),
-            const SizedBox(width: 5),
-            const Text('пинҳон', style: TextStyle(fontSize: 13, color: Colors.white)),
           ],
         ]),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(14, 11, 14, 0),
-        child: SizedBox(
-          height: 68,
-          child: Row(children: [
-            ProductImage(imageUrl, size: 64, color: color, slug: slug),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w600),
-                  ),
-                  if (details.isNotEmpty)
-                    Text(
-                      details,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, color: dim),
-                    ),
-                ],
-              ),
-            ),
-          ]),
+    ]);
+
+    if (across) {
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _Well(
+          width: 96,
+          height: 96,
+          topLeft: sale,
+          bottomLeft: hiddenTag == null ? null : const Icon(Icons.visibility_off, size: 18, color: Shop.dim),
+          child: ProductImage(imageUrl, size: 72, color: color, slug: slug),
         ),
+        const SizedBox(width: 12),
+        Expanded(child: words),
+      ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _Well(
+        height: 104,
+        topLeft: category.isEmpty ? null : _CategoryPill(category, color),
+        topRight: sale,
+        bottomLeft: hiddenTag,
+        child: ProductImage(imageUrl, size: 80, color: color, slug: slug),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            PriceText(price, size: 31, unit: 'сомонӣ / ${unit.label}'),
-            if (oldPrice != null) ...[
-              const SizedBox(width: 12),
-              Text(
-                grouped(oldPrice!),
-                style: const TextStyle(
-                  fontSize: 18,
-                  height: 1.1,
-                  fontStyle: FontStyle.italic,
-                  decoration: TextDecoration.lineThrough,
-                  decorationColor: Shop.red,
-                  decorationThickness: 2,
-                ),
-              ),
-            ],
-          ]),
-        ),
-      ),
+      const SizedBox(height: 10),
+      words,
     ]);
   }
+}
+
+/// The shop's picture well: a soft silk hollow the picture sits in.
+class _Well extends StatelessWidget {
+  const _Well({required this.child, required this.height, this.width, this.topLeft, this.topRight, this.bottomLeft});
+
+  final Widget child;
+  final double height;
+  final double? width;
+  final Widget? topLeft;
+  final Widget? topRight;
+  final Widget? bottomLeft;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFF7F2F6), Color(0xFFEFE7EE)],
+          ),
+        ),
+        child: Stack(children: [
+          Center(child: child),
+          if (topLeft != null) Positioned(top: 8, left: 8, right: topRight == null ? 8 : 64, child: Align(alignment: Alignment.topLeft, child: topLeft)),
+          if (topRight != null) Positioned(top: 8, right: 8, child: topRight!),
+          if (bottomLeft != null) Positioned(bottom: 8, left: 8, child: bottomLeft!),
+        ]),
+      );
+}
+
+/// The magenta offer pill: "−15%".
+class _Pill extends StatelessWidget {
+  const _Pill(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: const ShapeDecoration(color: Shop.magenta, shape: Shop.pill),
+        child: Text(text, style: Shop.number(13, color: Colors.white)),
+      );
+}
+
+/// A department as the shop names it: a white pill with its coloured dot.
+class _CategoryPill extends StatelessWidget {
+  const _CategoryPill(this.name, this.color);
+
+  final String name;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(8, 3, 10, 3),
+        decoration: const ShapeDecoration(
+          color: Colors.white,
+          shape: StadiumBorder(side: BorderSide(color: Shop.line, width: 1.5)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Shop.ink),
+            ),
+          ),
+        ]),
+      );
 }
 
 class ProductImage extends StatelessWidget {
@@ -351,18 +417,16 @@ class ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size * 0.22);
     final placeholder = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(color.withValues(alpha: 0.16), Colors.white),
-        borderRadius: Shop.leafRadius(size * 0.2, size * 0.34),
-      ),
-      child: Icon(departmentIcon(slug), color: color, size: size * 0.52),
+      decoration: BoxDecoration(color: Color.alphaBlend(color.withValues(alpha: 0.16), Colors.white), borderRadius: radius),
+      child: Icon(departmentIcon(slug), color: color, size: size * 0.5),
     );
     if (url == null || url!.isEmpty) return placeholder;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: radius,
       child: Image.network(
         url!,
         width: size,
@@ -489,10 +553,10 @@ class _ProductDialogState extends State<ProductDialog> {
           const Text('Мизоҷ чунин мебинад:', style: TextStyle(fontSize: 14, color: Shop.dim)),
           const SizedBox(height: 8),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 300),
-            child: Ticket(
-              color: oldPrice != null && oldPrice > price ? Shop.yellow : Colors.white,
-              padding: const EdgeInsets.only(bottom: 16),
+            constraints: const BoxConstraints(maxWidth: 280),
+            child: Plate(
+              radius: Shop.card,
+              padding: const EdgeInsets.all(12),
               child: PriceTag(
                 name: _name.text.trim().isEmpty ? 'Номи мол' : _name.text.trim(),
                 brand: _brand.text.trim(),
@@ -561,7 +625,7 @@ class _ProductDialogState extends State<ProductDialog> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Бо тахфиф'),
-            subtitle: const Text('Нархнома зард мешавад, нархи кӯҳна хат зада мешавад'),
+            subtitle: const Text('Дар корт тамғаи «−%» пайдо мешавад, нархи кӯҳна хат зада мешавад'),
             value: _sale,
             onChanged: (v) => setState(() => _sale = v),
           ),
@@ -723,11 +787,11 @@ class _StockDialogState extends State<StockDialog> {
         ]),
         Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(color: Shop.cream, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: Shop.ground, borderRadius: BorderRadius.circular(Shop.plate)),
           child: Row(children: [
             number('Ҳоло', p.stock, Shop.ink),
             const Icon(Icons.arrow_forward, color: Shop.dim),
-            number('Мешавад', after, after < 0 ? Shop.redDark : Shop.green),
+            number('Мешавад', after, after < 0 ? Shop.magentaDeep : Shop.emerald),
           ]),
         ),
       ],

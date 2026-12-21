@@ -59,7 +59,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
         },
         itemBuilder: (context, c) {
           final color = _departments.color(c.id);
-          return Ticket(
+          return Plate(
             onTap: () => _edit(c),
             padding: EdgeInsets.zero,
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -69,14 +69,14 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(departmentIcon(c.slug), color: Colors.white, size: 34),
                   const SizedBox(height: 6),
-                  Text('${c.sortOrder}', style: Shop.heading(20, color: Colors.white)),
+                  Text('${c.sortOrder}', style: Shop.number(20, color: Colors.white)),
                 ]),
               ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 12, 6),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Shop.heading(19)),
+                    Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Shop.title(18)),
                     const SizedBox(height: 2),
                     Text(
                       '${c.nameRu} · ${c.nameEn}',

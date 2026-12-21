@@ -41,9 +41,9 @@ const _bossProfile =
     _Place(AppSection.profile, 'Профил', 'Telegram ва пароли ман', Icons.account_circle_outlined, ProfilePage());
 const _profile = _Place(AppSection.profile, 'Профил', 'Пароли ман ва сервер', Icons.account_circle_outlined, ProfilePage());
 
-/// The frame around every page. Wide screens: a dark menu on the left, like
-/// the shelf rail in the shop. Phones: a red bar on top, buttons at the bottom.
-/// The menu shows only what the signed-in person's role may open.
+/// The frame around every page. Wide screens: an indigo menu on the left with
+/// the shop's atlas edge under the name. Phones: the shop's indigo bar on top,
+/// buttons at the bottom. The menu shows only what the person's role may open.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -111,10 +111,15 @@ class _HomeShellState extends State<HomeShell> {
     final fresh = _nav.count(OrderStatus.new_);
     return Scaffold(
       appBar: AppBar(
-        title: current.section == AppSection.home ? const ShopName(size: 26) : Text(current.title),
+        title: current.section == AppSection.home ? const ShopName(size: 24) : Text(current.title),
         actions: [
-          IconButton(onPressed: _logout, icon: const Icon(Icons.logout), tooltip: 'Баромадан'),
+          IconButton(
+            onPressed: _logout,
+            icon: const Icon(Icons.logout, color: Shop.onIndigo),
+            tooltip: 'Баромадан',
+          ),
         ],
+        bottom: const PreferredSize(preferredSize: Size.fromHeight(6), child: AtlasBand(height: 6)),
       ),
       body: body,
       bottomNavigationBar: NavigationBar(
@@ -126,8 +131,8 @@ class _HomeShellState extends State<HomeShell> {
               label: p.title,
               icon: p.section == AppSection.orders && fresh > 0
                   ? Badge(
-                      backgroundColor: Shop.yellow,
-                      textColor: Shop.ink,
+                      backgroundColor: Shop.magenta,
+                      textColor: Colors.white,
                       label: Text('$fresh', style: const TextStyle(fontWeight: FontWeight.w700)),
                       child: Icon(p.icon),
                     )
@@ -148,8 +153,8 @@ class _HomeShellState extends State<HomeShell> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           for (final p in setup)
             ListTile(
-              leading: Icon(p.icon, color: Shop.red),
-              title: Text(p.title, style: Shop.heading(18)),
+              leading: Icon(p.icon, color: Shop.indigo),
+              title: Text(p.title, style: Shop.title(17)),
               subtitle: Text(p.about),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
@@ -176,8 +181,8 @@ class _SideMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final me = context.me;
     Widget heading(String text) => Padding(
-          padding: const EdgeInsets.fromLTRB(14, 18, 14, 6),
-          child: Text(text, style: const TextStyle(color: Color(0xFFB9B4AE), fontSize: 13, fontWeight: FontWeight.w600)),
+          padding: const EdgeInsets.fromLTRB(14, 20, 14, 6),
+          child: Text(text, style: const TextStyle(color: Shop.onIndigoDim, fontSize: 13, fontWeight: FontWeight.w600)),
         );
     Widget item(_Place p) => _MenuItem(
           place: p,
@@ -187,21 +192,20 @@ class _SideMenu extends StatelessWidget {
         );
 
     return Container(
-      width: 262,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(colors: [Shop.railDark, Shop.rail, Shop.rail], stops: [0, 0.12, 1]),
-      ),
+      width: 264,
+      color: Shop.indigo,
       child: SafeArea(
         right: false,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Padding(
-            padding: EdgeInsets.fromLTRB(20, 22, 16, 8),
+            padding: EdgeInsets.fromLTRB(20, 22, 16, 18),
             child: Row(children: [
-              ShopLogo(size: 42),
+              ShopLogo(size: 40),
               SizedBox(width: 12),
-              Expanded(child: ShopName(size: 29)),
+              Expanded(child: ShopName(size: 26)),
             ]),
           ),
+          const AtlasBand(height: 8),
           Expanded(
             child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
               heading('Ҳар рӯз'),
@@ -212,9 +216,18 @@ class _SideMenu extends StatelessWidget {
           ),
           Container(
             margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-            decoration: BoxDecoration(color: Shop.railDark, borderRadius: BorderRadius.circular(12)),
+            padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+            decoration: BoxDecoration(color: Shop.indigoRaised, borderRadius: BorderRadius.circular(Shop.plate)),
             child: Row(children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: Shop.saffron,
+                child: Text(
+                  me.fullName.trim().isEmpty ? '?' : me.fullName.trim()[0].toUpperCase(),
+                  style: Shop.title(16),
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
@@ -222,12 +235,12 @@ class _SideMenu extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                   ),
-                  Text(me.role.label, style: const TextStyle(color: Color(0xFFCFC9C1), fontSize: 13)),
+                  Text(me.role.label, style: const TextStyle(color: Shop.onIndigoDim, fontSize: 13)),
                 ]),
               ),
               IconButton(
                 onPressed: onLogout,
-                icon: const Icon(Icons.logout, color: Shop.onRail),
+                icon: const Icon(Icons.logout, color: Shop.onIndigo),
                 tooltip: 'Аз панел баромадан',
               ),
             ]),
@@ -248,22 +261,27 @@ class _MenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shape = Shop.leaf(12, 20);
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Shop.plate));
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Semantics(
         selected: selected,
         child: Material(
-          color: selected ? Shop.paper : Colors.transparent,
+          // "You are here" is the light plate: it cannot be missed on indigo.
+          color: selected ? Shop.silk : Colors.transparent,
           shape: shape,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            hoverColor: selected ? Colors.transparent : const Color(0x1CFFFFFF),
+            // One see-through hover for both states: an ink highlight keeps the
+            // alpha it was made with, so switching it to transparent on
+            // selection painted the item black.
+            hoverColor: const Color(0x1FFFFFFF),
+            splashColor: const Color(0x29FFFFFF),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 9, 12, 9),
               child: Row(children: [
-                Icon(place.icon, size: 25, color: selected ? Shop.red : Shop.onRail),
+                Icon(place.icon, size: 24, color: selected ? Shop.indigo : Shop.onIndigoDim),
                 const SizedBox(width: 13),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -273,7 +291,7 @@ class _MenuItem extends StatelessWidget {
                         fontSize: 16,
                         height: 1.25,
                         fontWeight: FontWeight.w700,
-                        color: selected ? Shop.ink : Colors.white,
+                        color: selected ? Shop.indigo : Colors.white,
                       ),
                     ),
                     Text(
@@ -283,7 +301,7 @@ class _MenuItem extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.3,
-                        color: selected ? Shop.dim : const Color(0xFFCFC9C1),
+                        color: selected ? Shop.dim : Shop.onIndigoDim,
                       ),
                     ),
                   ]),

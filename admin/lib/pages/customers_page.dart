@@ -84,7 +84,7 @@ class _CustomersPageState extends State<CustomersPage> {
           final r = await context.api.customers.findAll(page: page, limit: 20, search: _search);
           return PageResult(r.data, r.meta);
         },
-        itemBuilder: (context, c) => Ticket(
+        itemBuilder: (context, c) => Plate(
           onTap: () => _open(c.id),
           child: Row(children: [
             Initial(c.fullName),
@@ -110,7 +110,7 @@ class _CustomersPageState extends State<CustomersPage> {
 
 /// The first letter of a name on a leaf.
 class Initial extends StatelessWidget {
-  const Initial(this.name, {super.key, this.color = Shop.red});
+  const Initial(this.name, {super.key, this.color = Shop.indigo});
 
   final String name;
   final Color color;
@@ -120,8 +120,8 @@ class Initial extends StatelessWidget {
         width: 46,
         height: 46,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: Shop.leafRadius(13, 22)),
-        child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: Shop.heading(22, color: color)),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+        child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: Shop.title(20, color: color)),
       );
 }
 
@@ -212,7 +212,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                               ),
                               IconButton(
                                 onPressed: _delete,
-                                icon: const Icon(Icons.delete_outline, color: Shop.redDark),
+                                icon: const Icon(Icons.delete_outline, color: Shop.magentaDeep),
                                 tooltip: 'Мизоҷро нест кардан',
                               ),
                             ])
@@ -227,7 +227,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                   ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(gutter(context), 22, gutter(context), 4),
-                    child: Text('Фармоишҳояш', style: Shop.heading(22)),
+                    child: Text('Фармоишҳояш', style: Shop.title(22)),
                   ),
                   Expanded(
                     child: PagedList<Order>(
@@ -259,7 +259,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
   Widget _line(IconData icon, String text) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(children: [
-          Icon(icon, size: 21, color: Shop.red),
+          Icon(icon, size: 21, color: Shop.indigo),
           const SizedBox(width: 12),
           Expanded(child: SelectableText(text, style: const TextStyle(fontSize: 16))),
         ]),

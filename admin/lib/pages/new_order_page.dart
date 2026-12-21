@@ -123,7 +123,7 @@ class _NewOrderPageState extends State<NewOrderPage> {
       hint: c == null ? 'Мизоҷро ёбед ё нав илова кунед.' : null,
       child: c != null
           ? Row(children: [
-              Initial(c.fullName, color: Shop.green),
+              Initial(c.fullName, color: Shop.emerald),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -197,7 +197,7 @@ class _NewOrderPageState extends State<NewOrderPage> {
                     .findAll(search: q, inStock: true, sort: ProductSort.name, limit: 6))
                 .data,
             itemBuilder: (p) => Row(children: [
-              ProductImage(p.imageUrl, size: 44, color: Shop.red, slug: p.category?.slug),
+              ProductImage(p.imageUrl, size: 44, color: Shop.indigo, slug: p.category?.slug),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -213,7 +213,7 @@ class _NewOrderPageState extends State<NewOrderPage> {
               ),
               PriceText(p.price, size: 20),
               const SizedBox(width: 10),
-              const Icon(Icons.add_circle, color: Shop.red, size: 28),
+              const Icon(Icons.add_circle, color: Shop.indigo, size: 28),
             ]),
             onPicked: _addProduct,
           ),
@@ -248,7 +248,7 @@ class _NewOrderPageState extends State<NewOrderPage> {
         ),
         const DashedLine(space: 30),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('Ҳамагӣ', style: Shop.heading(20)),
+          Text('Ҳамагӣ', style: Shop.title(20)),
           const SizedBox(width: 12),
           Expanded(
             child: FittedBox(
@@ -262,7 +262,7 @@ class _NewOrderPageState extends State<NewOrderPage> {
         if (_error != null) ...[FormError(_error!), const SizedBox(height: 12)],
         FilledButton(
           onPressed: missing == null && !_saving ? _submit : null,
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), shape: Shop.leaf(16, 27)),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
           child: _saving
               ? const SizedBox(
                   width: 22,

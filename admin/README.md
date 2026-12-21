@@ -9,9 +9,9 @@ One Flutter app for shop staff that runs **in the browser, on Android and on iOS
 | Page | What it does | Who sees it |
 |---|---|---|
 | Sign-in | Username + password → `POST /auth/login`. The token is saved, so the app stays signed in | everyone |
-| Асосӣ (Home) | What to do now: new orders, orders to pack, orders on the way, products running out (refill them right there). Then revenue, sales chart (7/30/90 days), latest orders, best sellers | everyone |
-| Фармоишҳо (Orders) | A tab per status with a line that says what to do; the button for the next step is on each order. An order opens as a till receipt with its steps `new → confirmed → delivering → delivered` or cancel; edit address/note of new orders; delete new/cancelled ones; new order for a customer who phones | everyone (delete: not manager) |
-| Маҳсулот (Products) | The shelf: each product as its price ticket, yellow when on sale. Search, category chips, hidden products too; add/edit with a live preview; stock in/out | everyone (manager: stock only) |
+| Асосӣ (Home) | Hello, how many orders wait, and the two buttons people start here (new order, new customer). Then what to do now: new orders, orders to pack, orders on the way, products running out, each tile named like the order's status badge. Then revenue, sales chart (7/30/90 days), latest orders, best sellers. An empty shop shows its first step instead | everyone |
+| Фармоишҳо (Orders) | A tab per status with a line that says what to do; the button for the next step is on each order, and new and confirmed orders say how long they have waited. An order opens as a till receipt with its steps `new → confirmed → delivering → delivered` or cancel; edit address/note of new orders; delete new/cancelled ones; new order for a customer who phones | everyone (delete: not manager) |
+| Маҳсулот (Products) | Each product as the shop's product card (picture, category, «−%» when on sale, price), with its stock under it. Search, category chips, hidden products too; add/edit with a live preview; stock in/out | everyone (manager: stock only) |
 | Мизоҷон (Customers) | Search; add a customer; customer page with their orders; edit/delete (only without orders) | everyone (edit: not manager) |
 | Категорияҳо (Categories) | Departments in shop order, with the colour they have in the shop; add/edit/delete (only empty ones) | super_admin, admin |
 | Кормандон (Staff) | Accounts: add, change role/password, block, delete; each role says what it may do | super_admin |
@@ -23,9 +23,9 @@ Wide screens get a menu on the left; phones get buttons at the bottom and full-s
 
 ## Design
 
-The panel uses the look of the shop website: colours, "leaf" buttons, price tickets with cut corners, the red poster with a yellow band, the till receipt. It is all in [lib/theme.dart](lib/theme.dart), taken from [../web/src/style.css](../web/src/style.css). Department colours are the shop's `DEPT_COLORS`, so a category has the same colour in both. If the shop changes them, change them there too.
+The panel uses the shop's atlas look ([../DESIGN.md](../DESIGN.md), [../web/src/shop/shop.css](../web/src/shop/shop.css)): indigo plates with an edge of atlas silk, saffron for the one next step, magenta for offers and counts, emerald for done; white plates with a 2px ring on a pale silk ground; pill buttons and chips. The atlas cloth is drawn by the same seeded pattern as the shop's `/atlas.svg` (`AtlasPainter`), only on edges and behind the sign-in plate. It is all in [lib/theme.dart](lib/theme.dart). Department colours are the shop's `DEPT_COLORS`, so a category has the same colour in both. If the shop changes them, change them there too.
 
-The font is Golos Text (OFL, in `assets/fonts`), not the shop's Rubik: Rubik has no Tajik letter "ҳ".
+Fonts (OFL, in `assets/fonts`): Golos Text for reading; Montserrat for titles and prices, in place of the shop's Unbounded, which has no Tajik letters (ӣ ӯ ҳ қ ғ ҷ). Both are variable fonts; `Shop.title` sets Montserrat's weight on its `wght` axis, because the file's own default is Thin.
 
 Writing rules: short plain Tajik, every page says in one line what it is for, a button names what it does, an empty list says what to do next. Server errors are English; [lib/api/api_client.dart](lib/api/api_client.dart) turns the known ones into Tajik (`inTajik`). Add a line there when the backend gets a new message.
 
@@ -101,14 +101,14 @@ The generator is [tool/openapi_codegen.dart](tool/openapi_codegen.dart) (plain D
 ```
 lib/
   main.dart            app, sign-in vs. panel
-  theme.dart           the shop's colours, shapes, font and logo
+  theme.dart           the shop's colours, shapes, fonts, atlas edge and logo
   api/api_client.dart  sends requests: server address, token, errors (ApiException) in Tajik
   api/korzinka_api.g.dart  GENERATED from Swagger: models, enums, every call
   models.dart          what the screens add on top: labels, role rights, order status rules, PageResult
   departments.dart     category colours and icons
   nav.dart             which page is open, its filter, order counts
   session.dart         sign-in, saved token and server address
-  widgets.dart         formatting (сомонӣ, dates), page frame, tickets, chips, paged list, form dialog
+  widgets.dart         formatting (сомонӣ, dates, waiting time), page frame, plates, chips, paged list, form dialog
   pages/               one file per menu item, plus the new-order page
 tool/
   generate_api.dart    run it to regenerate the API code

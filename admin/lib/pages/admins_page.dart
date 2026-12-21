@@ -7,9 +7,9 @@ import '../widgets.dart';
 import 'customers_page.dart' show Initial;
 
 Color roleColor(AdminRole role) => switch (role) {
-      AdminRole.superAdmin => Shop.red,
-      AdminRole.admin => Shop.blue,
-      AdminRole.manager => Shop.green,
+      AdminRole.superAdmin => Shop.saffronDeep,
+      AdminRole.admin => Shop.indigo,
+      AdminRole.manager => Shop.emerald,
     };
 
 /// Staff accounts. Only a super admin sees this page.
@@ -52,7 +52,7 @@ class _AdminsPageState extends State<AdminsPage> {
           final r = await context.api.admins.findAll(page: page, limit: 50);
           return PageResult(r.data, r.meta);
         },
-        itemBuilder: (context, a) => Ticket(
+        itemBuilder: (context, a) => Plate(
           onTap: () => _edit(a),
           child: Row(children: [
             Initial(a.fullName, color: a.isActive ? roleColor(a.role) : Shop.dim),
@@ -62,8 +62,8 @@ class _AdminsPageState extends State<AdminsPage> {
                 Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Text(a.fullName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                   Tag(a.role.label, roleColor(a.role)),
-                  if (a.id == me.id) const Tag('ин шумо', Shop.rail),
-                  if (!a.isActive) const Tag('баста', Shop.redDark, icon: Icons.block),
+                  if (a.id == me.id) const Tag('ин шумо', Shop.indigo),
+                  if (!a.isActive) const Tag('баста', Shop.magentaDeep, icon: Icons.block),
                 ]),
                 const SizedBox(height: 3),
                 Text(a.role.about),
@@ -178,7 +178,7 @@ class _AdminDialogState extends State<AdminDialog> {
           },
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Чӣ кор карда метавонад?', style: Shop.heading(17)),
+          Text('Чӣ кор карда метавонад?', style: Shop.title(17)),
           if (isMe)
             const Padding(
               padding: EdgeInsets.only(top: 4),
@@ -225,9 +225,11 @@ class _RoleChoice extends StatelessWidget {
         selected: selected,
         button: true,
         child: Material(
-          color: selected ? Shop.redSoft : Colors.white,
-          shape: Shop.leaf(11, 18,
-              side: BorderSide(color: selected ? Shop.red : const Color(0xFFB9AB98), width: selected ? 2.2 : 1.4)),
+          color: selected ? Shop.silk : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Shop.plate),
+            side: BorderSide(color: selected ? Shop.indigo : Shop.rule, width: 2),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
@@ -236,7 +238,7 @@ class _RoleChoice extends StatelessWidget {
               child: Row(children: [
                 Icon(
                   selected ? Icons.check_circle : Icons.circle_outlined,
-                  color: selected ? Shop.red : Shop.dim,
+                  color: selected ? Shop.indigo : Shop.dim,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

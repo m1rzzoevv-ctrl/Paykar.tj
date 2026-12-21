@@ -5,7 +5,7 @@ import '../session.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-/// The way in, drawn like the poster at the shop's entrance.
+/// The way in: one white plate on the shop's atlas cloth, like its front poster.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -51,74 +51,56 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Shop.railLight, Shop.rail, Shop.railDark],
-              stops: [0, 0.25, 1],
-            ),
-          ),
-          child: SafeArea(
+        backgroundColor: Shop.indigo,
+        body: Stack(children: [
+          // The shop's atlas cloth, as behind its front poster.
+          const Positioned.fill(child: ExcludeSemantics(child: CustomPaint(painter: AtlasPainter(1)))),
+          SafeArea(
             child: Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 400),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    _poster(),
-                    const SizedBox(height: 13),
-                    _sheet(context),
-                  ]),
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: _plate(context),
                 ),
               ),
-            ),
-          ),
-        ),
-      );
-
-  Widget _poster() => Material(
-        color: Shop.red,
-        elevation: 8,
-        shadowColor: Colors.black,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(5), bottom: Radius.circular(2)),
-        clipBehavior: Clip.antiAlias,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(24, 26, 20, 24),
-            child: Row(children: [
-              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: ShopName(size: 56))),
-              SizedBox(width: 12),
-              Icon(Icons.shopping_basket_outlined, color: Colors.white, size: 46),
-            ]),
-          ),
-          Container(
-            color: Shop.band,
-            padding: const EdgeInsets.symmetric(vertical: 9),
-            child: Text(
-              'Барои кормандони мағоза',
-              textAlign: TextAlign.center,
-              style: Shop.heading(20, color: const Color(0xFFB0160E)),
             ),
           ),
         ]),
       );
 
-  Widget _sheet(BuildContext context) => Material(
-        color: Shop.paper,
-        elevation: 8,
-        shadowColor: Colors.black,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
-          side: const BorderSide(color: Shop.red, width: 4),
+  Widget _plate(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(Shop.card),
+          border: Border.all(color: Shop.saffron, width: 4),
+          boxShadow: const [BoxShadow(color: Color(0x5517163F), offset: Offset(0, 18), blurRadius: 48)],
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          padding: const EdgeInsets.fromLTRB(26, 28, 26, 14),
           child: Form(
             key: _form,
             child: AutofillGroup(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Row(children: [
+                  ShopLogo(size: 48),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: ShopName(size: 36, color: Shop.indigo, tjColor: Shop.saffronDeep),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 18),
+                Text('Панели кормандон', style: Shop.title(22)),
+                const SizedBox(height: 6),
+                const Text(
+                  'Логин ва пароли худро нависед. Онҳоро сардори мағоза медиҳад.',
+                  style: TextStyle(fontSize: 15, height: 1.4, color: Shop.dim),
+                ),
+                const SizedBox(height: 22),
                 TextFormField(
                   controller: _username,
                   decoration: const InputDecoration(labelText: 'Логин', prefixIcon: Icon(Icons.person_outline)),
@@ -162,27 +144,28 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ],
                 if (_error != null) ...[const SizedBox(height: 16), FormError(_error!)],
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 FilledButton(
                   onPressed: _busy ? null : _submit,
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(58),
-                    shape: Shop.leaf(17, 28),
-                    textStyle: Shop.heading(22),
+                    minimumSize: const Size.fromHeight(54),
+                    textStyle: Shop.title(18),
                   ),
                   child: _busy
                       ? const SizedBox(
                           width: 24,
                           height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
+                          child: CircularProgressIndicator(strokeWidth: 2.6, color: Shop.indigo),
                         )
                       : const Text('Даромадан'),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 if (!_showServer)
-                  TextButton(
+                  TextButton.icon(
                     onPressed: () => setState(() => _showServer = true),
-                    child: const Text('Суроғаи серверро иваз кардан'),
+                    style: TextButton.styleFrom(foregroundColor: Shop.dim),
+                    icon: const Icon(Icons.dns_outlined, size: 18),
+                    label: const Text('Сервери дигар'),
                   )
                 else
                   const SizedBox(height: 8),

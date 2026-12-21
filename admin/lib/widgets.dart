@@ -36,8 +36,20 @@ String dateTime(DateTime? date, {DateTime? now}) {
   return '$day, ${two(d.hour)}:${two(d.minute)}';
 }
 
+/// How long something has waited: "ҳозир", "12 дақиқа", "3 соат", "2 рӯз".
+String waited(DateTime since, {DateTime? now}) {
+  final d = (now ?? DateTime.now()).difference(since);
+  if (d.inMinutes < 1) return 'ҳозир';
+  if (d.inHours < 1) return '${d.inMinutes} дақиқа';
+  if (d.inDays < 1) return '${d.inHours} соат';
+  return '${d.inDays} рӯз';
+}
+
 const narrowWidth = 760.0;
 bool isNarrow(BuildContext context) => MediaQuery.sizeOf(context).width < narrowWidth;
+
+/// People who asked their system for less motion get none.
+bool calm(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
 // ---------- Messages ----------
 
@@ -46,8 +58,10 @@ void showMessage(BuildContext context, String text, {bool error = false}) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       width: isNarrow(context) ? null : 460,
+      backgroundColor: error ? Shop.magentaDeep : Shop.indigo,
       content: Row(children: [
-        Icon(error ? Icons.error_outline : Icons.check_circle_outline, color: error ? Shop.band : Colors.white),
+        Icon(error ? Icons.error_outline : Icons.check_circle_outline,
+            color: error ? Colors.white : Shop.saffron),
         const SizedBox(width: 12),
         Expanded(child: Text(text)),
       ]),
@@ -66,6 +80,13 @@ Future<bool> runAction(BuildContext context, Future<void> Function() action, {St
   }
 }
 
+Widget _roundIcon(IconData icon, Color color, Color ground) => Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(color: ground, shape: BoxShape.circle),
+      child: Icon(icon, size: 28, color: color),
+    );
+
 /// Asks before something that cannot be taken back.
 Future<bool> confirm(
   BuildContext context,
@@ -77,18 +98,27 @@ Future<bool> confirm(
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      icon: Icon(danger ? Icons.warning_amber_rounded : Icons.help_outline, size: 36, color: Shop.red),
-      title: Text(question, textAlign: TextAlign.center, style: Shop.heading(20)),
+      icon: danger
+          ? _roundIcon(Icons.warning_amber_rounded, Shop.magentaDeep, Shop.magentaBlush)
+          : _roundIcon(Icons.help_outline, Shop.indigo, Shop.ground),
+      title: Text(question, textAlign: TextAlign.center, style: Shop.title(19)),
       content: details == null
           ? null
           : ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 380),
-              child: Text(details, textAlign: TextAlign.center),
+              child: Text(details, textAlign: TextAlign.center, style: const TextStyle(color: Shop.dim)),
             ),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
         OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Не, баргаштан')),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(yes)),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          // Something that cannot be undone is never the cheerful saffron.
+          style: danger
+              ? FilledButton.styleFrom(backgroundColor: Shop.magentaDeep, foregroundColor: Colors.white)
+              : null,
+          child: Text(yes),
+        ),
       ],
     ),
   );
@@ -99,11 +129,11 @@ Future<bool> confirm(
 Future<void> explain(BuildContext context, String title, String details) => showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.info_outline, size: 36, color: Shop.red),
-        title: Text(title, textAlign: TextAlign.center, style: Shop.heading(20)),
+        icon: _roundIcon(Icons.info_outline, Shop.indigo, Shop.ground),
+        title: Text(title, textAlign: TextAlign.center, style: Shop.title(19)),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
-          child: Text(details, textAlign: TextAlign.center),
+          child: Text(details, textAlign: TextAlign.center, style: const TextStyle(color: Shop.dim)),
         ),
         actionsAlignment: MainAxisAlignment.center,
         actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Фаҳмо'))],
@@ -136,10 +166,10 @@ class PageAction {
 }
 
 /// Side padding of every page.
-double gutter(BuildContext context) => isNarrow(context) ? 16 : 28;
+double gutter(BuildContext context) => isNarrow(context) ? 16 : 32;
 
 /// Every page starts the same way: its name, one line that says what it is
-/// for, and one main button. On phones the name is in the top bar and the
+/// for, and its one main button. On phones the name is in the top bar and the
 /// button floats at the bottom.
 class PageFrame extends StatelessWidget {
   const PageFrame({super.key, required this.title, required this.hint, this.action, this.filters, required this.child});
@@ -161,15 +191,15 @@ class PageFrame extends StatelessWidget {
       body: PageBody(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
-            padding: narrow ? const EdgeInsets.fromLTRB(16, 12, 16, 6) : const EdgeInsets.fromLTRB(28, 26, 28, 14),
+            padding: narrow ? const EdgeInsets.fromLTRB(16, 14, 16, 6) : const EdgeInsets.fromLTRB(32, 30, 32, 16),
             child: narrow
                 ? Text(hint, style: Theme.of(context).textTheme.bodySmall)
-                : Row(children: [
+                : Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(title, style: Shop.heading(32)),
-                        const SizedBox(height: 4),
-                        Text(hint, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Shop.dim)),
+                        Text(title, style: Shop.title(30)),
+                        const SizedBox(height: 6),
+                        Text(hint, style: const TextStyle(fontSize: 15, color: Shop.dim)),
                       ]),
                     ),
                     if (a != null) ...[
@@ -178,7 +208,7 @@ class PageFrame extends StatelessWidget {
                         onPressed: a.onPressed,
                         icon: Icon(a.icon),
                         label: Text(a.label),
-                        style: FilledButton.styleFrom(minimumSize: const Size(0, 52), shape: Shop.leaf(15, 25)),
+                        style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
                       ),
                     ],
                   ]),
@@ -191,7 +221,8 @@ class PageFrame extends StatelessWidget {
   }
 }
 
-/// A paper card with a heading and, if it helps, one line of explanation.
+/// A white plate on the silk ground with a heading and, when it helps, one
+/// line of explanation. The shop rings plates on silk; it does not shadow them.
 class SectionCard extends StatelessWidget {
   const SectionCard({super.key, required this.title, required this.child, this.hint, this.trailing});
 
@@ -201,20 +232,21 @@ class SectionCard extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: Shop.paper,
-        elevation: 1.5,
-        shadowColor: Shop.shadow,
-        borderRadius: BorderRadius.circular(10),
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(Shop.panel),
+          border: Border.all(color: Shop.line, width: 2),
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: Shop.heading(19)),
+                  Text(title, style: Shop.title(17)),
                   if (hint != null) ...[
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(hint!, style: Theme.of(context).textTheme.bodySmall),
                   ],
                 ]),
@@ -228,37 +260,63 @@ class SectionCard extends StatelessWidget {
       );
 }
 
-/// A price ticket from the shop's shelf: cut corners, soft shadow.
-class Ticket extends StatelessWidget {
-  const Ticket({
+/// A plate you can press: white, ringed, lifted while the pointer is on it.
+class Plate extends StatefulWidget {
+  const Plate({
     super.key,
     required this.child,
     this.onTap,
-    this.color = Shop.paper,
-    this.padding = const EdgeInsets.all(14),
+    this.color = Colors.white,
+    this.ring = Shop.line,
+    this.radius = Shop.panel,
+    this.padding = const EdgeInsets.all(16),
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final Color color;
+  final Color ring;
+  final double radius;
   final EdgeInsets padding;
 
   @override
+  State<Plate> createState() => _PlateState();
+}
+
+class _PlateState extends State<Plate> {
+  bool _hover = false;
+
+  @override
   Widget build(BuildContext context) {
-    const shape = TicketShape(8);
-    return Material(
-      color: color,
-      shape: shape,
-      elevation: 2,
-      shadowColor: Shop.shadow,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, customBorder: shape, child: Padding(padding: padding, child: child)),
+    final lifted = _hover && widget.onTap != null;
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(widget.radius));
+    return AnimatedContainer(
+      duration: calm(context) ? Duration.zero : const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(widget.radius),
+        boxShadow: lifted ? Shop.lift : const [],
+      ),
+      child: Material(
+        color: widget.color,
+        shape: shape.copyWith(side: BorderSide(color: lifted ? Shop.rule : widget.ring, width: 2)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          onHover: (v) => setState(() => _hover = v),
+          customBorder: shape,
+          hoverColor: Colors.transparent,
+          splashColor: Shop.ground,
+          highlightColor: Shop.ground.withValues(alpha: 0.5),
+          child: Padding(padding: widget.padding, child: widget.child),
+        ),
+      ),
     );
   }
 }
 
 class DashedLine extends StatelessWidget {
-  const DashedLine({super.key, this.color = const Color(0xFFCDBFA9), this.space = 12});
+  const DashedLine({super.key, this.color = Shop.line, this.space = 12});
 
   final Color color;
   final double space;
@@ -266,7 +324,7 @@ class DashedLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.symmetric(vertical: space / 2),
-        child: CustomPaint(size: const Size(double.infinity, 1.5), painter: _Dashes(color)),
+        child: CustomPaint(size: const Size(double.infinity, 2), painter: _Dashes(color)),
       );
 }
 
@@ -279,9 +337,9 @@ class _Dashes extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
-      ..strokeWidth = 1.5;
-    for (var x = 0.0; x < size.width; x += 8) {
-      canvas.drawLine(Offset(x, 0), Offset((x + 4.5).clamp(0, size.width), 0), paint);
+      ..strokeWidth = 2;
+    for (var x = 0.0; x < size.width; x += 9) {
+      canvas.drawLine(Offset(x, 1), Offset((x + 5).clamp(0, size.width), 1), paint);
     }
   }
 
@@ -289,9 +347,9 @@ class _Dashes extends CustomPainter {
   bool shouldRepaint(_Dashes old) => old.color != color;
 }
 
-/// A price as on the shelf: big slanted number, small currency.
+/// A price as in the shop: the number in the display face, the currency small.
 class PriceText extends StatelessWidget {
-  const PriceText(this.value, {super.key, this.size = 26, this.color = Shop.ink, this.unit = 'сомонӣ'});
+  const PriceText(this.value, {super.key, this.size = 24, this.color = Shop.indigo, this.unit = 'сомонӣ'});
 
   final num value;
   final double size;
@@ -305,15 +363,17 @@ class PriceText extends StatelessWidget {
           TextSpan(
             text: ' $unit',
             style: TextStyle(
-              fontSize: (size * 0.5).clamp(13, 18).toDouble(),
+              fontFamily: 'Golos',
+              fontSize: (size * 0.5).clamp(12, 16).toDouble(),
               fontWeight: FontWeight.w500,
-              fontStyle: FontStyle.normal,
+              letterSpacing: 0,
+              color: color == Shop.indigo ? Shop.dim : color,
             ),
           ),
         ]),
         maxLines: 1,
         softWrap: false,
-        style: Shop.heading(size, color: color).copyWith(height: 1, fontWeight: FontWeight.w700),
+        style: Shop.number(size, color: color).copyWith(height: 1),
       );
 }
 
@@ -338,20 +398,20 @@ class EmptyView extends StatelessWidget {
           Container(
             width: 84,
             height: 84,
-            decoration: BoxDecoration(color: Shop.redSoft, borderRadius: Shop.leafRadius(26, 42)),
-            child: Icon(icon, size: 40, color: Shop.red),
+            decoration: const BoxDecoration(color: Shop.magentaBlush, shape: BoxShape.circle),
+            child: Icon(icon, size: 38, color: Shop.magenta),
           ),
-          const SizedBox(height: 16),
-          Text(title, textAlign: TextAlign.center, style: Shop.heading(21)),
+          const SizedBox(height: 18),
+          Text(title, textAlign: TextAlign.center, style: Shop.title(20)),
           if (hint != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Text(hint!, textAlign: TextAlign.center, style: const TextStyle(color: Shop.dim)),
             ),
           ],
           if (a != null) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             FilledButton.icon(onPressed: a.onPressed, icon: Icon(a.icon), label: Text(a.label)),
           ],
         ]),
@@ -375,13 +435,40 @@ class ErrorView extends StatelessWidget {
       );
 }
 
+/// Grey bars where content is about to appear: the page keeps its shape.
+class LoadingPlates extends StatelessWidget {
+  const LoadingPlates({super.key, this.count = 4, this.height = 92});
+
+  final int count;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(gutter(context), 8, gutter(context), 0),
+        children: [
+          for (var i = 0; i < count; i++)
+            Container(
+              height: height,
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 1 - i * 0.18),
+                borderRadius: BorderRadius.circular(Shop.panel),
+                border: Border.all(color: Shop.line, width: 2),
+              ),
+            ),
+        ],
+      );
+}
+
 // ---------- Badges and chips ----------
 
+/// Order status colours: magenta wants attention, emerald is done.
 Color statusColor(OrderStatus s) => switch (s) {
-      OrderStatus.new_ => Shop.red,
-      OrderStatus.confirmed => Shop.blue,
-      OrderStatus.delivering => Shop.amber,
-      OrderStatus.delivered => Shop.green,
+      OrderStatus.new_ => Shop.magentaDeep,
+      OrderStatus.confirmed => Shop.indigoLine,
+      OrderStatus.delivering => Shop.saffronDeep,
+      OrderStatus.delivered => Shop.emerald,
       OrderStatus.cancelled => Shop.dim,
     };
 
@@ -394,23 +481,24 @@ IconData statusIcon(OrderStatus s) => switch (s) {
     };
 
 class Tag extends StatelessWidget {
-  const Tag(this.text, this.color, {super.key, this.icon});
+  const Tag(this.text, this.color, {super.key, this.icon, this.ground});
 
   final String text;
   final Color color;
   final IconData? icon;
+  final Color? ground;
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: Shop.leafRadius(7, 12)),
+        decoration: ShapeDecoration(color: ground ?? color.withValues(alpha: 0.1), shape: Shop.pill),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 15, color: color), const SizedBox(width: 5)],
           Flexible(
             child: Text(
               text,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: color, fontSize: 13, height: 1.25, fontWeight: FontWeight.w700),
+              style: TextStyle(color: color, fontSize: 13, height: 1.25, fontWeight: FontWeight.w600),
             ),
           ),
         ]),
@@ -426,7 +514,7 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) => Tag(status.label, statusColor(status), icon: statusIcon(status));
 }
 
-/// A filter button, like the shop's department chips: colour bar, name, count.
+/// A filter pill, like the shop's category bar: a coloured dot, the name, a count.
 class ShopChip extends StatelessWidget {
   const ShopChip({
     super.key,
@@ -448,29 +536,25 @@ class ShopChip extends StatelessWidget {
         selected: selected,
         button: true,
         child: Material(
-          color: selected ? Shop.rail : Colors.white,
-          shape: Shop.leaf(10, 17,
-              side: selected ? BorderSide.none : const BorderSide(color: Color(0xFFB9AB98), width: 1.4)),
+          color: selected ? Shop.indigo : Colors.white,
+          shape: StadiumBorder(side: BorderSide(color: selected ? Shop.indigo : Shop.line, width: 2)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
+            hoverColor: selected ? Colors.transparent : Shop.ground,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              padding: EdgeInsets.fromLTRB(color != null ? 12 : 16, 8, 16, 8),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (color != null) ...[
-                  Container(
-                    width: 8,
-                    height: 18,
-                    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
-                  ),
+                  Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
                   const SizedBox(width: 8),
                 ],
                 Text(
                   label,
                   style: TextStyle(
                     color: selected ? Colors.white : Shop.ink,
-                    fontSize: 15,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
                 if (count > 0) ...[const SizedBox(width: 8), CountDot(count)],
@@ -481,7 +565,7 @@ class ShopChip extends StatelessWidget {
       );
 }
 
-/// The yellow number from the shop's basket button.
+/// The shop's count badge: magenta, white number.
 class CountDot extends StatelessWidget {
   const CountDot(this.count, {super.key});
 
@@ -491,11 +575,11 @@ class CountDot extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         constraints: const BoxConstraints(minWidth: 22),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(color: Shop.yellow, borderRadius: BorderRadius.circular(11)),
+        decoration: const ShapeDecoration(color: Shop.magenta, shape: Shop.pill),
         child: Text(
           count > 99 ? '99+' : '$count',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Shop.ink, fontSize: 13, height: 1.3, fontWeight: FontWeight.w700),
+          style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.4, fontWeight: FontWeight.w700),
         ),
       );
 }
@@ -522,7 +606,7 @@ class ChipRow extends StatelessWidget {
   }
 }
 
-/// "−  2  +", as in the shop's basket.
+/// "−  2  +", the shop's quiet stepper.
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({super.key, required this.value, required this.onChanged, this.min = 1, required this.max});
 
@@ -533,10 +617,9 @@ class QuantityStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
+        decoration: const ShapeDecoration(
           color: Colors.white,
-          border: Border.all(color: Shop.edge, width: 1.5),
-          borderRadius: BorderRadius.circular(10),
+          shape: StadiumBorder(side: BorderSide(color: Shop.line, width: 2)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(
@@ -547,11 +630,7 @@ class QuantityStepper extends StatelessWidget {
           ),
           ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 28),
-            child: Text(
-              '$value',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
+            child: Text('$value', textAlign: TextAlign.center, style: Shop.number(15)),
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
@@ -647,11 +726,11 @@ class _PagedListState<T> extends State<PagedList<T>> {
     final result = _result;
     if (result == null) {
       if (_error != null) return ErrorView(message: _error!, onRetry: _load);
-      return const Center(child: CircularProgressIndicator());
+      return LoadingPlates(height: widget.tileHeight ?? 92);
     }
     final narrow = isNarrow(context);
     final side = gutter(context);
-    final padding = EdgeInsets.fromLTRB(side, 8, side, narrow ? 96 : 28);
+    final padding = EdgeInsets.fromLTRB(side, 8, side, narrow ? 96 : 32);
     final pager = result.totalPages > 1 ? _pager(result.totalPages) : null;
     // On phones the page buttons end the list: the floating button would cover them.
     final rows = result.items.length + (narrow && pager != null ? 1 : 0);
@@ -670,14 +749,15 @@ class _PagedListState<T> extends State<PagedList<T>> {
             ? widget.empty
             : RefreshIndicator(
                 onRefresh: _load,
+                color: Shop.indigo,
                 child: widget.tileWidth != null && !narrow
                     ? GridView.builder(
                         padding: padding,
                         gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: widget.tileWidth!,
                           mainAxisExtent: widget.tileHeight,
-                          crossAxisSpacing: 14,
-                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 16,
                         ),
                         itemCount: rows,
                         itemBuilder: item,
@@ -695,22 +775,24 @@ class _PagedListState<T> extends State<PagedList<T>> {
   }
 
   Widget _pager(int pages) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          TextButton.icon(
+          OutlinedButton.icon(
             onPressed: _page > 1 && !_loading ? () => _go(_page - 1) : null,
             icon: const Icon(Icons.chevron_left),
             label: const Text('Пеш'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text('$_page аз $pages', style: const TextStyle(fontWeight: FontWeight.w700)),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text('$_page аз $pages', style: Shop.number(15)),
           ),
-          TextButton.icon(
+          OutlinedButton.icon(
             onPressed: _page < pages && !_loading ? () => _go(_page + 1) : null,
             iconAlignment: IconAlignment.end,
             icon: const Icon(Icons.chevron_right),
             label: const Text('Баъд'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
           ),
         ]),
       );
@@ -726,18 +808,19 @@ class FormError extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Shop.redSoft, borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: Shop.magentaBlush, borderRadius: BorderRadius.circular(Shop.plate)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.error_outline, color: Shop.redDark, size: 20),
+          const Icon(Icons.error_outline, color: Shop.magentaDeep, size: 20),
           const SizedBox(width: 10),
-          Expanded(child: Text(message, style: const TextStyle(color: Shop.redDark, fontWeight: FontWeight.w600))),
+          Expanded(child: Text(message, style: const TextStyle(color: Shop.magentaDeep, fontWeight: FontWeight.w600))),
         ]),
       );
 }
 
-/// A form in a dialog (full screen on phones). [onSave] calls the server;
-/// its error is shown inside the dialog. On success the dialog closes with
-/// what [onSave] returned (the created or changed item), or `true`.
+/// A form in a panel (full screen on phones) with the shop's indigo head and
+/// atlas selvedge. It unrolls from its top edge, as the shop's panels do.
+/// [onSave] calls the server; its error is shown inside. On success the panel
+/// closes with what [onSave] returned (the created or changed item), or `true`.
 /// Open it with `showDialog<Object>` and check the result for null.
 class EditDialog extends StatefulWidget {
   const EditDialog({
@@ -784,20 +867,23 @@ class _EditDialogState extends State<EditDialog> {
   @override
   Widget build(BuildContext context) {
     final narrow = isNarrow(context);
-    final head = Container(
-      color: Shop.red,
-      padding: const EdgeInsets.fromLTRB(22, 10, 8, 10),
-      child: Row(children: [
-        Expanded(child: Text(widget.title, style: Shop.heading(23, color: Colors.white))),
-        IconButton(
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.close, color: Colors.white),
-          tooltip: 'Бастан',
-        ),
-      ]),
-    );
+    final head = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(
+        color: Shop.indigo,
+        padding: const EdgeInsets.fromLTRB(24, 12, 10, 12),
+        child: Row(children: [
+          Expanded(child: Text(widget.title, style: Shop.title(20, color: Colors.white))),
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.close, color: Shop.onIndigo),
+            tooltip: 'Бастан',
+          ),
+        ]),
+      ),
+      const AtlasBand(height: 10),
+    ]);
     final fields = SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 6),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 6),
       child: Form(
         key: _form,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -806,8 +892,11 @@ class _EditDialogState extends State<EditDialog> {
       ),
     );
     final foot = Container(
-      color: Shop.cream,
-      padding: const EdgeInsets.fromLTRB(22, 12, 22, 14),
+      decoration: const BoxDecoration(
+        color: Shop.ground,
+        border: Border(top: BorderSide(color: Shop.line, width: 2)),
+      ),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_error != null) ...[FormError(_error!), const SizedBox(height: 12)],
         Row(children: [
@@ -820,7 +909,7 @@ class _EditDialogState extends State<EditDialog> {
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                      child: CircularProgressIndicator(strokeWidth: 2.4, color: Shop.indigo),
                     )
                   : Text(widget.saveLabel),
             ),
@@ -834,12 +923,33 @@ class _EditDialogState extends State<EditDialog> {
       children: [head, narrow ? Expanded(child: fields) : Flexible(child: fields), foot],
     );
 
-    if (narrow) return Dialog.fullscreen(backgroundColor: Shop.paper, child: SafeArea(child: body));
+    if (narrow) return Dialog.fullscreen(backgroundColor: Colors.white, child: SafeArea(child: body));
     return Dialog(
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(3),
+      child: _Unroll(
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: body),
+      ),
+    );
+  }
+}
+
+/// Opens from the top edge down (the shop's Unroll Rule); instant with reduced motion.
+class _Unroll extends StatelessWidget {
+  const _Unroll({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (calm(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.6, end: 1),
+      duration: const Duration(milliseconds: 240),
+      curve: const Cubic(0.16, 1, 0.3, 1),
+      child: child,
+      builder: (context, t, child) => ClipRect(
+        // widthFactor 1: without it Align takes the whole screen width.
+        child: Align(alignment: Alignment.topCenter, widthFactor: 1, heightFactor: t, child: child),
       ),
     );
   }
