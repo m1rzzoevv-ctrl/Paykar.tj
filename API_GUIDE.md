@@ -221,6 +221,20 @@ Dashboard answer:
 
 ---
 
+### Telegram messages about new orders
+
+Every new order (`POST /orders` and `POST /account/orders`) is sent to the admins' Telegram: number, goods, total in somoni, customer, address and note. Set-up, on the computer that runs the API:
+
+1. Make a bot with **@BotFather** and put its token in `backend/.env` as `TELEGRAM_BOT_TOKEN`.
+2. Each admin writes any message to the bot (or add the bot to the admins' group and write there).
+3. In Swagger call `GET /admin/notifications/telegram`: `chats` lists the chat ids.
+4. Put them in `.env` as `TELEGRAM_CHAT_IDS=111111,-100222222` and restart the API.
+5. `POST /admin/notifications/telegram/test` sends a test message.
+
+If Telegram cannot be reached the order is still placed; the error is only logged.
+
+---
+
 ## Code examples
 
 ### Flutter (Dio)

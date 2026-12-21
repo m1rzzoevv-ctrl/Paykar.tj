@@ -55,6 +55,88 @@
         ]
       }
     },
+    "/admin/notifications/telegram": {
+      "get": {
+        "description": "Write any message to the bot (or add it to a group) and call this: `chats` shows the ids to put in TELEGRAM_CHAT_IDS.",
+        "operationId": "NotificationsController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "configured": true,
+                    "chatIds": [
+                      "123456789"
+                    ],
+                    "chats": [
+                      {
+                        "id": 123456789,
+                        "type": "private",
+                        "name": "Ali"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Telegram set-up: is it on, and which chats wrote to the bot",
+        "tags": [
+          "Admin: notifications"
+        ]
+      }
+    },
+    "/admin/notifications/telegram/test": {
+      "post": {
+        "operationId": "NotificationsController_test",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "sent": 1,
+                    "errors": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or the token is invalid or expired"
+          },
+          "403": {
+            "description": "Your role may not do this"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a test message to the admin chats",
+        "tags": [
+          "Admin: notifications"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "description": "Returns a token. In Swagger press **Authorize** (top right) and paste the token to try admin routes.",
@@ -2030,6 +2112,10 @@
     {
       "name": "Admin: admins",
       "description": "Managing admin accounts (super admin)"
+    },
+    {
+      "name": "Admin: notifications",
+      "description": "Telegram messages to admins about new orders"
     },
     {
       "name": "Categories",
