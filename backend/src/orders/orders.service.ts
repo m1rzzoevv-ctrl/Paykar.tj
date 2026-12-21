@@ -7,6 +7,7 @@ import { Product } from '../products/product.entity.js';
 import { OrderItem } from './order-item.entity.js';
 import { Order, OrderStatus } from './order.entity.js';
 import { canMove, mergeItems, NEXT_STATUS } from './order-status.js';
+import { TelegramService } from '../notifications/telegram.service.js';
 import { CreateOrderDto, OrderQueryDto, UpdateOrderDto } from './orders.dto.js';
 
 @Injectable()
@@ -14,6 +15,7 @@ export class OrdersService {
   constructor(
     @InjectRepository(Order) private readonly repo: Repository<Order>,
     @InjectDataSource() private readonly dataSource: DataSource,
+    private readonly telegram: TelegramService,
   ) {}
 
   /** Creates the order and takes the items from stock, all in one transaction. */
@@ -57,7 +59,9 @@ export class OrdersService {
       });
       return (await em.save(order)).id;
     });
-    return this.findOne(id);
+    const saved = await this.findOne(id);
+    this.telegram.newOrder(saved);
+    return saved;
   }
 
   async findAll(q: OrderQueryDto) {
