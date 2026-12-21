@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../festive.dart';
 import '../models.dart';
 import '../nav.dart';
 import '../session.dart';
@@ -248,9 +249,18 @@ class _Poster extends StatelessWidget {
       borderRadius: BorderRadius.circular(Shop.card),
       child: ColoredBox(
         color: Shop.indigo,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: Stack(children: [
+          _body(narrow, side),
+          // In the New Year weeks, snow has settled on the poster.
+          if (newYearSeason()) const Positioned(top: 0, left: 0, right: 0, child: SnowCap()),
+        ]),
+      ),
+    );
+  }
+
+  Widget _body(bool narrow, double side) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(side, narrow ? 18 : 26, side, narrow ? 18 : 24),
+            padding: EdgeInsets.fromLTRB(side, narrow ? 20 : 28, side, narrow ? 18 : 24),
             child: Wrap(
               spacing: 24,
               runSpacing: 16,
@@ -259,7 +269,7 @@ class _Poster extends StatelessWidget {
               children: [
                 Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
-                    'Салом, $name!',
+                    newYearSeason() ? 'Соли нав муборак, $name!' : 'Салом, $name!',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: Shop.title(narrow ? 24 : 32, color: Colors.white),
@@ -297,10 +307,7 @@ class _Poster extends StatelessWidget {
             ),
           ),
           const AtlasBand(height: 8),
-        ]),
-      ),
-    );
-  }
+        ]);
 }
 
 /// A title over a row of tiles, with one line on how to use them.

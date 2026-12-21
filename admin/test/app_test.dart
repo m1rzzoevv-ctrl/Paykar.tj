@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paykar_admin/api/api_client.dart';
 import 'package:paykar_admin/departments.dart';
+import 'package:paykar_admin/festive.dart';
 import 'package:paykar_admin/main.dart';
 import 'package:paykar_admin/models.dart';
 import 'package:paykar_admin/session.dart';
@@ -124,6 +125,9 @@ void main() {
   });
 
   testWidgets('without a saved token the sign-in page shows', (tester) async {
+    // A summer day: no snow, so the page can settle.
+    festiveNow = () => DateTime(2026, 7, 1);
+    addTearDown(() => festiveNow = DateTime.now);
     SharedPreferences.setMockInitialValues({});
     final session = Session();
     await tester.pumpWidget(PaykarAdminApp(session: session));
@@ -136,5 +140,65 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Даромадан'));
     await tester.pump();
     expect(find.text('Инро пур кунед'), findsNWidgets(2));
+  });
+
+  test('the New Year weeks run from 1 December to 20 January', () {
+    expect(newYearSeason(DateTime(2026, 11, 30)), isFalse);
+    expect(newYearSeason(DateTime(2026, 12, 1)), isTrue);
+    expect(newYearSeason(DateTime(2027, 1, 20, 23)), isTrue);
+    expect(newYearSeason(DateTime(2027, 1, 21)), isFalse);
+    expect(newYear(DateTime(2026, 12, 21)), 2027);
+    expect(newYear(DateTime(2027, 1, 5)), 2027);
+  });
+
+  testWidgets('snow falls, takes no taps, and is gone when it is closed', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Stack(children: [
+        Positioned.fill(child: TextButton(onPressed: () => taps++, child: const Text('Пахш'))),
+        const Positioned.fill(child: Snowfall()),
+      ]),
+    ));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.descendant(of: find.byType(Snowfall), matching: find.byType(CustomPaint)), findsOneWidget);
+    await tester.tap(find.text('Пахш'));
+    expect(taps, 1);
+    // Closing it must stop its ticker, or the test fails here.
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('with reduced motion no snow falls', (tester) async {
+    await tester.pumpWidget(const MediaQuery(
+      data: MediaQueryData(disableAnimations: true),
+      child: Directionality(textDirection: TextDirection.ltr, child: Snowfall()),
+    ));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.descendant(of: find.byType(Snowfall), matching: find.byType(CustomPaint)), findsNothing);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('in the New Year weeks it snows on the sign-in page', (tester) async {
+    festiveNow = () => DateTime(2026, 12, 21);
+    addTearDown(() => festiveNow = DateTime.now);
+    SharedPreferences.setMockInitialValues({});
+    final session = Session();
+    await tester.pumpWidget(PaykarAdminApp(session: session));
+    await tester.runAsync(session.restore);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(Snowfall), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('turning snow off is remembered', () async {
+    SharedPreferences.setMockInitialValues({});
+    final session = Session();
+    await session.restore();
+    expect(session.snow, isTrue);
+    await session.setSnow(false);
+    final again = Session();
+    await again.restore();
+    expect(again.snow, isFalse);
   });
 }

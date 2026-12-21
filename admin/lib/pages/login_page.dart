@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../festive.dart';
 import '../session.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -55,6 +56,8 @@ class _LoginPageState extends State<LoginPage> {
         body: Stack(children: [
           // The shop's atlas cloth, as behind its front poster.
           const Positioned.fill(child: ExcludeSemantics(child: CustomPaint(painter: AtlasPainter(1)))),
+          // New Year snow over the cloth, behind the form.
+          if (newYearSeason() && context.session.snow) const Positioned.fill(child: Snowfall(seed: 11, edge: true, density: 1.3)),
           SafeArea(
             child: Center(
               child: SingleChildScrollView(

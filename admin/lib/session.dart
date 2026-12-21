@@ -19,6 +19,7 @@ String get defaultApiUrl {
 class Session extends ChangeNotifier {
   static const _kUrl = 'api_url';
   static const _kToken = 'token';
+  static const _kSnow = 'snow';
 
   String baseUrl = defaultApiUrl;
   Admin? admin;
@@ -26,6 +27,9 @@ class Session extends ChangeNotifier {
 
   /// Why the admin is on the sign-in page, if not by choice.
   String? notice;
+
+  /// Whether snow falls in the New Year weeks. On until the person turns it off.
+  bool snow = true;
 
   /// Every API call, generated from Swagger: `api.products.findAll(...)`.
   late KorzinkaApi api = _connect(null);
@@ -38,6 +42,7 @@ class Session extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     baseUrl = prefs.getString(_kUrl) ?? defaultApiUrl;
     final token = prefs.getString(_kToken);
+    snow = prefs.getBool(_kSnow) ?? true;
     api = _connect(token);
     if (token != null) {
       try {
@@ -75,6 +80,13 @@ class Session extends ChangeNotifier {
     await prefs.setString(_kUrl, baseUrl);
     await prefs.setString(_kToken, res.accessToken);
     notifyListeners();
+  }
+
+  Future<void> setSnow(bool on) async {
+    snow = on;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kSnow, on);
   }
 
   Future<void> refreshMe() async {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../festive.dart';
 import '../models.dart';
 import '../nav.dart';
 import '../session.dart';
@@ -53,6 +54,8 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   final _nav = HomeNav();
+  // The page follows the menu; the snow follows its switch in the session.
+  late final _changes = Listenable.merge([_nav, context.session]);
   Timer? _timer;
 
   @override
@@ -88,7 +91,7 @@ class _HomeShellState extends State<HomeShell> {
     return HomeNavScope(
       nav: _nav,
       child: ListenableBuilder(
-        listenable: _nav,
+        listenable: _changes,
         builder: (context, _) {
           final places = [..._daily, ...setup];
           final current = places.firstWhere((p) => p.section == _nav.section, orElse: () => _daily.first);
@@ -99,10 +102,39 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
+  bool get _festive => newYearSeason();
+  bool get _snowing => _festive && context.session.snow;
+
+  /// The snow switch, in the New Year weeks only.
+  Widget? _snowButton() => !_festive
+      ? null
+      : IconButton(
+          onPressed: () => context.session.setSnow(!context.session.snow),
+          isSelected: context.session.snow,
+          icon: const Icon(Icons.ac_unit, color: Shop.onIndigoDim),
+          selectedIcon: const Icon(Icons.ac_unit, color: Shop.saffron),
+          tooltip: context.session.snow ? 'Барфро қатъ кардан' : 'Барф борад',
+        );
+
   Widget _wide(_Place current, List<_Place> setup, Widget body) => Scaffold(
         body: Row(children: [
-          _SideMenu(current: current, setup: setup, nav: _nav, onLogout: _logout),
-          Expanded(child: body),
+          Stack(children: [
+            _SideMenu(
+              current: current,
+              setup: setup,
+              nav: _nav,
+              onLogout: _logout,
+              festive: _festive,
+              snowButton: _snowButton(),
+            ),
+            if (_snowing) const Positioned.fill(child: Snowfall(seed: 3)),
+          ]),
+          Expanded(
+            child: Stack(children: [
+              Positioned.fill(child: body),
+              if (_snowing) const Positioned.fill(child: Snowfall(color: frost, heart: true, density: 0.7)),
+            ]),
+          ),
         ]),
       );
 
@@ -113,6 +145,7 @@ class _HomeShellState extends State<HomeShell> {
       appBar: AppBar(
         title: current.section == AppSection.home ? const ShopName(size: 24) : Text(current.title),
         actions: [
+          ?_snowButton(),
           IconButton(
             onPressed: _logout,
             icon: const Icon(Icons.logout, color: Shop.onIndigo),
@@ -121,7 +154,12 @@ class _HomeShellState extends State<HomeShell> {
         ],
         bottom: const PreferredSize(preferredSize: Size.fromHeight(6), child: AtlasBand(height: 6)),
       ),
-      body: body,
+      body: Stack(children: [
+        Positioned.fill(child: body),
+        // The lights hang from the bar's atlas edge.
+        if (_festive) const Positioned(top: 0, left: 0, right: 0, child: Garland(onDark: false)),
+        if (_snowing) const Positioned.fill(child: Snowfall(color: frost, heart: true, density: 0.9)),
+      ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index < 0 ? _daily.length : index,
         onDestinationSelected: (i) => i < _daily.length ? _nav.go(_daily[i].section) : _more(setup),
@@ -170,12 +208,21 @@ class _HomeShellState extends State<HomeShell> {
 }
 
 class _SideMenu extends StatelessWidget {
-  const _SideMenu({required this.current, required this.setup, required this.nav, required this.onLogout});
+  const _SideMenu({
+    required this.current,
+    required this.setup,
+    required this.nav,
+    required this.onLogout,
+    required this.festive,
+    this.snowButton,
+  });
 
   final _Place current;
   final List<_Place> setup;
   final HomeNav nav;
   final VoidCallback onLogout;
+  final bool festive;
+  final Widget? snowButton;
 
   @override
   Widget build(BuildContext context) {
@@ -207,11 +254,17 @@ class _SideMenu extends StatelessWidget {
           ),
           const AtlasBand(height: 8),
           Expanded(
-            child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-              heading('Ҳар рӯз'),
-              for (final p in _daily) item(p),
-              heading('Танзимот'),
-              for (final p in setup) item(p),
+            child: Stack(children: [
+              Positioned.fill(
+                child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+                  heading('Ҳар рӯз'),
+                  for (final p in _daily) item(p),
+                  heading('Танзимот'),
+                  for (final p in setup) item(p),
+                ]),
+              ),
+              // The lights hang from the atlas edge, over the gap above the list.
+              if (festive) const Positioned(top: 0, left: 0, right: 0, child: Garland()),
             ]),
           ),
           Container(
@@ -238,6 +291,7 @@ class _SideMenu extends StatelessWidget {
                   Text(me.role.label, style: const TextStyle(color: Shop.onIndigoDim, fontSize: 13)),
                 ]),
               ),
+              ?snowButton,
               IconButton(
                 onPressed: onLogout,
                 icon: const Icon(Icons.logout, color: Shop.onIndigo),

@@ -27,6 +27,8 @@ The panel uses the shop's atlas look ([../DESIGN.md](../DESIGN.md), [../web/src/
 
 Fonts (OFL, in `assets/fonts`): Golos Text for reading; Montserrat for titles and prices, in place of the shop's Unbounded, which has no Tajik letters (ӣ ӯ ҳ қ ғ ҷ). Both are variable fonts; `Shop.title` sets Montserrat's weight on its `wght` axis, because the file's own default is Thin.
 
+New Year ([lib/festive.dart](lib/festive.dart)): from 1 December to 20 January snow falls over the pages and the sign-in cloth, lights hang from the atlas edges, snow lies on the home poster and the greeting says «Соли нав муборак». It switches itself off after 20 January. Snow takes no taps, stops when the device asks for reduced motion, and the ❄ button by «Баромадан» turns it off (remembered).
+
 Writing rules: short plain Tajik, every page says in one line what it is for, a button names what it does, an empty list says what to do next. Server errors are English; [lib/api/api_client.dart](lib/api/api_client.dart) turns the known ones into Tajik (`inTajik`). Add a line there when the backend gets a new message.
 
 ## Run
@@ -101,6 +103,7 @@ The generator is [tool/openapi_codegen.dart](tool/openapi_codegen.dart) (plain D
 ```
 lib/
   main.dart            app, sign-in vs. panel
+  festive.dart         New Year weeks: snow, lights, snow on the poster
   theme.dart           the shop's colours, shapes, fonts, atlas edge and logo
   api/api_client.dart  sends requests: server address, token, errors (ApiException) in Tajik
   api/korzinka_api.g.dart  GENERATED from Swagger: models, enums, every call
