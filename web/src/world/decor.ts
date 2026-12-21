@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { canvas } from './textures';
 import type { Layout } from './layout';
 import { buildHuman, type Look } from './people';
+import { loadKit, realPerson, type RealPerson } from './humans';
 import { at, Batch, lambert } from './util';
 
 const rnd = (() => {
@@ -21,7 +22,7 @@ function ceilingCanvas() {
   const s = 256 / n;
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
-      ctx.fillStyle = (i + j) % 2 ? '#d4d2cd' : '#cfccc6';
+      ctx.fillStyle = (i + j) % 2 ? '#8e8a84' : '#87837d';
       ctx.fillRect(i * s + 2, j * s + 2, s - 4, s - 4);
     }
   }
@@ -68,7 +69,8 @@ export function buildDecor(l: Layout, tex: (c: HTMLCanvasElement) => THREE.Textu
   group.add(ceil);
 
   // ---- long linear LED lamps, in rows along the aisles ----
-  const led = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  // HDR white: brighter than 1, so the glow pass makes the lamps bloom
+  const led = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.4, 2.1) });
   const ledHousing = lambert('#e9e9ec', { roughness: 0.4 });
   for (let x = 2.4; x < W - 1; x += 4.1) {
     for (let z = -2.8; z > -D + 2.2; z -= 4.2) {
@@ -81,7 +83,7 @@ export function buildDecor(l: Layout, tex: (c: HTMLCanvasElement) => THREE.Textu
 
   // ---- black track rails with spot lights ----
   const black = lambert('#1d1d21', { roughness: 0.45, metalness: 0.4 });
-  const spotGlow = new THREE.MeshBasicMaterial({ color: '#fff7e0' });
+  const spotGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.9, 2.3) });
   const can = new THREE.CylinderGeometry(0.07, 0.06, 0.22, 14);
   const lens = new THREE.CircleGeometry(0.055, 14);
   for (let z = -1.5; z > -D + 1; z -= 6.5) {
@@ -101,8 +103,9 @@ export function buildDecor(l: Layout, tex: (c: HTMLCanvasElement) => THREE.Textu
   starGeo.center();
   const starMat = new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0.75, roughness: 0.25, emissive: '#5a3a00', emissiveIntensity: 0.35 });
   const spots: { x: number; y: number; z: number; s: number; ph: number; sp: number }[] = [];
-  for (let x = 1.8; x < W - 1; x += 2.7) {
-    for (let z = -2; z > -D + 1.5; z -= 2.9) {
+  // fewer stars: a few over the aisles, not a ceiling full of them
+  for (let x = 2.6; x < W - 1; x += 5.6) {
+    for (let z = -3; z > -D + 1.5; z -= 6.2) {
       const y = H - 0.75 - rnd() * 0.55;
       spots.push({ x: x + (rnd() - 0.5) * 0.8, y, z: z + (rnd() - 0.5) * 0.8, s: 0.7 + rnd() * 0.6, ph: rnd() * 6.28, sp: (rnd() < 0.5 ? -1 : 1) * (0.25 + rnd() * 0.35) });
     }
@@ -281,8 +284,30 @@ export function buildDecor(l: Layout, tex: (c: HTMLCanvasElement) => THREE.Textu
     group.add(c.group);
     cashiers.push(c);
   }
+  // two butchers behind the meat counter on the back wall
+  if (l.deli) {
+    for (const f of [0.3, 0.68]) {
+      const c = buildCashier(8);
+      c.group.position.set(l.deli.x0 + (l.deli.x1 - l.deli.x0) * f, 0, l.deli.z + 0.95);
+      group.add(c.group);
+      cashiers.push(c);
+    }
+  }
   let scanning: number | null = null;
   updates.push((t) => cashiers.forEach((c, i) => c.animate(t, i === scanning)));
+  // real people in red uniform jackets take over once the models are in
+  const real: RealPerson[] = [];
+  void loadKit().then((k) => {
+    if (!k) return;
+    cashiers.forEach((c, i) => {
+      const cake = i === l.tills.length && !!l.counter;
+      const r = realPerson(k, { kind: 'man', height: i % 2 ? 1.75 : 1.79, top: cake ? '#ffffff' : '#e0202c', bottom: '#55585f', beard: i % 2 === 0, hat: false, stand: true, cap: { kind: 'cap', color: cake ? '#ffffff' : '#d0101d' } }, i * 0.3);
+      for (const ch of c.group.children) ch.visible = false;
+      c.group.add(r.root);
+      real.push(r);
+    });
+  });
+  updates.push((_t, dt) => real.forEach((r) => r.update(dt)));
 
   b.build(group);
   return {
@@ -299,9 +324,11 @@ const CASHIER_LOOK = (i: number): Look => ({
   skin: ['#d6a383', '#e2b494', '#c48c68', '#eac2a2'][i % 4],
   hair: ['#1d1612', '#2a1a12', '#121111', '#4a2e1c'][i % 4],
   hairStyle: i % 2 ? 'bun' : 'short',
-  coat: i === 7 ? '#f4f1ea' : '#a01e27', // uniform vest; the cake seller wears white
+  coat: i === 7 ? '#f4f1ea' : '#b3121f', // a red uniform jacket; the cake seller wears white
   coatLen: 'short',
-  sleeve: i === 7 ? '#f4f1ea' : '#f1efea', // white shirt
+  sleeve: i === 7 ? '#f4f1ea' : '#b3121f',
+  scarf: undefined,
+  inner: '#141416', // a black top under the jacket
   legs: '#23252c',
   shoes: '#151517',
   height: i % 2 ? 0.95 : 1,

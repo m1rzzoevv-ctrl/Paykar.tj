@@ -78,7 +78,7 @@ function Mini() {
       ctx.beginPath();
       ctx.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2);
       ctx.clip();
-      ctx.fillStyle = '#cfc6b8';
+      ctx.fillStyle = '#d6cfe3';
       ctx.fillRect(0, 0, S, S);
       const me = toMap(l, MINI_SCALE, x, z);
       ctx.translate(S / 2, S / 2);

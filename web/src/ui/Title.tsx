@@ -37,7 +37,7 @@ export function TitleScreen() {
   if (gone || snap.phase === 'error') return null;
 
   const ctl = (keys: ReactNode, label: string) => (
-    <div className="ctl tk" key={label}>
+    <div className="ctl" key={label}>
       {keys}
       <span>{t(label)}</span>
     </div>
@@ -61,37 +61,33 @@ export function TitleScreen() {
       <div className="title-lang">
         <LangSwitch />
       </div>
-      <div className="hang">
-        <div className="poster">
-          <h1>
+      <div className="banner">
+        <div className="plate">
+          <h1 className="mark">
             Paykar<small>.tj</small>
+            <span className="mark-3d">3D</span>
           </h1>
-          <span className="poster-3d">3D</span>
-          <div className="poster-pic">
-            <div className="pp">
-              {!pics.length ? [0, 1, 2, 3, 4].map((i) => <i key={i} className="pp-skel" style={{ '--drop': `${[6, -4, 0, -6, 4][i]}%`, '--i': i } as CSSProperties} />) : null}
-              {pics.map((p, i) => (
-                <Thumb key={p.id} p={p} style={{ '--drop': `${[6, -4, 0, -6, 4][i]}%` } as CSSProperties} />
-              ))}
-            </div>
+          <p className="mark-band">{t('title.band')}</p>
+          <div className="shelf" aria-hidden="true">
+            {!pics.length ? [0, 1, 2, 3, 4].map((i) => <i key={i} className="pp-skel" style={{ '--i': i } as CSSProperties} />) : null}
+            {pics.map((p, i) => (
+              <Thumb key={p.id} p={p} style={{ '--i': i } as CSSProperties} />
+            ))}
           </div>
-          <p className="poster-band">{t('title.band')}</p>
-        </div>
-        <div className="sheet">
-          <p className="sheet-what">{t('title.what')}</p>
-          <div className="sheet-load" hidden={ready || leaving}>
-            <div className="sheet-bar">
+          <p className="plate-what">{t('title.what')}</p>
+          <div className="plate-load" hidden={ready || leaving}>
+            <div className="plate-bar">
               <i style={{ transform: `scaleX(${snap.step.progress})` }} />
             </div>
-            <p className="sheet-step">{t(snap.step.key)}</p>
+            <p className="plate-step">{t(snap.step.key)}</p>
           </div>
-          <div className="sheet-ready" hidden={!ready && !leaving}>
-            <button ref={enterBtn} className="btn" type="button" onClick={e.enter}>
+          <div className="plate-ready" hidden={!ready && !leaving}>
+            <button ref={enterBtn} className="btn btn-l" type="button" onClick={e.enter}>
               {t('title.enter')}
               {e.touch ? null : <Kbd k="Enter" />}
             </button>
-            {n ? <p className="sheet-kept">{t('title.kept', { n })}</p> : null}
-            <p className="sheet-kept">{t('title.demo')}</p>
+            {n ? <p className="plate-note">{t('title.kept', { n })}</p> : null}
+            <p className="plate-note">{t('title.demo')}</p>
           </div>
         </div>
       </div>
@@ -110,8 +106,8 @@ export function ErrorScreen() {
   const t = store.t;
   return (
     <div className="err" role="alert">
-      <div className="hang">
-        <div className="sheet">
+      <div className="banner banner-err">
+        <div className="plate">
           <p className="err-h">{t('err.title')}</p>
           <p className="err-why">{err.why}</p>
           {err.retry ? (
