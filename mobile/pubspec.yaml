@@ -13,6 +13,7 @@ dependencies:
   provider: ^6.1.6
   shared_preferences: ^2.5.6
   three_js: ^0.3.1
+  web: ^1.1.0
 
 dev_dependencies:
   flutter_test:
@@ -21,6 +22,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/img/atlas.png # web/public/atlas.svg
   fonts:
     # The website's font (SIL Open Font License, assets/fonts/OFL.txt)
     - family: Rubik
@@ -28,3 +31,10 @@ flutter:
         - asset: assets/fonts/Rubik-VF.ttf
         - asset: assets/fonts/Rubik-Italic-VF.ttf
           style: italic
+    # Names and prices; reading text (both SIL Open Font License)
+    - family: Unbounded
+      fonts:
+        - asset: assets/fonts/Unbounded-VF.ttf
+    - family: GolosText
+      fonts:
+        - asset: assets/fonts/GolosText-VF.ttf

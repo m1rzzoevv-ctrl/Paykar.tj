@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart' show Color;
 import 'package:three_js/three_js.dart' as three;
 
+import 'package:flutter/services.dart' show rootBundle;
+
 import 'layout.dart';
 import 'textures.dart' as tx;
 
@@ -25,10 +27,12 @@ three.Matrix4 faceMatrix(Face f) => at(f.x, 0, f.z, 1, 1, 1, f.rot);
 /// Physically based material (the website's `lambert`).
 three.MeshStandardMaterial std(int hex,
     {three.Texture? map, double roughness = 0.72, double metalness = 0, int? emissive, double emissiveIntensity = 1, bool transparent = false, double opacity = 1, bool depthWrite = true}) {
-  return three.MeshStandardMaterial.fromMap({
+  // Metal needs an environment to mirror. There is none here, so real metalness
+  // turns black (gold stars went green): keep only a hint of it.
+  final m = three.MeshStandardMaterial.fromMap({
     'color': lin(hex),
     'roughness': roughness,
-    'metalness': metalness,
+    'metalness': metalness * 0.2,
     'map': ?map,
     if (emissive != null) 'emissive': lin(emissive),
     if (emissive != null) 'emissiveIntensity': emissiveIntensity,
@@ -36,6 +40,8 @@ three.MeshStandardMaterial std(int hex,
     if (opacity != 1) 'opacity': opacity,
     if (!depthWrite) 'depthWrite': false,
   });
+  m.fog = true;
+  return m;
 }
 
 three.MeshBasicMaterial basic(int hex, {three.Texture? map, bool transparent = false, double opacity = 1, bool depthWrite = true, bool toneMapped = true, bool fog = true}) {
@@ -68,6 +74,27 @@ Future<three.DataTexture> texOf(ui.Image img, {bool repeat = false}) async {
 
 Future<three.DataTexture> drawTex(int w, int h, void Function(ui.Canvas) draw, {bool repeat = false}) =>
     texOf(tx.raster(w, h, draw), repeat: repeat);
+
+/// Loads the atlas silk pattern for the textures and returns it as a repeating texture.
+Future<three.DataTexture> atlasTex() async {
+  if (tx.atlasImg == null) {
+    final bd = await rootBundle.load('assets/img/atlas.png');
+    final codec = await ui.instantiateImageCodec(bd.buffer.asUint8List(bd.offsetInBytes, bd.lengthInBytes));
+    tx.atlasImg = (await codec.getNextFrame()).image;
+  }
+  return texOf(tx.atlasImg!, repeat: true);
+}
+
+/// A flat w×h panel whose picture repeats every [tile] metres across (atlas is 192×320).
+three.BufferGeometry tiled(double w, double h, double tile) {
+  final g = three.PlaneGeometry(w, h);
+  final uv = g.getAttributeFromString('uv').array as Float32List;
+  for (var i = 0; i < uv.length; i += 2) {
+    uv[i] *= w / tile;
+    uv[i + 1] *= h / (tile * 320 / 192);
+  }
+  return g;
+}
 
 /// Collects static pieces and merges them into one mesh per material.
 class Batch {
@@ -112,7 +139,6 @@ class Batch {
       final mesh = three.Mesh(merged, e.key);
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
-      mesh.frustumCulled = false;
       parent.add(mesh);
     }
     _groups.clear();

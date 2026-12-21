@@ -605,19 +605,68 @@ void drawSign(Canvas c, double W, double H, String text, Color color, String num
   fillText(c, num, H / 2, H / 2 + 4, rubik(H * 0.55, weight: 800, italic: true, color: const Color(0xFFFFFFFF)), align: Align.center);
   fitText(c, text, H + (W - H) / 2, H / 2 + 2, W - H - 40, H * 0.8,
       size: (H * 0.42).roundToDouble(), min: 20, weight: 800, italic: true, lines: 2);
-  _rect(c, H, H - 12, W - H, 12, color);
+  final a = atlasImg;
+  if (a == null) {
+    _rect(c, H, H - 12, W - H, 12, color);
+  } else {
+    drawAtlas(c, Rect.fromLTWH(H, H - H * 0.13, W - H - 8, H * 0.13), H * 0.5);
+  }
+}
+
+/// The woven atlas (adras) silk pattern, loaded once before the store is built.
+ui.Image? atlasImg;
+
+/// Fills [r] with atlas silk; [tile] is the width of one repeat.
+void drawAtlas(Canvas c, Rect r, double tile) {
+  final img = atlasImg;
+  if (img == null) return;
+  final k = tile / img.width;
+  c.drawRect(
+      r,
+      Paint()
+        ..shader = ui.ImageShader(img, TileMode.repeated, TileMode.repeated,
+            Float64List.fromList([k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1, 0, r.left, r.top, 0, 1])));
+}
+
+/// The end panel of a shelf (256×960): the department's colour, number and name over atlas silk.
+void drawEndPanel(Canvas c, String text, Color color, String num) {
+  const W = 256.0;
+  const H = 960.0;
+  const foot = 200.0;
+  final hs = HSLColor.fromColor(color);
+  Color shade(double l) => hs.withLightness(l).withSaturation(math.min(hs.saturation, 0.72)).toColor();
+  c.drawRect(const Rect.fromLTWH(0, 0, W, H),
+      Paint()..shader = ui.Gradient.linear(Offset.zero, const Offset(0, H), [shade(math.min(hs.lightness, 0.46)), shade(math.min(hs.lightness, 0.46) * 0.62)]));
+  drawAtlas(c, const Rect.fromLTWH(0, H - foot, W, foot), 128);
+  _rect(c, 0, H - foot - 8, W, 8, const Color(0xFFF6B512));
+  _ellipse(c, W / 2, 118, 82, 82, 0, _p(paper));
+  fillText(c, num, W / 2, 124, rubik(96, weight: 800, italic: true, color: shade(0.3)), align: Align.center);
+  c.save();
+  c.translate(W / 2, 226 + (H - foot - 250) / 2);
+  c.rotate(-math.pi / 2);
+  fitText(c, text, 0, 4, H - foot - 270, 190, size: 92, min: 30, weight: 800, lines: 2, color: paper);
+  c.restore();
+}
+
+/// The customer's side of a till screen (320×224).
+void drawTillScreen(Canvas c, String hello) {
+  c.drawRect(const Rect.fromLTWH(0, 0, 320, 224),
+      Paint()..shader = ui.Gradient.linear(Offset.zero, const Offset(320, 224), const [Color(0xFF322F78), Color(0xFF17163F)]));
+  fillText(c, 'Paykar.tj', 160, 84, rubik(56, weight: 800, italic: true, color: const Color(0xFFF6B512)), align: Align.center);
+  fitText(c, hello, 160, 142, 280, 40, size: 28, min: 14, weight: 600, lines: 1, color: paper);
+  drawAtlas(c, const Rect.fromLTWH(0, 188, 320, 36), 64);
 }
 
 /// A red board with white italic letters (store name, "KASSA").
-void drawBoard(Canvas c, double W, double H, String text, {Color bg = red, Color fg = const Color(0xFFFFFFFF), String? bandText}) {
+void drawBoard(Canvas c, double W, double H, String text, {Color bg = red, Color fg = const Color(0xFFFFFFFF), String? bandText, Color bandBg = band, Color bandFg = const Color(0xFFC01C14)}) {
   _rect(c, 0, 0, W, H, bg);
   final bh = bandText != null ? H * 0.28 : 0.0;
   fitText(c, text, W / 2, (H - bh) / 2 + 2, W * 0.9, (H - bh) * 0.85,
       size: ((H - bh) * 0.7).roundToDouble(), min: 14, weight: 800, italic: true, lines: 1, color: fg);
   if (bandText != null) {
-    _rect(c, 0, H - bh, W, bh, band);
+    _rect(c, 0, H - bh, W, bh, bandBg);
     fitText(c, bandText, W / 2, H - bh / 2, W * 0.9, bh * 0.8,
-        size: (bh * 0.6).roundToDouble(), min: 10, weight: 700, italic: true, lines: 1, color: const Color(0xFFC01C14));
+        size: (bh * 0.6).roundToDouble(), min: 10, weight: 700, italic: true, lines: 1, color: bandFg);
   }
 }
 

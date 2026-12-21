@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import 'package:dio/dio.dart';
 import 'package:flutter/painting.dart' show Color;
 import 'package:three_js/three_js.dart' as three;
@@ -13,10 +15,12 @@ import '../models.dart';
 import '../store.dart';
 import 'decor.dart';
 import 'layout.dart';
+import 'loop_io.dart' if (dart.library.js_interop) 'loop_web.dart';
 import 'outside.dart';
 import 'shoppers.dart';
 import 'textures.dart' as tx;
 import 'util.dart';
+import 'view.dart';
 
 const eye = 1.62;
 const brand = 'Paykar.tj';
@@ -38,7 +42,23 @@ class _Visual {
   final List<int> order; // which pack goes first when one is taken
   final List<int> hidden = []; // packs taken off the shelf, in the order they were taken
   final three.MeshBasicMaterial tagMat;
-  _Visual(this.shape, this.geo, this.mat, this.mesh, this.slots, this.base, this.order, this.tagMat);
+  final three.InstancedMesh tagMesh;
+  late final double cx, cz, r; // circle on the floor that holds every slot
+  _Visual(this.shape, this.geo, this.mat, this.mesh, this.slots, this.base, this.order, this.tagMat, this.tagMesh, List<Slot> all) {
+    var x0 = double.infinity, z0 = double.infinity, x1 = -double.infinity, z1 = -double.infinity;
+    for (final s in all) {
+      for (final u in [s.u - s.w / 2, s.u + s.w / 2]) {
+        final p = frontPoint(s.face, u, 0);
+        x0 = math.min(x0, p.x);
+        x1 = math.max(x1, p.x);
+        z0 = math.min(z0, p.z);
+        z1 = math.max(z1, p.z);
+      }
+    }
+    cx = (x0 + x1) / 2;
+    cz = (z0 + z1) / 2;
+    r = math.sqrt(math.pow(x1 - x0, 2) + math.pow(z1 - z0, 2)) / 2 + 0.9;
+  }
 }
 
 class _Anim {
@@ -85,22 +105,41 @@ class World {
   final _sw = Stopwatch()..start();
   int _last = 0;
 
+  /// True once the engine can show a picture.
+  final ValueNotifier<bool> viewReady = ValueNotifier(false);
+  final View _view = View();
+  void Function()? _stopLoop;
+
   World(this.store) {
+    // The website draws at pixel ratio 1; a phone screen looks better a little above it.
+    final dpr = ui.PlatformDispatcher.instance.views.first.devicePixelRatio;
     threeJs = three.ThreeJS(
-      onSetupComplete: () {},
+      onSetupComplete: () {
+        _stopLoop = startLoop(() => threeJs.animate(Duration.zero));
+        if (_stopLoop != null) {
+          threeJs.ticker?.dispose();
+          threeJs.ticker = null;
+        }
+        viewReady.value = true;
+      },
       setup: _setup,
       rendererUpdate: _tick,
       settings: three.Settings(
-        clearColor: 0x1c1b1d,
+        screenResolution: math.min(dpr, 1.25),
+        clearColor: 0x1c2433,
         antialias: true,
         enableShadowMap: false,
-        toneMapping: three.NeutralToneMapping,
-        toneMappingExposure: 1.05,
+        toneMapping: three.ACESFilmicToneMapping,
+        toneMappingExposure: 0.82,
       ),
     );
   }
 
-  void dispose() => threeJs.dispose();
+  void dispose() {
+    _stopLoop?.call();
+    viewReady.dispose();
+    threeJs.dispose();
+  }
 
   void _tick() {
     final now = _sw.elapsedMicroseconds;
@@ -111,9 +150,9 @@ class World {
 
   Future<void> _setup() async {
     scene = three.Scene();
-    scene.background = lin(0x1c1b1d);
+    scene.background = lin(0x1c2433);
     // a faint haze gives the long aisles depth
-    scene.fog = three.Fog(0xcfc6bc, 22, 70);
+    scene.fog = three.Fog(0x3b342d, 14, 52)..color.convertSRGBToLinear();
     camera = three.PerspectiveCamera(store.settings.fov, threeJs.width / threeJs.height, 0.05, 90);
     camera.rotation.order = three.RotationOrders.yxz;
     threeJs.scene = scene;
@@ -157,9 +196,9 @@ class World {
 
     // Lights. The website also lights the store with a soft room environment map;
     // an ambient light stands in for it here.
-    scene.add(three.AmbientLight(0xfffaf2, 0.75));
-    scene.add(three.HemisphereLight(0xfffaf2, 0x5e5650, 0.85));
-    final sun = three.DirectionalLight(0xfff6ea, 1.25);
+    scene.add(three.AmbientLight(0xfff3e6, 1.0));
+    scene.add(three.HemisphereLight(0xfff2e2, 0x4a3426, 0.6));
+    final sun = three.DirectionalLight(0xffe6c4, 1.9);
     sun.position.setValues(0.4, 1, 0.65);
     scene.add(sun);
     _trolley = await _buildTrolley();
@@ -186,8 +225,10 @@ class World {
     _visuals.clear();
     _signs.clear();
     final b = Batch();
+    _atlas ??= std(0xffffff, map: await atlasTex(), roughness: 0.6);
     await _buildRoom(b);
     await _ensureMats();
+    await _endPanels();
     for (final f in l.faces) {
       _buildFixture(b, f);
     }
@@ -218,10 +259,10 @@ class World {
     _root.add(floor);
 
     final box = three.BoxGeometry(1, 1, 1);
-    final wall = std(0xead3bb, roughness: 0.85);
-    final lowWall = std(0x3c3d43, roughness: 0.7);
-    final redM = std(0xd8232a);
-    final skirting = std(0x3b3b42);
+    final wall = std(0xf1e0c8, roughness: 0.85);
+    final lowWall = std(0x48457f, roughness: 0.6);
+    final gold = std(0xf6b512, roughness: 0.4, emissive: 0xf6b512, emissiveIntensity: 0.12);
+    final skirting = std(0x23215a);
     b.add(box, wall, at(W / 2, H / 2, -D - 0.1, W + 0.4, H, 0.2));
     b.add(box, wall, at(-0.1, H / 2, -D / 2, 0.2, H, D));
     b.add(box, wall, at(W + 0.1, H / 2, -D / 2, 0.2, H, D));
@@ -256,14 +297,38 @@ class World {
     for (final (x, z, sx, sz) in [
       (W / 2, -D + 0.01, W, 0.02), (0.01, -D / 2, 0.02, D), (W - 0.01, -D / 2, 0.02, D), (W / 2, -0.01, W, 0.02),
     ]) {
-      b.add(box, redM, at(x, H - 0.14, z, sx, 0.22, sz));
+      // atlas silk under the ceiling, saffron lines, an indigo lower wall
+      final long = math.max(sx, sz);
+      final rot = sx > sz ? (z < -1 ? 0.0 : math.pi) : (x < 1 ? math.pi / 2 : -math.pi / 2);
+      final off = rot == 0 ? (0.0, 0.012) : rot == math.pi ? (0.0, -0.012) : (x < 1 ? 0.012 : -0.012, 0.0);
+      b.add(tiled(long, 0.42, 0.5), _atlas!, at(x + off.$1, H - 0.23, z + off.$2, 1, 1, 1, rot));
+      b.add(box, gold, at(x, H - 0.46, z, sx, 0.04, sz + (sx > sz ? 0.02 : 0)));
       b.add(box, skirting, at(x, 0.06, z, sx, 0.12, sz));
       if (z == -0.01) {
         // south wall: leave the doorway open
         b.add(box, lowWall, at(door.x0 / 2, 0.65, z, door.x0, 1.3, sz));
         b.add(box, lowWall, at((door.x1 + W) / 2, 0.65, z, W - door.x1, 1.3, sz));
+        b.add(box, gold, at(door.x0 / 2, 1.32, z - 0.005, door.x0, 0.035, sz));
+        b.add(box, gold, at((door.x1 + W) / 2, 1.32, z - 0.005, W - door.x1, 0.035, sz));
       } else {
         b.add(box, lowWall, at(x, 0.65, z, sx, 1.3, sz));
+        b.add(box, gold, at(x, 1.32, z, sx + 0.01, 0.035, sz + 0.01));
+      }
+    }
+    // silk banners along the side walls, short ones where a shelf stands in front
+    final posterZ = [-D * 0.32, -D * 0.62, -D * 0.38, -D * 0.68];
+    for (var z = -2.7; z > -D + 2; z -= 3.4) {
+      for (final west in [true, false]) {
+        final mine = west ? posterZ.take(2) : posterZ.skip(2);
+        if (mine.any((p) => (p - z).abs() < 1)) continue;
+        final short = west && z < -7;
+        final h = short ? 0.95 : 1.75;
+        final y = 3.55 - h / 2;
+        final x = west ? 0.03 : W - 0.03;
+        final rot = west ? math.pi / 2 : -math.pi / 2;
+        b.add(tiled(0.8, h, 0.8), _atlas!, at(x, y, z, 1, 1, 1, rot));
+        b.add(box, gold, at(x, 3.57, z, 0.05, 0.05, 0.95));
+        b.add(box, gold, at(x, y - h / 2, z, 0.03, 0.04, 0.8));
       }
     }
     // glass doors
@@ -290,21 +355,21 @@ class World {
     }
 
     // store name board above the tills, the sale posters, the New Year banner over the walkway
-    await _board(() => brand.toUpperCase(), 6, 1.1, (l.tills.first.x + l.tills.last.x) / 2, H - 1.0, -0.05, math.pi, band: () => '3D');
+    await _board(() => brand.toUpperCase(), 6, 1.1, (l.tills.first.x + l.tills.last.x) / 2, H - 1.0, -0.05, math.pi, band: () => store.t('rc.hello'), bg: 0x17163f, bandBg: 0xf6b512, bandFg: 0x17163f);
     await _posters();
     await _board(() => 'Соли нав муборак!', 6.4, 1.15, W / 2 + 2, H - 1.05, -7.6, 0,
-        band: () => 'Yangi yilingiz bilan! · С Новым годом! · Happy New Year!', bg: 0x9e1520, fg: 0xffe27a);
+        band: () => 'Yangi yilingiz bilan! · С Новым годом! · Happy New Year!', bg: 0xa20d55, fg: 0xffe27a, bandBg: 0xf6b512, bandFg: 0x17163f);
   }
 
   Future<three.Mesh> _board(String Function() text, double w, double h, double x, double y, double z, double rot,
-      {String Function()? band, int bg = 0xd8232a, int fg = 0xffffff, bool both = false}) async {
+      {String Function()? band, int bg = 0xd8232a, int fg = 0xffffff, int bandBg = 0xffe36b, int bandFg = 0xc01c14, bool both = false}) async {
     const cw = 1024;
     final chh = (((1024 * h) / w / 64).round() * 64).clamp(128, 1024);
     final mat = three.MeshBasicMaterial.fromMap({'map': three.Texture()});
     if (both) mat.side = three.DoubleSide;
     Future<void> draw() async {
       final old = mat.map;
-      mat.map = await drawTex(cw, chh, (c) => tx.drawBoard(c, cw.toDouble(), chh.toDouble(), text(), bg: Color(0xFF000000 | bg), fg: Color(0xFF000000 | fg), bandText: band?.call()));
+      mat.map = await drawTex(cw, chh, (c) => tx.drawBoard(c, cw.toDouble(), chh.toDouble(), text(), bg: Color(0xFF000000 | bg), fg: Color(0xFF000000 | fg), bandText: band?.call(), bandBg: Color(0xFF000000 | bandBg), bandFg: Color(0xFF000000 | bandFg)));
       mat.needsUpdate = true;
       old?.dispose();
     }
@@ -348,6 +413,7 @@ class World {
     }
   }
 
+  three.MeshStandardMaterial? _atlas; // woven silk: wall band, banners, tills
   Map<String, three.Material>? _mats;
   Future<void> _ensureMats() async {
     if (_mats != null) return;
@@ -357,23 +423,49 @@ class World {
       'rail': std(0x26282d, roughness: 0.5, metalness: 0.3),
       'back': std(0xffffff, map: peg, roughness: 0.55, metalness: 0.25),
       'metal': std(0xd6d8dc, roughness: 0.38, metalness: 0.45),
-      'frame': std(0x2c2e33, roughness: 0.45, metalness: 0.35),
+      'frame': std(0x33324a, roughness: 0.45, metalness: 0.35),
       'white': std(0xf7f6f2),
       'coldBack': std(0xdfeef5, emissive: 0x4a6a78, emissiveIntensity: 0.35),
       'coldLight': basic(0xf4fbff),
+      'green': std(0x2c8a5f, roughness: 0.6),
+      'rib': std(0x237350, roughness: 0.6),
       'wood': std(0x8b5e36),
+      'slat': std(0x6f4826),
       'crate': std(0xa8773f),
       'crateEdge': std(0xc99a5a),
-      'till': std(0x3b3b42),
+      'till': std(0x48457f, roughness: 0.5),
+      'top': std(0xe9dcc6, roughness: 0.35),
+      'gold': std(0xf6b512, roughness: 0.4, emissive: 0xf6b512, emissiveIntensity: 0.12),
       'belt': std(0x1e1e22),
       'steel': std(0xb9bcc2, metalness: 0.6, roughness: 0.35),
-      'screen': basic(0x1b3a5a),
+      'screen': std(0x17163f, roughness: 0.4),
       'basket': std(0xd8232a),
     };
   }
 
   final _deptCache = <int, three.Material>{};
   three.Material _deptMat(int color) => _deptCache[color] ??= std(color, emissive: color, emissiveIntensity: 0.15);
+
+  final _endCache = <(int, int), three.Material>{}; // by department and aisle
+
+  /// The printed panel on the ends of a department's shelves.
+  Future<void> _endPanels() async {
+    _endCache.clear();
+    for (final f in layout.faces) {
+      if (f.kind != FaceKind.shelf || _endCache.containsKey((f.cat.id, f.aisle))) continue;
+      final mat = std(0xffffff, map: three.Texture(), roughness: 0.55);
+      Future<void> draw() async {
+        final old = mat.map;
+        mat.map = await drawTex(256, 960, (c) => tx.drawEndPanel(c, catName(f.cat, store.lang), Color(0xFF000000 | (store.colorOf[f.cat.id] ?? 0x888888)), '${f.aisle}'));
+        mat.needsUpdate = true;
+        old?.dispose();
+      }
+
+      await draw();
+      _signs.add(draw);
+      _endCache[(f.cat.id, f.aisle)] = mat;
+    }
+  }
 
   void _buildFixture(Batch b, Face f) {
     final M = faceMatrix(f);
@@ -390,9 +482,20 @@ class World {
         // graphite gondola: kick plate, perforated back, solid end panels
         add(m['rail']!, 0, 0.07, -d / 2 + 0.02, L, 0.14, d - 0.04);
         add(m['back']!, 0, f.height / 2, -d + 0.015, L, f.height, 0.03);
-        if (f.outer) add(m['frame']!, 0, f.height / 2, -d - 0.012, L, f.height, 0.02);
+        if (f.outer) {
+          // the back of the last shelf looks at the fruit: a green panel between two bands of silk
+          add(m['green']!, 0, f.height / 2, -d - 0.012, L, f.height, 0.02);
+          for (final (y, h) in [(f.height - 0.2, 0.36), (0.3, 0.3)]) {
+            b.add(tiled(L, h, 0.6), _atlas!, M.clone().multiply(at(0, y, -d - 0.025, 1, 1, 1, math.pi)));
+            add(m['gold']!, 0, y + (y > 1 ? -h / 2 : h / 2), -d - 0.02, L, 0.03, 0.03);
+          }
+          for (var u = -L / 2 + 1.2; u < L / 2; u += 1.2) {
+            add(m['rib']!, u, f.height / 2, -d - 0.02, 0.03, f.height - 0.8, 0.02);
+          }
+        }
         for (final e in [-1, 1]) {
           add(m['frame']!, e * (L / 2 + 0.02), f.height / 2 + 0.01, -d / 2, 0.04, f.height + 0.02, d);
+          b.add(three.PlaneGeometry(d, f.height), _endCache[(f.cat.id, f.aisle)]!, M.clone().multiply(at(e * (L / 2 + 0.043), f.height / 2, -d / 2, 1, 1, 1, e * math.pi / 2)));
           // white end-cap trim
           add(m['white']!, e * (L / 2 + 0.042), f.height / 2, 0.002, 0.006, f.height, 0.02);
         }
@@ -407,10 +510,10 @@ class World {
         for (var k = 0; k <= bays; k++) {
           add(m['frame']!, -L / 2 + (L / bays) * k, f.height / 2, -d + 0.05, 0.04, f.height, 0.06);
         }
-        // graphite header with a department line
+        // a header in the department's colour
         add(m['frame']!, 0, f.height + 0.02, -d / 2, L + 0.08, 0.04, d);
-        add(m['frame']!, 0, f.height + 0.14, -0.05, L + 0.08, 0.2, 0.05);
-        add(dept, 0, f.height + 0.05, -0.022, L + 0.08, 0.025, 0.006);
+        add(dept, 0, f.height + 0.14, -0.05, L + 0.08, 0.2, 0.05);
+        add(m['gold']!, 0, f.height + 0.05, -0.022, L + 0.08, 0.02, 0.008);
       case FaceKind.chiller:
         add(m['white']!, 0, 0.12, -d / 2, L, 0.24, d);
         add(m['coldBack']!, 0, f.height / 2, -d + 0.02, L, f.height, 0.04);
@@ -425,6 +528,11 @@ class World {
         add(m['white']!, 0, 0.3, 0.02, L - 0.12, 0.12, 0.04);
       case FaceKind.produce:
         add(m['wood']!, 0, 0.33, -d / 2, L, 0.66, d);
+        // planks, and a strip of silk under the crates
+        for (final y in const [0.13, 0.27, 0.41]) {
+          add(m['slat']!, 0, y, 0.001, L, 0.014, 0.004);
+        }
+        b.add(tiled(L, 0.1, 0.25), _atlas!, M.clone().multiply(at(0, 0.49, 0.004)));
         for (var k = 0; k < (L / f.bay).round(); k++) {
           final u = -L / 2 + f.bay * (k + 0.5);
           add(m['crate']!, u, 0.7, -d / 2, f.bay - 0.06, 0.08, d - 0.06);
@@ -437,10 +545,27 @@ class World {
   Future<void> _buildTills(Batch b) async {
     final box = three.BoxGeometry(1, 1, 1);
     final m = _mats!;
+    final screen = basic(0xffffff, map: three.Texture());
+    Future<void> drawScreen() async {
+      final old = screen.map;
+      screen.map = await drawTex(320, 224, (c) => tx.drawTillScreen(c, store.t('rc.hello')));
+      screen.needsUpdate = true;
+      old?.dispose();
+    }
+
+    await drawScreen();
+    _signs.add(drawScreen);
     for (final t in layout.tills) {
       final len = t.z0 - t.z1;
       final cz = (t.z0 + t.z1) / 2;
-      b.add(box, m['till']!, at(t.x, 0.42, cz, 0.7, 0.84, len));
+      b.add(box, m['till']!, at(t.x, 0.4, cz, 0.68, 0.8, len - 0.02));
+      b.add(box, m['top']!, at(t.x, 0.82, cz, 0.74, 0.04, len + 0.04));
+      // a strip of silk round the counter
+      b.add(tiled(len, 0.16, 0.3), _atlas!, at(t.x + 0.342, 0.68, cz, 1, 1, 1, math.pi / 2));
+      b.add(tiled(0.68, 0.16, 0.3), _atlas!, at(t.x, 0.68, t.z0 - 0.008, 1, 1, 1));
+      b.add(tiled(0.68, 0.16, 0.3), _atlas!, at(t.x, 0.68, t.z1 + 0.008, 1, 1, 1, math.pi));
+      b.add(box, m['gold']!, at(t.x, 0.59, cz, 0.69, 0.012, len));
+      b.add(three.PlaneGeometry(0.32, 0.224), screen, at(t.x + 0.267, 1.3, t.z0 - 0.35, 1, 1, 1, math.pi / 2));
       b.add(box, m['belt']!, at(t.x - 0.05, 0.85, cz - 0.25, 0.42, 0.02, len - 0.6));
       b.add(box, m['steel']!, at(t.x + 0.22, 0.86, t.z0 - 0.4, 0.2, 0.04, 0.5));
       b.add(box, m['steel']!, at(t.x + 0.25, 1.05, t.z0 - 0.35, 0.04, 0.4, 0.04));
@@ -454,7 +579,7 @@ class World {
       _root.add(cube);
     }
     final tl = layout.tills;
-    await _board(() => store.t('guide.tills').toUpperCase(), 4.2, 0.7, (tl.first.x + tl.last.x) / 2, 2.85, -5.2, 0, bg: 0x3b3b42, both: true);
+    await _board(() => store.t('guide.tills').toUpperCase(), 4.2, 0.7, (tl.first.x + tl.last.x) / 2, 2.85, -5.2, 0, bg: 0x17163f, fg: 0xf6b512, both: true);
     final door = layout.door;
     for (var k = 0; k < 6; k++) {
       b.add(box, m['basket']!, at(door.x0 - 0.6, 0.15 + k * 0.07, -0.7, 0.45, 0.06, 0.32));
@@ -522,7 +647,7 @@ class World {
       }
       tagMesh.frustumCulled = false;
       _root.add(tagMesh);
-      _visuals[pid] = _Visual(shape, geo, mat, mesh, instSlots, matrices, order, tagMat);
+      _visuals[pid] = _Visual(shape, geo, mat, mesh, instSlots, matrices, order, tagMat, tagMesh, slots);
     }
   }
 
@@ -541,12 +666,13 @@ class World {
                         ? r * 0.38
                         : r * 0.4;
         return three.LatheGeometry([
-          for (var i = 0; i <= 18; i++) three.Vector2(i == 0 || i == 18 ? 0.0001 : prof(i / 18), (i / 18) * h),
-        ], segments: 16);
+          for (final t in const [0.0, 0.03, 0.62, 0.7, 0.8, 0.9, 1.0]) three.Vector2(t == 0 || t == 1 ? 0.0001 : prof(t), t * h),
+          
+        ], segments: 10);
       case tx.Shape.fruit:
         // a slightly lumpy, squashed sphere; apples and the like get dimples at both poles
         final kind = tx.skinOf(p);
-        final g = three.SphereGeometry(w / 2, 22, 16);
+        final g = three.SphereGeometry(w / 2, 10, 7);
         final pos = g.getAttributeFromString('position');
         final arr = pos.array as Float32List;
         final r = w / 2;
@@ -568,14 +694,14 @@ class World {
         g.translate(0, w / 2, 0);
         return g;
       case tx.Shape.cake:
-        return three.CylinderGeometry(w / 2, w / 2, h, 32)..translate(0, h / 2, 0);
+        return three.CylinderGeometry(w / 2, w / 2, h, 18)..translate(0, h / 2, 0);
       case tx.Shape.loaf:
         return three.CapsuleGeometry(radius: h / 2, length: w - h, capSegments: 4, radialSegments: 10)
           ..rotateZ(math.pi / 2)
           ..scale(1, 1, dd / h)
           ..translate(0, h / 2, 0);
       case tx.Shape.flat:
-        return three.CylinderGeometry(w / 2, w / 2 * 0.94, h, 20)..translate(0, h / 2, 0);
+        return three.CylinderGeometry(w / 2, w / 2 * 0.94, h, 14)..translate(0, h / 2, 0);
       default:
         return three.BoxGeometry(w, h, dd)..translate(0, h / 2, 0);
     }
@@ -950,7 +1076,7 @@ class World {
   Future<three.Group> _buildTrolley() async {
     final g = three.Group();
     final b = Batch();
-    final wire = std(0xd4d8de, metalness: 0.85, roughness: 0.28);
+    final wire = std(0x9aa1ab, metalness: 0.85, roughness: 0.28);
     final redM = std(0xd8232a, roughness: 0.4);
     final dark = std(0x26262a, roughness: 0.6);
     final cyl = three.CylinderGeometry(1, 1, 1, 6);
@@ -1031,35 +1157,85 @@ class World {
   }
 
   /// The shopper's own arms and hands gripping the handle (trolley space: the eye is at z = +0.7).
+  /// An overhand grip: the back of the hand on top, jointed fingers over the far side of the bar,
+  /// the thumb under it; coat sleeves with soft folds.
   three.Group _buildHands() {
     final g = three.Group();
     final b = Batch();
-    final skin = std(0xe2b08c, roughness: 0.55);
-    final sleeve = std(0x2c3f5e, roughness: 0.8);
-    final cuff = std(0x1f2d44, roughness: 0.8);
-    void seg(List<double> a, List<double> c, double r, three.Material mat) {
-      final A = three.Vector3(a[0], a[1], a[2]);
-      final C = three.Vector3(c[0], c[1], c[2]);
-      final dir = C.clone().sub(A);
-      final len = dir.length;
-      final geo = three.CapsuleGeometry(radius: r, length: math.max(0.001, len), capSegments: 4, radialSegments: 10);
-      final q = three.Quaternion().setFromUnitVectors(up, dir.normalize());
-      final mid = three.Vector3((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2);
-      b.add(geo, mat, three.Matrix4().compose(mid, q, three.Vector3(1, 1, 1)));
+    final skin = std(0xb4805f, roughness: 0.6);
+    final nail = std(0xd9a99a, roughness: 0.3);
+    final coat = std(0x46506a, roughness: 0.9);
+    final rib = std(0x2a3142, roughness: 0.95);
+    three.Vector3 v3(double x, double y, double z) => three.Vector3(x, y, z);
+    three.Vector3 mix(three.Vector3 a, three.Vector3 c, double t) => a.clone()..lerp(c, t);
+    three.Matrix4 along(three.Vector3 a, three.Vector3 c) =>
+        three.Matrix4().compose(mix(a, c, 0.5), three.Quaternion().setFromUnitVectors(up, (c.clone().sub(a)).normalize()), v3(1, 1, 1));
+    void seg(three.Vector3 a, three.Vector3 c, double r, three.Material mat) => b.add(
+        three.CapsuleGeometry(radius: r, length: math.max(0.001, a.distanceTo(c)), capSegments: 4, radialSegments: 10), mat, along(a, c));
+    void ball(three.Vector3 p, double r, three.Material mat) => b.add(three.SphereGeometry(r, 12, 8), mat, at(p.x, p.y, p.z));
+
+    var fold = 7;
+    void sleeve(three.Vector3 a, three.Vector3 c, double r0, double r1) {
+      final len = a.distanceTo(c);
+      final geo = three.CylinderGeometry(r1, r0, len, 20, 16, true);
+      final arr = geo.getAttributeFromString('position').array as Float32List;
+      final ph = fold++;
+      for (var i = 0; i < arr.length; i += 3) {
+        final t = arr[i + 1] / len + 0.5;
+        final ang = math.atan2(arr[i + 2], arr[i]);
+        final w = 1 + 0.07 * math.sin(t * 19 + ph + math.sin(ang * 2 + ph) * 1.4) * math.sin(t * math.pi) + 0.03 * math.sin(ang * 3 + t * 7);
+        arr[i] *= w;
+        arr[i + 2] *= w;
+      }
+      geo.computeVertexNormals();
+      b.add(geo, coat, along(a, c));
     }
 
+    const by = 1.03, bz = 0.08; // the handle's axis
+    // a point around the bar: angle 0 on top, growing over the far side and under
+    three.Vector3 around(double x, double th, double r) => v3(x, by + math.cos(th) * r, bz - math.sin(th) * r);
     for (final sd in [-1.0, 1.0]) {
-      final hx = sd * 0.18;
-      seg([sd * 0.21, 1.4, 0.74], [sd * 0.26, 1.16, 0.5], 0.05, sleeve);
-      seg([sd * 0.26, 1.16, 0.5], [hx * 1.05, 1.075, 0.16], 0.043, sleeve);
-      seg([hx * 1.06, 1.078, 0.19], [hx * 1.04, 1.072, 0.15], 0.047, cuff);
-      seg([hx - 0.045, 1.062, 0.1], [hx + 0.045, 1.062, 0.1], 0.034, skin);
-      for (var f = 0; f < 4; f++) {
-        final fx = hx - 0.036 + f * 0.024;
-        seg([fx, 1.062, 0.075], [fx, 1.045, 0.052], 0.0125, skin);
-        seg([fx, 1.045, 0.052], [fx, 1.018, 0.06], 0.0115, skin);
+      final hx = sd * 0.19;
+      final wrist = v3(hx + sd * 0.008, 1.07, 0.175);
+      final elbow = v3(sd * 0.3, 1.16, 0.5);
+      sleeve(v3(sd * 0.25, 1.36, 0.7), elbow, 0.056, 0.052);
+      ball(elbow, 0.054, coat);
+      final cuffAt = mix(wrist, elbow, 0.12);
+      sleeve(elbow, cuffAt, 0.053, 0.048);
+      final cuffEnd = mix(wrist, elbow, 0.035);
+      b.add(three.CylinderGeometry(0.044, 0.047, cuffAt.distanceTo(cuffEnd), 18), rib, along(cuffEnd, cuffAt));
+      seg(mix(wrist, elbow, 0.08), wrist, 0.03, skin);
+      // the back of the hand, and the ball of the thumb under it
+      final front = around(hx, -0.3, 0.036);
+      final dir = front.clone().sub(wrist);
+      final len = dir.length;
+      final palmQ = three.Quaternion().setFromUnitVectors(v3(0, 0, -1), dir.normalize());
+      final sphere = three.SphereGeometry(1, 16, 12);
+      final mid = mix(wrist, front, 0.5);
+      b.add(sphere, skin, three.Matrix4().compose(v3(mid.x, mid.y - 0.004, mid.z), palmQ, v3(0.042, 0.015, len * 0.6)));
+      final heel = mix(wrist, front, 0.35);
+      b.add(sphere, skin, three.Matrix4().compose(v3(heel.x - sd * 0.026, heel.y - 0.016, heel.z), palmQ, v3(0.019, 0.017, 0.033)));
+      for (var k = 0; k < 4; k++) {
+        final fx = hx - sd * (1.5 - k) * 0.0215; // the index finger toward the middle of the bar
+        final back = const [0.004, 0.0, 0.003, 0.01][k];
+        final s = const [0.95, 1.0, 0.96, 0.8][k];
+        final r = const [0.0098, 0.0103, 0.0096, 0.0085][k];
+        final knuckle = around(fx, -0.3 - back * 8, 0.036 + back);
+        final j1 = around(fx, 0.75 * s + 0.1, 0.03);
+        final j2 = around(fx, 1.75 * s + 0.15, 0.029);
+        ball(knuckle, r, skin);
+        seg(knuckle, j1, r, skin);
+        seg(j1, j2, r * 0.93, skin);
+        seg(j2, around(fx, 2.35 * s + 0.2, 0.028), r * 0.85, skin);
+        ball(around(fx, 1.75 * s + 0.35, 0.031), r * 0.6, nail);
       }
-      seg([hx - sd * 0.05, 1.05, 0.1], [hx - sd * 0.075, 1.015, 0.075], 0.014, skin);
+      // the thumb: from the heel of the hand down and under the bar, toward the middle
+      final t0 = v3(wrist.x - sd * 0.03, wrist.y - 0.022, wrist.z - 0.022);
+      final t1 = v3(hx - sd * 0.044, 1.012, 0.112);
+      final t2 = v3(hx - sd * 0.048, 0.999, 0.097);
+      seg(t0, t1, 0.0125, skin);
+      seg(t1, t2, 0.0112, skin);
+      seg(t2, v3(hx - sd * 0.046, 0.996, 0.08), 0.0102, skin);
     }
     b.build(g);
     return g;
@@ -1218,9 +1394,20 @@ class World {
     camera.updateMatrixWorld();
     _moveTrolley(dt, x, z, yaw);
     _time += dt;
-    _decor?.update(_time, dt);
-    _outside?.update(_time, dt);
-    _shoppers?.update(dt, _time, Pt(x, z));
+    // draw only what is in the picture
+    final v = _view..set(x, z, yaw, pitch, camera.fov, camera.aspect);
+    for (final p in _visuals.values) {
+      final on = v.sees(p.cx, p.cz, p.r, 34);
+      p.mesh.visible = on;
+      p.tagMesh.visible = on && v.dist(p.cx, p.cz) - p.r < 9; // too small to read farther away
+    }
+    final o = _outside;
+    if (o != null) {
+      o.group.visible = v.seesStreet;
+      if (o.group.visible) o.update(_time, dt);
+    }
+    _decor?.update(_time, dt, v);
+    _shoppers?.update(dt, _time, Pt(x, z), v);
     for (var i = _anims.length - 1; i >= 0; i--) {
       final a = _anims[i];
       a.t += dt;

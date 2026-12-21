@@ -2,7 +2,7 @@
 
 Owner: **Abubakr** · branch `Mobile-Abubakr`
 
-The same 3D supermarket as the website in [../web](../web), as a Flutter app: walk the winter store, take goods off the shelves into the trolley, find things with search and the store map, pay at the till and get a receipt. Uzbek, Russian and English. Prices are shown in somoni, like the website.
+The same 3D supermarket as the website in [../web](../web), as a Flutter app: walk the winter store, take goods off the shelves into the trolley, find things with search and the store map, pay at the till and get a receipt. Tajik (first), Uzbek, Russian and English. Prices are shown in somoni, like the website.
 
 It is a port of the website's code, file for file:
 
@@ -11,12 +11,18 @@ It is a port of the website's code, file for file:
 | `world/layout.ts`, `path.ts`, `player.ts` | `world/layout.dart`, `path.dart`, `player.dart` |
 | `world/world.ts`, `decor.ts`, `outside.ts`, `shoppers.ts`, `util.ts` | `world/world.dart`, `decor.dart`, `outside.dart`, `shoppers.dart`, `util.dart` |
 | `world/textures.ts` (canvas drawings) | `world/textures.dart` (dart:ui drawings) |
+| `world/people.ts` | `world/people.dart` (one mesh per moving part, vertex colours) |
 | `world/map2d.ts` | `world/map2d.dart` |
+| `sound.ts` | `web/sound.js`, called from `sound_web.dart` |
 | `engine.ts` | `app.dart` |
 | `store.ts`, `api.ts`, `i18n.ts` | `store.dart`, `api.dart`, `i18n.dart` |
 | `ui/*.tsx` | `ui/hud.dart`, `panels.dart`, `checkout.dart`, `title.dart`, `kit.dart`, `icons.dart` |
 
-3D: [three_js](https://pub.dev/packages/three_js), a Dart port of three.js (the website uses three.js), so the scene is built the same way. Font: Rubik (`assets/fonts`, SIL Open Font License).
+3D: [three_js](https://pub.dev/packages/three_js), a Dart port of three.js (the website uses three.js), so the scene is built the same way. Fonts (`assets/fonts`, SIL Open Font License): Unbounded and Golos Text for the screens, Rubik for what is printed in the store.
+
+**Look:** atlas (adras) silk, night indigo, saffron and magenta, like the website. The same silk (`assets/img/atlas.png`) runs through the store: the band under the ceiling, banners, tills and shelf ends.
+
+**Speed:** `world/view.dart` decides what is in the picture; the rest is not drawn. In the browser `world/loop_web.dart` runs its own frame loop. Static pieces are merged per material (`Batch`).
 
 When the website changes, port the same change here.
 
@@ -45,9 +51,14 @@ Without `API_URL` the app uses `http://10.0.2.2:3000` on the Android emulator an
 | Basket · Search · Menu | buttons at the top right; the minimap opens the store map |
 | Pay | walk to the tills and tap "Till: pay", or Basket → Pay now |
 
+To run it in a browser: `flutter build web --dart-define=API_URL=…` and serve `build/web`.
+
+Every order goes to `POST /orders`; the backend then messages the admins in Telegram once it is set up ([../API_GUIDE.md](../API_GUIDE.md), "Telegram messages about new orders").
+
 With a keyboard: W A S D / arrows, Shift, E, Q, T (trolley), B, F, M, Enter, Esc, like the website.
 
 ## Not done yet
 
-- Sounds and the New Year song: the website synthesises them in the browser; the app gives a short vibration instead.
+- Sounds and the New Year songs play in the browser version only; the Android/iOS app gives a short vibration instead.
 - The website lights the store with a soft environment map; the app uses an extra ambient light.
+- From the newest website: the cake and meat counters, the denser shelves, the scanned people models and the 2D shop page.

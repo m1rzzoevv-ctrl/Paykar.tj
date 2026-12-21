@@ -19,15 +19,24 @@ class PanelHead extends StatelessWidget {
   final String? sub;
   final Widget? extra;
   final Color color;
-  const PanelHead(this.app, this.title, {super.key, this.sub, this.extra, this.color = K.red});
+  const PanelHead(this.app, this.title, {super.key, this.sub, this.extra, this.color = K.ind});
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    return Container(
+    return ColoredBox(
       color: color,
-      padding: EdgeInsets.fromLTRB(16, math.max(10, top), 12, 10),
-      constraints: const BoxConstraints(minHeight: 64),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        _bar(top),
+        const Selvedge(height: 10),
+      ]),
+    );
+  }
+
+  Widget _bar(double top) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(16, math.max(12, top), 12, 12),
+      constraints: const BoxConstraints(minHeight: 58),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         runSpacing: 4,
@@ -38,8 +47,8 @@ class PanelHead extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, style: rb(26, w: 800, italic: true, color: Colors.white, height: 1.1)),
-                  if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub!, style: rb(15, color: Colors.white))),
+                  Text(title, style: disp(22, w: 700, color: Colors.white, height: 1.1)),
+                  if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(sub!, style: body(14, color: K.onIndDim))),
                 ],
               ),
             ),
@@ -59,7 +68,7 @@ class PanelHead extends StatelessWidget {
 class Drawer2 extends StatelessWidget {
   final Widget child;
   final Color color;
-  const Drawer2({super.key, required this.child, this.color = K.paper});
+  const Drawer2({super.key, required this.child, this.color = K.silk});
   @override
   Widget build(BuildContext context) {
     return Align(
@@ -72,7 +81,7 @@ class Drawer2 extends StatelessWidget {
         child: Container(
           width: math.min(460, MediaQuery.sizeOf(context).width),
           height: double.infinity,
-          decoration: BoxDecoration(color: color, boxShadow: const [BoxShadow(color: Color(0x59140A05), blurRadius: 40, offset: Offset(-10, 0))]),
+          decoration: BoxDecoration(color: color, boxShadow: K.lift),
           child: child,
         ),
       ),
@@ -99,10 +108,9 @@ class Wide extends StatelessWidget {
         height: narrow ? size.height : (fit ? null : math.min(800, size.height - 48)),
         constraints: BoxConstraints(maxHeight: narrow ? size.height : size.height - 48),
         decoration: BoxDecoration(
-          color: K.paper,
-          borderRadius: narrow ? null : BorderRadius.circular(8),
-          border: narrow ? null : Border.all(color: K.red, width: 3),
-          boxShadow: const [BoxShadow(color: Color(0x73140A05), blurRadius: 60, offset: Offset(0, 18))],
+          color: K.silk,
+          borderRadius: narrow ? null : BorderRadius.circular(16),
+          boxShadow: K.lift,
         ),
         clipBehavior: Clip.antiAlias,
         child: child,
@@ -133,22 +141,26 @@ class BasketPanel extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
               children: [
-                Ticket(
-                  color: Colors.white,
-                  notch: 11,
-                  shadow: const [BoxShadow(color: Color(0x333C2814), blurRadius: 7, offset: Offset(0, 3))],
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
-                  child: Row(children: [
-                    Price(s, 0, size: 52),
-                    const SizedBox(width: 22),
-                    Expanded(child: Text(s.t('basket.empty'), style: rb(20, w: 600, height: 1.2))),
+                Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(color: K.ind, borderRadius: BorderRadius.circular(12)),
+                  child: Column(children: [
+                    const Selvedge(height: 9),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+                      child: Row(children: [
+                        Price(s, 0, size: 36, color: K.saf, unitColor: K.onIndDim),
+                        const SizedBox(width: 18),
+                        Expanded(child: Text(s.t('basket.empty'), style: disp(16, color: K.onInd, height: 1.3))),
+                      ]),
+                    ),
                   ]),
                 ),
                 const SizedBox(height: 14),
-                Text(s.t('basket.emptyHint'), style: rb(16)),
+                Text(s.t('basket.emptyHint'), style: body(16)),
                 if (offers.isNotEmpty) ...[
                   const SizedBox(height: 28),
-                  Text(s.t('basket.offers'), style: rb(18, w: 700, italic: true, height: 1.2)),
+                  Text(s.t('basket.offers'), style: disp(15, w: 600, color: K.ind)),
                   const SizedBox(height: 6),
                   for (final p in offers)
                     InkWell(
@@ -161,17 +173,17 @@ class BasketPanel extends StatelessWidget {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(p.name, style: rb(16, w: 700, height: 1.25)),
+                                Text(p.name, style: body(16, w: 700, height: 1.25)),
                                 Text.rich(TextSpan(children: [
-                                  TextSpan(text: '${money(p.price)} ', style: rb(16, height: 1.25)),
-                                  TextSpan(text: money(p.oldPrice!), style: struck(rb(16, color: K.dim, height: 1.25))),
+                                  TextSpan(text: '${money(p.price)} ', style: body(16, height: 1.25)),
+                                  TextSpan(text: money(p.oldPrice!), style: struck(body(16, color: K.dim, height: 1.25))),
                                 ])),
                               ]),
                             ),
-                            const Ico('way', color: K.red),
+                            const Ico('way', color: K.mag),
                           ]),
                         ),
-                        const Dashed(),
+                        const Rule(),
                       ]),
                     ),
                 ],
@@ -190,28 +202,25 @@ class BasketPanel extends StatelessWidget {
             children: [for (final l in lines) _line(context, l.p, l.q)],
           ),
         ),
+        const Selvedge(),
         Container(
-          padding: EdgeInsets.fromLTRB(22, 14, 22, 16 + bottom),
-          decoration: const BoxDecoration(
-            color: K.cream,
-            border: Border(top: BorderSide(color: K.line)),
-            boxShadow: [BoxShadow(color: Color(0x123C2814), blurRadius: 24, offset: Offset(0, -10))],
-          ),
+          padding: EdgeInsets.fromLTRB(22, 16, 22, 16 + bottom),
+          color: K.ind,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (sums.saved > 0) ...[
-                _row(s.t('basket.sub'), money(sums.sub), rb(16)),
-                _row(s.t('basket.saved'), '−${money(sums.saved)}', rb(16, w: 600, color: const Color(0xFFA21219))),
+                _row(s.t('basket.sub'), money(sums.sub), body(15, color: K.onIndDim)),
+                _row(s.t('basket.saved'), '−${money(sums.saved)}', body(15, w: 600, color: K.pink)),
               ],
               const SizedBox(height: 8),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text(s.t('basket.total'), style: rb(22, w: 700, italic: true)),
+                  Text(s.t('basket.total'), style: disp(17, color: K.onInd)),
                   const Spacer(),
-                  Price(s, sums.total, size: 42),
+                  Price(s, sums.total, size: 32, color: K.saf, unitColor: K.onIndDim),
                 ],
               ),
               const SizedBox(height: 16),
@@ -221,8 +230,8 @@ class BasketPanel extends StatelessWidget {
                 alignment: WrapAlignment.center,
                 spacing: 20,
                 children: [
-                  LinkBtn(s.t('basket.pay'), icon: 'till', onTap: () => app.open(PanelName.till)),
-                  LinkBtn(s.t('basket.clear'), icon: 'trash', onTap: s.clear),
+                  LinkBtn(s.t('basket.pay'), icon: 'till', color: K.saf, onTap: () => app.open(PanelName.till)),
+                  LinkBtn(s.t('basket.clear'), icon: 'trash', color: K.saf, onTap: s.clear),
                 ],
               ),
             ],
@@ -246,17 +255,18 @@ class BasketPanel extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ProductPic(s, p),
+            ProductPic(s, p, plate: K.silk2),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(p.name, style: rb(16, w: 600, height: 1.2)),
-                  if (meta.isNotEmpty) Text(meta, style: rb(14, color: K.dim)),
+                  Text(p.name, style: body(16, w: 600, height: 1.2)),
+                  if (meta.isNotEmpty) Text(meta, style: body(14, color: K.dim)),
                   Text.rich(TextSpan(children: [
-                    TextSpan(text: '${money(p.price)} ${s.t('cur')}${p.unit == 'kg' ? '/${s.t('unit.kg')}' : ''}', style: rb(14, color: K.dim)),
-                    if (p.sale) TextSpan(text: '  ${money(p.oldPrice!)}', style: struck(rb(14, color: K.dim))),
+                    TextSpan(text: '${money(p.price)} ${s.t('cur')}${p.unit == 'kg' ? '/${s.t('unit.kg')}' : ''}', style: body(14, color: K.dim)),
+                    if (p.sale) const TextSpan(text: '   '),
+                    if (p.sale) TextSpan(text: money(p.oldPrice!), style: struck(body(14, color: K.dim))),
                   ])),
                   const SizedBox(height: 6),
                   Row(children: [
@@ -271,7 +281,7 @@ class BasketPanel extends StatelessWidget {
                             },
                     ),
                     const Spacer(),
-                    Text(money(p.price * q), style: rb(20, w: 700, italic: true)),
+                    Text(money(p.price * q), style: disp(17, w: 600)),
                   ]),
                   LinkBtn(s.t('basket.back'), small: true, onTap: () => s.remove(p.id, q)),
                 ],
@@ -280,7 +290,7 @@ class BasketPanel extends StatelessWidget {
           ],
         ),
       ),
-      const Dashed(),
+      const Rule(),
     ]);
   }
 }
@@ -297,16 +307,16 @@ class Stepper2 extends StatelessWidget {
           onTap: f,
           child: Opacity(
             opacity: f == null ? 0.4 : 1,
-            child: const SizedBox(width: 38, height: 38).withChild(Center(child: Ico(icon, size: 18, stroke: 2.6))),
+            child: const SizedBox(width: 38, height: 38).withChild(Center(child: Ico(icon, size: 18, color: K.ind))),
           ),
         );
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF8D8071), width: 1.5)),
+      decoration: BoxDecoration(color: K.silk, borderRadius: pill, border: Border.all(color: K.ind, width: 2)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         b('minus', onMinus),
         ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 40),
-          child: Text(label, textAlign: TextAlign.center, style: rb(16, w: 600)),
+          child: Text(label, textAlign: TextAlign.center, style: disp(13, color: K.ind)),
         ),
         b('plus', onPlus),
       ]),
@@ -369,18 +379,18 @@ class _SearchPanelState extends State<SearchPanel> {
         onTap: () => setState(() => _cat = _cat == id ? null : id),
         child: Container(
           constraints: const BoxConstraints(minHeight: 36),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+          padding: EdgeInsets.fromLTRB(color == null ? 16 : 8, 5, 16, 5),
           decoration: BoxDecoration(
-            color: on ? K.rail : Colors.white,
-            borderRadius: corners(10, 17),
-            border: on ? null : Border.all(color: const Color(0xFFB9AB98), width: 1.5),
+            color: on ? K.ind : Colors.white,
+            borderRadius: pill,
+            border: Border.all(color: on ? K.ind : K.line, width: 2),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (color != null) ...[
-              Container(width: 9, height: 18, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+              Container(width: 16, height: 16, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
               const SizedBox(width: 8),
             ],
-            Text(label, style: rb(15, w: on ? 600 : 400, color: on ? Colors.white : K.ink, height: 1.2)),
+            Text(label, style: body(14, w: on ? 600 : 400, color: on ? K.onInd : K.ink, height: 1.2)),
           ]),
         ),
       );
@@ -393,18 +403,18 @@ class _SearchPanelState extends State<SearchPanel> {
           s.t('search.title'),
           extra: Container(
             margin: const EdgeInsets.only(top: 6),
-            padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+            padding: const EdgeInsets.fromLTRB(16, 0, 6, 0),
+            decoration: const BoxDecoration(color: Colors.white, borderRadius: pill),
             child: Row(children: [
-              const Ico('search'),
+              const Ico('search', color: K.ind),
               const SizedBox(width: 8),
               Expanded(
                 child: TextField(
                   controller: _field,
                   autofocus: false,
                   onChanged: (_) => setState(() {}),
-                  style: rb(16),
-                  decoration: InputDecoration(border: InputBorder.none, hintText: s.t('search.ph'), hintStyle: rb(16, color: K.dim)),
+                  style: body(16),
+                  decoration: InputDecoration(border: InputBorder.none, hintText: s.t('search.ph'), hintStyle: body(16, color: K.dim)),
                 ),
               ),
             ]),
@@ -426,12 +436,12 @@ class _SearchPanelState extends State<SearchPanel> {
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 12, bottom: 6),
-                child: Text(found.isNotEmpty ? s.t('search.found', {'n': found.length}) : s.t('search.none'), style: rb(15, color: K.dim)),
+                child: Text(found.isNotEmpty ? s.t('search.found', {'n': found.length}) : s.t('search.none'), style: body(15, color: K.dim)),
               ),
               Expanded(
                 child: GridView.builder(
                   padding: const EdgeInsets.fromLTRB(4, 10, 4, 20),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: 18, crossAxisSpacing: 16, mainAxisExtent: 214),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: 18, crossAxisSpacing: 16, mainAxisExtent: 212),
                   itemCount: math.min(120, found.length),
                   itemBuilder: (context, i) => _item(found[i].p),
                 ),
@@ -448,36 +458,35 @@ class _SearchPanelState extends State<SearchPanel> {
     final s = app.store;
     final q = s.qty(p.id);
     final color = s.colorFor(p.categoryId);
-    return Ticket(
-      color: p.sale ? K.yellow : K.paper,
-      notch: 9,
-      shadow: const [BoxShadow(color: Color(0x333C2814), blurRadius: 7, offset: Offset(0, 3))],
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: p.sale ? K.magLine : K.line, width: 2)),
+      decoration: BoxDecoration(color: p.sale ? K.magL : Colors.white, borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Container(
-          height: 25,
-          margin: const EdgeInsets.symmetric(horizontal: -6),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          height: 28,
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.centerLeft,
-          decoration: BoxDecoration(color: color, borderRadius: const BorderRadius.vertical(top: Radius.circular(6))),
-          child: Text(catName(s.catById[p.categoryId], s.lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: rb(14, w: 700, italic: true, color: Colors.white, height: 1)),
+          color: color,
+          child: Text(catName(s.catById[p.categoryId], s.lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: disp(11, color: Colors.white, height: 1)),
         ),
-        const SizedBox(height: 8),
+        Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(14, 8, 14, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           ProductPic(s, p),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (p.brand.isNotEmpty) Text(p.brand, style: rb(14, color: K.dim, height: 1.2)),
-              Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: rb(16, w: 600, height: 1.2)),
-              Text(p.size, style: rb(14, color: K.dim, height: 1.2)),
+              if (p.brand.isNotEmpty) Text(p.brand, style: body(14, color: K.dim, height: 1.2)),
+              Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: body(16, w: 600, height: 1.2)),
+              Text(p.size, style: body(14, color: K.dim, height: 1.2)),
             ]),
           ),
         ]),
         const SizedBox(height: 8),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Price(s, p.price, size: 24, unit: p.unit),
-          if (p.sale) ...[const SizedBox(width: 10), Text(money(p.oldPrice!), style: struck(rb(15, color: K.dim)))],
+          Price(s, p.price, size: 20, unit: p.unit, color: p.sale ? K.magD : K.ind, unitColor: K.dim),
+          if (p.sale) ...[const SizedBox(width: 10), Text(money(p.oldPrice!), style: struck(body(15, color: K.dim)))],
         ]),
         const Spacer(),
         Row(children: [
@@ -498,14 +507,15 @@ class _SearchPanelState extends State<SearchPanel> {
                     height: 22,
                     padding: const EdgeInsets.symmetric(horizontal: 5),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: K.yellow, borderRadius: BorderRadius.circular(11)),
-                    child: Text('$q', style: rb(13, height: 1)),
+                    decoration: const BoxDecoration(color: K.mag, borderRadius: pill),
+                    child: Text('$q', style: body(12, w: 700, color: Colors.white, height: 1)),
                   )
                 : null,
           ),
           const Spacer(),
-          Flexible(child: LinkBtn(s.t('search.route'), icon: 'way', onTap: () => app.routeTo(ToProduct(p.id)))),
+          Flexible(flex: 6, child: LinkBtn(s.t('search.route'), icon: 'way', small: true, onTap: () => app.routeTo(ToProduct(p.id)))),
         ]),
+        ]))),
       ]),
     );
   }
@@ -526,9 +536,9 @@ class MapPanel extends StatelessWidget {
     final items = <Widget>[];
     for (final d in l.depts) {
       if (d.faces.isEmpty) continue;
-      items.add(_item(Color(0xFF000000 | d.color), Text('${d.num}', style: rb(13, w: 700, height: 1)), catName(d.cat, s.lang), () => app.routeTo(ToDept(d.cat.id))));
+      items.add(_item(Color(0xFF000000 | d.color), Text('${d.num}', style: body(13, w: 700, height: 1)), catName(d.cat, s.lang), () => app.routeTo(ToDept(d.cat.id))));
     }
-    items.add(_item(K.rail, const Ico('till', size: 16), s.t('map.tills'), () => app.routeTo(const ToTills())));
+    items.add(_item(K.ind, const Ico('till', size: 16), s.t('map.tills'), () => app.routeTo(const ToTills())));
 
     final room = LayoutBuilder(builder: (context, c) {
       final aspect = l.W / l.D;
@@ -560,11 +570,11 @@ class MapPanel extends StatelessWidget {
               height: 28,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: K.paper,
-                borderRadius: corners(7, 11),
+                color: Colors.white,
+                borderRadius: pill,
                 boxShadow: [BoxShadow(color: Color(0xFF000000 | d.color), spreadRadius: 3), const BoxShadow(color: Color(0x66000000), blurRadius: 4, offset: Offset(0, 1))],
               ),
-              child: Text('${d.num}', style: rb(14, w: 700, height: 1)),
+              child: Text('${d.num}', style: body(13, w: 700, color: K.ind, height: 1)),
             ),
           ),
         ));
@@ -575,7 +585,7 @@ class MapPanel extends StatelessWidget {
         child: Container(
           width: w,
           height: h,
-          decoration: const BoxDecoration(boxShadow: [BoxShadow(color: K.rail, spreadRadius: 4)]),
+          decoration: const BoxDecoration(boxShadow: [BoxShadow(color: K.saf, spreadRadius: 6), BoxShadow(color: K.ind, spreadRadius: 4)]),
           child: Stack(clipBehavior: Clip.none, children: [
             Positioned.fill(child: CustomPaint(painter: _MapPainter(app, plan, k, S))),
             ...pins,
@@ -584,16 +594,16 @@ class MapPanel extends StatelessWidget {
               top: tillO.dy,
               child: FractionalTranslation(
                 translation: const Offset(-0.5, -0.5),
-                child: GestureDetector(onTap: () => app.routeTo(const ToTills()), child: _nameTag(const Ico('till', size: 18), s.t('map.tills'), K.paper, K.ink)),
+                child: GestureDetector(onTap: () => app.routeTo(const ToTills()), child: _nameTag(const Ico('till', size: 18, color: K.saf), s.t('map.tills'), K.ind, K.onInd)),
               ),
             ),
             Positioned(
               left: doorO.dx,
               top: doorO.dy,
-              child: FractionalTranslation(translation: const Offset(-0.5, -0.5), child: _nameTag(null, s.t('map.entrance'), K.green, Colors.white)),
+              child: FractionalTranslation(translation: const Offset(-0.75, -0.5), child: _nameTag(null, s.t('map.entrance'), K.eme, Colors.white)),
             ),
             ValueListenableBuilder<int>(
-              valueListenable: app.frameTick,
+              valueListenable: app.miniTick,
               builder: (context, _, _) {
                 final o = pct(app.player.x, app.player.z);
                 return Positioned(
@@ -601,11 +611,11 @@ class MapPanel extends StatelessWidget {
                   top: o.dy - 11,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xD9FFFDF8), borderRadius: BorderRadius.circular(8)),
+                    decoration: const BoxDecoration(color: Color(0xE0FFFAFD), borderRadius: pill),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Ico('arrow', size: 14, fill: true),
+                      const Ico('arrow', size: 14, fill: true, color: K.ind),
                       const SizedBox(width: 7),
-                      Text(s.t('map.you'), style: rb(13, w: 600)),
+                      Text(s.t('map.you'), style: body(13, w: 600, color: K.ind)),
                     ]),
                   ),
                 );
@@ -637,12 +647,12 @@ class MapPanel extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: corners(8, 14),
-          boxShadow: const [BoxShadow(color: Color(0x33000000), spreadRadius: 1), BoxShadow(color: Color(0x59140A05), blurRadius: 6, offset: Offset(0, 2))],
+          borderRadius: pill,
+          boxShadow: K.lift,
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[icon, const SizedBox(width: 8)],
-          Text(text, style: rb(15, w: 600, color: fg, height: 1.1)),
+          Text(text, style: body(15, w: 600, color: fg, height: 1.1)),
         ]),
       );
 
@@ -655,17 +665,17 @@ class MapPanel extends StatelessWidget {
             child: Row(children: [
               Container(
                 width: 28,
-                height: 26,
+                height: 28,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(borderRadius: corners(7, 11), border: Border.all(color: c, width: 2.5)),
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c, width: 2)),
                 child: badge,
               ),
               const SizedBox(width: 10),
-              Expanded(child: Text(label, style: rb(15, height: 1.15))),
-              const Ico('way', size: 18, color: K.red),
+              Expanded(child: Text(label, style: body(15, height: 1.15))),
+              const Ico('way', size: 18, color: K.mag),
             ]),
           ),
-          const Dashed(),
+          const Rule(),
         ]),
       );
 }
@@ -675,7 +685,7 @@ class _MapPainter extends CustomPainter {
   final ui.Picture plan;
   final double k;
   final double s;
-  _MapPainter(this.app, this.plan, this.k, this.s) : super(repaint: app.frameTick);
+  _MapPainter(this.app, this.plan, this.k, this.s) : super(repaint: app.miniTick);
   @override
   void paint(Canvas c, Size size) {
     final Layout l = app.lay!;
@@ -703,38 +713,38 @@ class MenuPanel extends StatelessWidget {
     final st = s.settings;
     final c = s.customer;
     final orders = s.orders.take(5).toList();
-    Widget h3(String t) => Padding(padding: const EdgeInsets.only(top: 20, bottom: 8), child: Text(t, style: rb(18, w: 700, italic: true, height: 1.2)));
+    Widget h3(String t) => Padding(padding: const EdgeInsets.only(top: 20, bottom: 8), child: Text(t, style: disp(15, w: 600, color: K.ind)));
     Widget slider(String label, double v, double min, double max, String Function(double) fmt, void Function(double) set) => Column(children: [
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Row(children: [Expanded(child: Text(label, style: rb(16))), Text(fmt(v), style: rb(16, w: 600))]),
+            child: Row(children: [Expanded(child: Text(label, style: body(16))), Text(fmt(v), style: body(16, w: 600))]),
           ),
           SliderTheme(
             data: SliderThemeData(
-              activeTrackColor: K.red,
-              inactiveTrackColor: const Color(0xFFD3C5B0),
-              thumbColor: Colors.white,
-              overlayColor: K.red.withValues(alpha: 0.1),
+              activeTrackColor: K.mag,
+              inactiveTrackColor: K.line,
+              thumbColor: K.saf,
+              overlayColor: K.saf.withValues(alpha: 0.2),
               trackHeight: 8,
             ),
             child: Slider(value: v.clamp(min, max), min: min, max: max, onChanged: set),
           ),
-          const Dashed(),
+          const Rule(),
         ]);
     final ctl = <(Widget, String)>[
-      (const Ico('hand', color: K.red), 'ctl.stick'),
-      (const Ico('hand', color: K.red), 'ctl.drag'),
-      (const Ico('basket', color: K.red), 'ctl.tap'),
-      (const Ico('minus', color: K.red), 'ctl.put'),
-      (const Ico('basket', color: K.red), 'ctl.basket'),
-      (const Ico('search', color: K.red), 'ctl.search'),
-      (const Ico('map', color: K.red), 'ctl.map'),
-      (const Ico('till', color: K.red), 'ctl.till'),
+      (const Ico('hand', color: K.mag), 'ctl.stick'),
+      (const Ico('hand', color: K.mag), 'ctl.drag'),
+      (const Ico('basket', color: K.mag), 'ctl.tap'),
+      (const Ico('minus', color: K.mag), 'ctl.put'),
+      (const Ico('basket', color: K.mag), 'ctl.basket'),
+      (const Ico('search', color: K.mag), 'ctl.search'),
+      (const Ico('map', color: K.mag), 'ctl.map'),
+      (const Ico('till', color: K.mag), 'ctl.till'),
     ];
     final a = Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.t('menu.lang'), style: rb(18, w: 700, italic: true, height: 1.2)),
+        Text(s.t('menu.lang'), style: disp(15, w: 600, color: K.ind)),
         const SizedBox(height: 8),
         LangSwitch(s, light: true),
         h3(s.t('menu.settings')),
@@ -744,19 +754,19 @@ class MenuPanel extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(children: [
-                Expanded(child: Text(s.t('menu.sound'), style: rb(16))),
+                Expanded(child: Text(s.t('menu.sound'), style: body(16))),
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 120),
                   width: 50,
                   height: 28,
                   padding: const EdgeInsets.all(3),
                   alignment: st.sound ? Alignment.centerRight : Alignment.centerLeft,
-                  decoration: BoxDecoration(color: st.sound ? K.red : const Color(0xFF857A70), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: st.sound ? K.eme : const Color(0xFF8B84A0), borderRadius: BorderRadius.circular(14)),
                   child: Container(width: 22, height: 22, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
                 ),
               ]),
             ),
-            const Dashed(),
+            const Rule(),
           ]),
         ),
         slider(s.t('menu.sens'), st.sens, 0.3, 2, (v) => '${v.toStringAsFixed(1)}×', (v) => s.setSetting(sens: (v * 10).round() / 10)),
@@ -766,15 +776,15 @@ class MenuPanel extends StatelessWidget {
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(c.fullName, style: rb(16, w: 700)),
-                Text(c.phone, style: rb(15)),
+                Text(c.fullName, style: body(16, w: 700)),
+                Text(c.phone, style: body(15)),
               ]),
             ),
             LinkBtn(s.t('menu.forget'), onTap: () => s.setCustomer(null)),
           ]),
         ],
         h3(s.t('menu.orders')),
-        if (orders.isEmpty) Text(s.t('menu.noOrders'), style: rb(14, color: K.dim)),
+        if (orders.isEmpty) Text(s.t('menu.noOrders'), style: body(14, color: K.dim)),
         for (final o in orders)
           InkWell(
             onTap: () => app.showReceipt(o),
@@ -782,31 +792,31 @@ class MenuPanel extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 7),
                 child: Row(children: [
-                  Text('№ ${o.id}', style: rb(15, w: 700)),
+                  Text('№ ${o.id}', style: body(15, w: 700)),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(_date(o.savedAt), style: rb(15))),
-                  Text('${money(o.total)} ${s.t('cur')}', style: rb(15)),
+                  Expanded(child: Text(_date(o.savedAt), style: body(15))),
+                  Text('${money(o.total)} ${s.t('cur')}', style: body(15)),
                 ]),
               ),
-              const Dashed(),
+              const Rule(),
             ]),
           ),
       ]),
     );
     final b = Container(
-      color: K.cream,
+      color: K.silk2,
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.t('menu.keys'), style: rb(18, w: 700, italic: true, height: 1.2)),
+        Text(s.t('menu.keys'), style: disp(15, w: 600, color: K.ind)),
         const SizedBox(height: 8),
         for (final (icon, key) in ctl)
           Column(children: [
             Container(
               constraints: const BoxConstraints(minHeight: 37),
               padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(children: [SizedBox(width: 40, child: icon), Expanded(child: Text(s.t(key), style: rb(15, height: 1.2)))]),
+              child: Row(children: [SizedBox(width: 40, child: icon), Expanded(child: Text(s.t(key), style: body(15, height: 1.2)))]),
             ),
-            const Dashed(color: Color(0xFFD3C5B0)),
+            const Rule(),
           ]),
         const SizedBox(height: 14),
         LinkBtn(s.t('menu.reload'), icon: 'reload', onTap: app.reload),
@@ -827,15 +837,15 @@ class MenuPanel extends StatelessWidget {
           ),
         ),
         Container(
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: K.line))),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: K.line, width: 2))),
           padding: EdgeInsets.fromLTRB(24, 14, 24, 14 + bottom),
           child: Flex(
             direction: narrow ? Axis.vertical : Axis.horizontal,
             crossAxisAlignment: narrow ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
             children: [
-              if (narrow) Text(s.t('menu.note'), style: rb(13, color: K.dim, height: 1.4)) else Expanded(child: Text(s.t('menu.note'), style: rb(13, color: K.dim, height: 1.4))),
+              if (narrow) Text(s.t('menu.note'), style: body(13, color: K.dim, height: 1.4)) else Expanded(child: Text(s.t('menu.note'), style: body(13, color: K.dim, height: 1.4))),
               const SizedBox(width: 24, height: 12),
-              Btn(s.t('menu.continue'), large: true, onTap: app.close),
+              Btn(s.t('menu.continue'), large: true, expand: narrow, onTap: app.close),
             ],
           ),
         ),
@@ -850,23 +860,9 @@ class MenuPanel extends StatelessWidget {
   }
 
   Future<void> _editServer(BuildContext context) async {
-    final s = app.store;
-    final c = TextEditingController(text: s.api.baseUrl);
-    final v = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: K.paper,
-        title: Text(s.t('menu.server'), style: rb(20, w: 700, italic: true)),
-        content: TextField(controller: c, keyboardType: TextInputType.url, style: rb(16), decoration: const InputDecoration(hintText: 'https://…')),
-        actions: [
-          LinkBtn(s.t('menu.cancel'), onTap: () => Navigator.pop(ctx)),
-          Btn(s.t('menu.save'), small: true, onTap: () => Navigator.pop(ctx, c.text)),
-        ],
-      ),
-    );
-    if (v != null) {
-      s.setApiUrl(v);
-      await app.reload();
-    }
+    final v = await askServer(context, app.store);
+    if (v == null) return;
+    app.store.setApiUrl(v);
+    await app.reload();
   }
 }

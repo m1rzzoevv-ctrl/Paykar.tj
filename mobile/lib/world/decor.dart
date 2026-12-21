@@ -3,11 +3,13 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/painting.dart' show Color, Paint, Rect;
+import 'package:flutter/painting.dart' show Color, Offset, Paint, Rect;
 import 'package:three_js/three_js.dart' as three;
 
 import 'layout.dart' hide Rect;
+import 'people.dart';
 import 'util.dart';
+import 'view.dart';
 
 void _ceilingTile(ui.Canvas c) {
   // one 60 cm open-cell ceiling tile: a dark grid with a lighter void behind
@@ -16,21 +18,32 @@ void _ceilingTile(ui.Canvas c) {
   const s = 256 / n;
   for (var i = 0; i < n; i++) {
     for (var j = 0; j < n; j++) {
-      c.drawRect(Rect.fromLTWH(i * s + 2, j * s + 2, s - 4, s - 4), Paint()..color = (i + j).isOdd ? const Color(0xFFD4D2CD) : const Color(0xFFCFCCC6));
+      c.drawRect(Rect.fromLTWH(i * s + 2, j * s + 2, s - 4, s - 4), Paint()..color = (i + j).isOdd ? const Color(0xFF8E8A84) : const Color(0xFF87837D));
     }
   }
   c.drawRect(const Rect.fromLTWH(0, 0, 256, 5), Paint()..color = const Color(0xFF26262A));
   c.drawRect(const Rect.fromLTWH(0, 0, 5, 256), Paint()..color = const Color(0xFF26262A));
 }
 
+/// The soft reflection of a lamp on polished tiles.
+void _lampShine(ui.Canvas c) {
+  const r = Rect.fromLTWH(0, 0, 64, 128);
+  c.saveLayer(r, Paint());
+  c.drawRect(r, Paint()..shader = ui.Gradient.linear(Offset.zero, const Offset(64, 0), const [Color(0x00FFFFFF), Color(0x66FFFFFF), Color(0xFFFFFFFF), Color(0x66FFFFFF), Color(0x00FFFFFF)], const [0, 0.3, 0.5, 0.7, 1]));
+  c.drawRect(r, Paint()
+    ..blendMode = ui.BlendMode.dstIn
+    ..shader = ui.Gradient.linear(Offset.zero, const Offset(0, 128), const [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)], const [0, 0.25, 0.75, 1]));
+  c.restore();
+}
+
 class Decor {
   final three.Group group;
-  final List<void Function(double t, double dt)> _updates;
+  final List<void Function(double t, double dt, View v)> _updates;
   final void Function(int?) _setScanning;
   Decor(this.group, this._updates, this._setScanning);
-  void update(double t, double dt) {
+  void update(double t, double dt, View v) {
     for (final u in _updates) {
-      u(t, dt);
+      u(t, dt, v);
     }
   }
 
@@ -43,7 +56,7 @@ Future<Decor> buildDecor(Layout l) async {
   final b = Batch();
   final W = l.W, D = l.D, H = l.H;
   final box = three.BoxGeometry(1, 1, 1);
-  final updates = <void Function(double, double)>[];
+  final updates = <void Function(double, double, View)>[];
 
   // ---- grid ceiling ----
   final ct = await drawTex(256, 256, _ceilingTile, repeat: true);
@@ -56,10 +69,17 @@ Future<Decor> buildDecor(Layout l) async {
   // ---- long linear LED lamps, in rows along the aisles ----
   final led = basic(0xffffff);
   final ledHousing = std(0xe9e9ec, roughness: 0.4);
-  for (var x = 2.4; x < W - 1; x += 4.1) {
+  final shine = basic(0xfff0d6, map: await drawTex(64, 128, _lampShine), transparent: true, opacity: 0.34, depthWrite: false);
+  final shineGeo = three.PlaneGeometry(1, 1)..rotateX(-math.pi / 2);
+  final lampX = [for (final a in l.aisles) a.x];
+  for (var x = (lampX.isEmpty ? 0.0 : lampX.last) + 4.0; x < W - 1; x += 4) {
+    lampX.add(x);
+  }
+  for (final x in lampX) {
     for (var z = -2.8; z > -D + 2.2; z -= 4.2) {
       b.add(box, ledHousing, at(x, H - 0.33, z, 0.14, 0.05, 3.0));
       b.add(box, led, at(x, H - 0.36, z, 0.1, 0.012, 2.95));
+      b.add(shineGeo, shine, at(x, 0.007, z, 1.5, 1, 4.1));
       for (final dz in [-1.2, 1.2]) {
         b.add(box, ledHousing, at(x, H - 0.17, z + dz, 0.008, 0.32, 0.008));
       }
@@ -103,7 +123,7 @@ Future<Decor> buildDecor(Layout l) async {
     }
   }
   final stars = three.InstancedMesh(starGeo, starMat, spots.length);
-  const starCols = [0xf2c23a, 0xf2c23a, 0xd8232a, 0xe8e8ee, 0x2f8f4a];
+  const starCols = [0xf6b512, 0xf6b512, 0xc8126a, 0xe8e8ee, 0xf6b512];
   for (var i = 0; i < spots.length; i++) {
     final s = spots[i];
     stars.setColorAt(i, lin(starCols[i % starCols.length]));
@@ -117,7 +137,9 @@ Future<Decor> buildDecor(Layout l) async {
   final m4 = three.Matrix4();
   final pos = three.Vector3();
   final scl = three.Vector3();
-  updates.add((t, dt) {
+  var starN = 0;
+  updates.add((t, dt, v) {
+    if (starN++ % 3 != 0) return; // they turn slowly
     for (var i = 0; i < spots.length; i++) {
       final s = spots[i];
       e.set(math.sin(t * 0.7 + s.ph) * 0.12, s.ph + t * s.sp, 0);
@@ -142,7 +164,7 @@ Future<Decor> buildDecor(Layout l) async {
       pts.add(p);
     }
     final curve = three.CatmullRomCurve3(points: pts);
-    b.add(three.TubeGeometry(curve, n * 3, 0.055, 6, false), green, three.Matrix4());
+    b.add(three.TubeGeometry(curve, n * 2, 0.055, 5, false), green, three.Matrix4());
     final len = curve.getLength();
     for (var d = 0.2; d < len; d += 0.35) {
       final p = curve.getPointAt(d / len) as three.Vector3;
@@ -161,7 +183,7 @@ Future<Decor> buildDecor(Layout l) async {
   for (var i = 0; i < tl.length - 1; i++) {
     garland(three.Vector3(tl[i].x - 0.3, 2.5, tl[i].z1 + 0.15), three.Vector3(tl[i + 1].x - 0.3, 2.5, tl[i + 1].z1 + 0.15), 0.35);
   }
-  final bulbMesh = three.InstancedMesh(three.SphereGeometry(0.028, 8, 6), basic(0xffffff, toneMapped: false), bulbs.length);
+  final bulbMesh = three.InstancedMesh(three.SphereGeometry(0.03, 5, 4), basic(0xffffff, toneMapped: false), bulbs.length);
   final bulbCols = [0xff3b3b, 0xffd34a, 0x4aa8ff, 0x5be37a].map(lin).toList();
   for (var i = 0; i < bulbs.length; i++) {
     bulbMesh.setMatrixAt(i, at(bulbs[i].p.x, bulbs[i].p.y, bulbs[i].p.z));
@@ -170,9 +192,9 @@ Future<Decor> buildDecor(Layout l) async {
   bulbMesh.frustumCulled = false;
   group.add(bulbMesh);
   var twinkle = 0.0;
-  updates.add((t, dt) {
+  updates.add((t, dt, v) {
     twinkle += dt;
-    if (twinkle < 0.18) return;
+    if (twinkle < 0.45) return;
     twinkle = 0;
     final phase = (t * 2.2).floor();
     for (var i = 0; i < bulbs.length; i++) {
@@ -188,7 +210,7 @@ Future<Decor> buildDecor(Layout l) async {
   final frost = std(0xf4f7fb, roughness: 0.9);
   final trunkM = std(0x5a3a22);
   final potM = std(0xb81f2a, roughness: 0.5);
-  final baubleGeo = three.SphereGeometry(0.07, 14, 10);
+  final baubleGeo = three.SphereGeometry(0.07, 8, 6);
   final bMats = [0xd8232a, 0xf2c23a, 0xe8e8ee, 0x2f6fd0, 0xc0c4cc].map((c) => std(c, metalness: 0.7, roughness: 0.2)).toList();
   final treeStarMat = std(0xffd23f, emissive: 0xffb800, emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.3);
   final treeStarGeo = three.ExtrudeGeometry([starShape(0.24, 0.1)],
@@ -249,7 +271,7 @@ Future<Decor> buildDecor(Layout l) async {
   for (final m in l.minis) {
     treeAt(m.x, m.z, m.s, false);
   }
-  final lightMesh = three.InstancedMesh(three.SphereGeometry(0.03, 8, 6), basic(0xffffff), treeLights.length);
+  final lightMesh = three.InstancedMesh(three.SphereGeometry(0.03, 5, 4), basic(0xffffff), treeLights.length);
   final lc = [0xffe9a8, 0xff5a5a, 0x7ad0ff, 0xffd23f].map(lin).toList();
   for (var i = 0; i < treeLights.length; i++) {
     final p = treeLights[i];
@@ -258,11 +280,14 @@ Future<Decor> buildDecor(Layout l) async {
   }
   lightMesh.frustumCulled = false;
   group.add(lightMesh);
-  updates.add((t, dt) {
+  var lastPh = -1;
+  updates.add((t, dt, v) {
     for (var i = 0; i < tops.length; i++) {
       tops[i].rotation.y = t * 0.6 + i;
     }
     final ph = (t * 3).floor();
+    if (ph == lastPh) return;
+    lastPh = ph;
     for (var i = 0; i < treeLights.length; i++) {
       final on = (i + ph) % 4 != 0;
       lightMesh.setColorAt(i, on ? lc[i % lc.length] : (lc[i % lc.length].clone()..scale(0.2)));
@@ -281,9 +306,11 @@ Future<Decor> buildDecor(Layout l) async {
     cashiers.add(c);
   }
   int? scanning;
-  updates.add((t, dt) {
+  updates.add((t, dt, v) {
     for (var i = 0; i < cashiers.length; i++) {
-      cashiers[i].animate(t, i == scanning);
+      final g = cashiers[i].group;
+      g.visible = v.sees(g.position.x, g.position.z, 0.8, 26);
+      if (g.visible) cashiers[i].animate(t, i == scanning);
     }
   });
 
@@ -292,92 +319,20 @@ Future<Decor> buildDecor(Layout l) async {
 }
 
 // ---------------------------------------------------------------- people
-const skins = [0xe0ac86, 0xc98f6a, 0xedbf9a, 0xb97c58];
-const hairs = [0x1b1512, 0x3a2518, 0x121111, 0x5a3a22];
-
 class _Cashier {
-  final group = three.Group();
-  late final three.Mesh torso;
-  late final three.Group head;
-  final arms = <({three.Group sh, three.Group elbow})>[];
+  final Human h;
   final double ph;
+  three.Group get group => h.g;
 
-  _Cashier(int i) : ph = i * 1.7 {
-    final skin = std(skins[i % skins.length], roughness: 0.6);
-    final hair = std(hairs[i % hairs.length], roughness: 0.8);
-    final jacket = std(0xc8202a, roughness: 0.65);
-    final trousers = std(0x23252c, roughness: 0.8);
-    final white = std(0xf4f4f2);
-    final female = i % 2 == 1;
-    final g = group;
-    // legs
-    for (final sd in [-1.0, 1.0]) {
-      final leg = limb(0.86, 0.075, trousers);
-      leg.position.setValues(sd * 0.1, 0.9, 0);
-      g.add(leg);
-      final shoe = three.Mesh(three.BoxGeometry(0.11, 0.07, 0.26), std(0x141416));
-      shoe.position.setValues(sd * 0.1, 0.035, 0.04);
-      g.add(shoe);
-    }
-    // body
-    torso = three.Mesh(three.CapsuleGeometry(radius: 0.19, length: 0.42, capSegments: 6, radialSegments: 14), jacket);
-    torso.scale.setValues(1, 1, 0.68);
-    torso.position.y = 1.2;
-    g.add(torso);
-    final collar = three.Mesh(three.CylinderGeometry(0.07, 0.11, 0.08, 14), white);
-    collar.position.y = 1.5;
-    g.add(collar);
-    final badge = three.Mesh(three.BoxGeometry(0.07, 0.035, 0.01), white);
-    badge.position.setValues(0.09, 1.34, 0.13);
-    g.add(badge);
-    // head
-    head = three.Group();
-    head.position.y = 1.62;
-    final neck = three.Mesh(three.CylinderGeometry(0.05, 0.055, 0.1, 10), skin);
-    neck.position.y = -0.05;
-    final face = three.Mesh(three.SphereGeometry(0.105, 18, 14), skin);
-    face.scale.setValues(0.92, 1.12, 0.98);
-    face.position.y = 0.1;
-    final cap = three.Mesh(three.SphereGeometry(0.11, 18, 10, 0, math.pi * 2, 0, math.pi * 0.55), hair);
-    cap.scale.setValues(0.95, 1.08, 1.02);
-    cap.position.setValues(0, 0.12, -0.01);
-    head.add(neck);
-    head.add(face);
-    head.add(cap);
-    if (female) {
-      final tail = three.Mesh(three.CapsuleGeometry(radius: 0.045, length: 0.16, capSegments: 4, radialSegments: 8), hair);
-      tail.position.setValues(0, 0.04, -0.11);
-      tail.rotation.x = 0.35;
-      head.add(tail);
-    }
-    for (final sd in [-1.0, 1.0]) {
-      final eye = three.Mesh(three.SphereGeometry(0.013, 8, 6), std(0x1a1410));
-      eye.position.setValues(sd * 0.036, 0.12, 0.094);
-      head.add(eye);
-    }
-    g.add(head);
-    // arms: shoulder pivots so they can move
-    for (final sd in [-1.0, 1.0]) {
-      final sh = three.Group();
-      sh.position.setValues(sd * 0.24, 1.46, 0);
-      sh.add(limb(0.3, 0.055, jacket));
-      final elbow = three.Group();
-      elbow.position.y = -0.29;
-      final hand = three.Mesh(three.SphereGeometry(0.045, 10, 8), skin);
-      hand.position.y = -0.29;
-      hand.scale.setValues(0.9, 1.15, 0.7);
-      elbow.add(limb(0.27, 0.048, jacket));
-      elbow.add(hand);
-      sh.add(elbow);
-      g.add(sh);
-      arms.add((sh: sh, elbow: elbow));
-    }
+  _Cashier(int i)
+      : h = buildHuman(cashierLook(i)),
+        ph = i * 1.7 {
     _rest();
   }
 
   // hands resting on the counter
   void _rest() {
-    for (final a in arms) {
+    for (final a in h.arms) {
       a.sh.rotation.set(-0.35, 0, 0);
       a.elbow.rotation.set(-1.05, 0, 0);
     }
@@ -385,20 +340,20 @@ class _Cashier {
 
   void animate(double t, bool scan) {
     // breathing and a slow look around
-    torso.scale.y = 1 + math.sin(t * 1.6 + ph) * 0.01;
-    head.rotation.y = math.sin(t * 0.35 + ph) * 0.35;
+    h.torso.scale.y = 1 + math.sin(t * 1.6 + ph) * 0.01;
+    h.head.rotation.y = math.sin(t * 0.35 + ph) * 0.35;
     if (!scan) {
       _rest();
-      head.rotation.x = 0;
+      h.head.rotation.x = 0;
       return;
     }
     // scanning: the right hand sweeps goods across the scanner, the head follows
     final k = (t * 1.9) % 1;
     final sweep = math.sin(k * math.pi * 2);
-    final right = arms[1];
+    final right = h.arms[1];
     right.sh.rotation.set(-0.75 - math.max(0, sweep) * 0.15, 0, -0.25 + sweep * 0.35);
     right.elbow.rotation.set(-0.9, 0, 0);
-    head.rotation.y = -0.3 + sweep * 0.25;
-    head.rotation.x = 0.25;
+    h.head.rotation.y = -0.3 + sweep * 0.25;
+    h.head.rotation.x = 0.25;
   }
 }

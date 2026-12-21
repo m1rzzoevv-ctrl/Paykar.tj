@@ -161,14 +161,14 @@ Future<Outside> buildOutside(Layout l) async {
   }
 
   // falling snow
-  const n = 2600;
+  const n = 800; // enough for the window and the door
   final rng = math.Random();
   final pos = Float32List(n * 3);
   final vel = Float32List(n);
   for (var i = 0; i < n; i++) {
-    pos[i * 3] = x0 + rng.nextDouble() * span;
+    pos[i * 3] = l.W * 0.3 + rng.nextDouble() * l.W * 0.8;
     pos[i * 3 + 1] = rng.nextDouble() * 14;
-    pos[i * 3 + 2] = 0.6 + rng.nextDouble() * 30;
+    pos[i * 3 + 2] = 0.6 + rng.nextDouble() * 14;
     vel[i] = 0.6 + rng.nextDouble() * 0.8;
   }
   final attr = three.Float32BufferAttribute(pos, 3);

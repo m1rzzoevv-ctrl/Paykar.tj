@@ -1,6 +1,6 @@
 // Catalog, basket, settings, saved customer and orders (web: src/store.ts).
 import 'dart:convert';
-import 'dart:ui' show Color, PlatformDispatcher;
+import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -80,12 +80,11 @@ class Store extends ChangeNotifier {
       prefs,
       Api(prefs.getString('$_key.api') ?? defaultApiUrl()),
     );
-    final sys = PlatformDispatcher.instance.locale.languageCode;
-    final startLang = sys == 'ru'
-        ? 'ru'
-        : sys == 'en'
-        ? 'en'
-        : 'uz';
+    // Tajik is the shop's own language: it is the default, and once (when Tajik
+    // was added) it replaces a language saved earlier, like on the website.
+    const startLang = 'tg';
+    final tajikOnce = !prefs.containsKey('$_key.tg');
+    if (tajikOnce) await prefs.setString('$_key.tg', '1');
     s.settings = Settings(lang: startLang);
     T? read<T>(String name, T Function(dynamic) parse) {
       try {
@@ -99,7 +98,7 @@ class Store extends ChangeNotifier {
     final st = read('settings', (j) => j as Map);
     if (st != null) {
       s.settings = Settings(
-        lang: ['uz', 'ru', 'en'].contains(st['lang'])
+        lang: !tajikOnce && langs.any((l) => l.$1 == st['lang'])
             ? st['lang'] as String
             : startLang,
         sound: st['sound'] != false,

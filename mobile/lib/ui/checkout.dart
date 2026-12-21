@@ -199,18 +199,18 @@ class _TillPanelState extends State<TillPanel> {
             : s.count > 0
                 ? s.t('till.scanning')
                 : s.t('hud.tillEmpty');
-    final light = rb(15, color: K.onRail);
+    final light = body(15, color: K.onInd, height: 1.25);
     return Drawer2(
-      color: K.rail,
+      color: K.ind,
       child: DefaultTextStyle(
-        style: rb(16, color: K.onRail),
+        style: body(16, color: K.onInd),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PanelHead(app, s.t('till.title'), sub: _belt.isEmpty ? null : '${_belt.length} / ${lines.length}', color: Colors.transparent),
+          PanelHead(app, s.t('till.title'), sub: _belt.isEmpty ? null : '${_belt.length} / ${lines.length}', color: K.ind2),
           Container(
             constraints: BoxConstraints(minHeight: 60, maxHeight: h * (_ready ? 0.22 : 0.38)),
-            margin: const EdgeInsets.symmetric(horizontal: 14),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: const Color(0xFF232226), borderRadius: BorderRadius.circular(8)),
+            margin: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(color: K.night, borderRadius: BorderRadius.circular(12), border: Border.all(color: K.indLine, width: 2)),
             child: ListView(
               controller: _scroll,
               shrinkWrap: true,
@@ -218,17 +218,17 @@ class _TillPanelState extends State<TillPanel> {
                 for (final l in _belt)
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x26FFFFFF)))),
+                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x14FFFFFF), width: 2))),
                     child: Row(children: [
-                      ProductPic(s, l.p, size: 40),
+                      ProductPic(s, l.p, size: 40, plate: K.silk),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(l.p.name, style: light),
-                          Text('${l.q} × ${money(l.p.price)}', style: rb(13, color: K.onRail.withValues(alpha: 0.7))),
+                          Text('${l.q} × ${money(l.p.price)}', style: body(13, color: K.onIndDim)),
                         ]),
                       ),
-                      Text(money(l.p.price * l.q), style: rb(15, w: 700, color: K.onRail)),
+                      Text(money(l.p.price * l.q), style: body(15, w: 700, color: K.onInd)),
                     ]),
                   ),
               ],
@@ -237,42 +237,42 @@ class _TillPanelState extends State<TillPanel> {
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
             child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-              Text(s.t('till.total'), style: rb(18, color: K.onRail)),
+              Text(s.t('till.total'), style: body(18, color: K.onInd)),
               const Spacer(),
-              Price(s, _scanned, size: 36, color: K.band, unitColor: K.onRail),
+              Price(s, _scanned, size: 30, color: K.saf, unitColor: K.onIndDim),
             ]),
           ),
-          Padding(padding: const EdgeInsets.fromLTRB(18, 8, 18, 8), child: Text(step, style: rb(15, color: K.onRail.withValues(alpha: 0.85)))),
+          Padding(padding: const EdgeInsets.fromLTRB(18, 8, 18, 8), child: Text(step, style: body(15, color: K.onIndDim))),
           Expanded(
             child: !_ready
                 ? const SizedBox.shrink()
                 : ListView(padding: const EdgeInsets.fromLTRB(18, 0, 18, 10), children: [
-                    Text(s.t('till.who'), style: rb(18, w: 700, italic: true, color: K.onRail)),
+                    Text(s.t('till.who'), style: disp(15, w: 600, color: K.onInd)),
                     const SizedBox(height: 8),
                     if (s.customer != null && !_editing)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(color: const Color(0x14FFFFFF), borderRadius: BorderRadius.circular(12)),
+                        decoration: BoxDecoration(color: K.ind2, borderRadius: BorderRadius.circular(14)),
                         child: Row(children: [
-                          const Ico('user', color: K.onRail),
+                          const Ico('user', color: K.onInd),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(s.customer!.fullName, style: rb(16, w: 700, color: K.onRail)),
+                              Text(s.customer!.fullName, style: body(16, w: 700, color: K.onInd)),
                               Text(s.customer!.phone, style: light),
                             ]),
                           ),
-                          LinkBtn(s.t('till.change'), color: K.band, onTap: () => setState(() => _editing = true)),
+                          LinkBtn(s.t('till.change'), color: K.saf, onTap: () => setState(() => _editing = true)),
                         ]),
                       )
                     else ...[
                       _field(s.t('till.name'), _name),
-                      _field(s.t('till.phone'), _phone, hint: '+998 90 123 45 67', type: TextInputType.phone),
+                      _field(s.t('till.phone'), _phone, hint: '+992 90 123 45 67', type: TextInputType.phone),
                     ],
                     _field(s.t('till.address'), _address),
                     _field(s.t('till.note'), _note),
                     const SizedBox(height: 10),
-                    Text(s.t('till.payWith'), style: rb(18, w: 700, italic: true, color: K.onRail)),
+                    Text(s.t('till.payWith'), style: disp(15, w: 600, color: K.onInd)),
                     const SizedBox(height: 8),
                     Row(children: [
                       for (final (m, icon) in const [('cash', 'cash'), ('card', 'card'), ('qr', 'qr')]) ...[
@@ -281,25 +281,25 @@ class _TillPanelState extends State<TillPanel> {
                           child: GestureDetector(
                             onTap: () => _submit(m),
                             child: Container(
-                              constraints: const BoxConstraints(minHeight: 84),
+                              constraints: const BoxConstraints(minHeight: 88),
                               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-                              decoration: BoxDecoration(color: _busy ? const Color(0xFF6B6460) : K.red, borderRadius: corners(14, 22)),
+                              decoration: BoxDecoration(color: _busy ? K.ind3 : K.saf, borderRadius: BorderRadius.circular(16)),
                               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                Ico(icon, size: 30, color: Colors.white),
+                                Ico(icon, size: 30, color: _busy ? K.onIndDim : K.ind),
                                 const SizedBox(height: 6),
-                                Text(s.t('pay.$m'), textAlign: TextAlign.center, style: rb(16, w: 700, italic: true, color: Colors.white, height: 1.1)),
+                                Text(s.t('pay.$m'), textAlign: TextAlign.center, style: disp(13, color: _busy ? K.onIndDim : K.ind)),
                               ]),
                             ),
                           ),
                         ),
                       ],
                     ]),
-                    if (_err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_err, style: rb(16, w: 500, color: const Color(0xFFFFB3A8)))),
+                    if (_err.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_err, style: body(16, w: 500, color: K.pink))),
                   ]),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(18, 10, 18, 10 + bottom),
-            child: Text(s.t('till.demo'), style: rb(13, color: K.onRail.withValues(alpha: 0.7))),
+            child: Text(s.t('till.demo'), style: body(13, color: K.onIndDim)),
           ),
         ]),
       ),
@@ -309,23 +309,13 @@ class _TillPanelState extends State<TillPanel> {
   Widget _field(String label, TextEditingController c, {String? hint, TextInputType? type}) => Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: rb(14, color: K.onRail)),
+          Text(label, style: body(14, color: K.onIndDim)),
           const SizedBox(height: 4),
           TextField(
             controller: c,
             keyboardType: type,
-            style: rb(16),
-            decoration: InputDecoration(
-              isDense: true,
-              filled: true,
-              fillColor: Colors.white,
-              hintText: hint,
-              hintStyle: rb(16, color: K.dim),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF8D8071), width: 1.5)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF8D8071), width: 1.5)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: K.ink, width: 2.5)),
-            ),
+            style: body(16),
+            decoration: fieldDecoration(hint: hint),
           ),
         ]),
       );
@@ -354,17 +344,17 @@ class ReceiptPanel extends StatelessWidget {
           Flexible(child: Text(b, textAlign: TextAlign.right, style: st)),
         ]);
     Widget section(List<Widget> kids) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Dashed(color: Color(0x992B2829)),
+          const Dashed(),
           Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kids)),
         ]);
     final paper = ClipPath(
       clipper: _Tear(),
       child: Container(
         width: 372,
-        color: const Color(0xFFFBFAF6),
+        color: const Color(0xFFFDFCF9),
         padding: const EdgeInsets.fromLTRB(22, 20, 22, 30),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(s.t('rc.store'), textAlign: TextAlign.center, style: rb(38, w: 800, italic: true, color: K.red, height: 1)),
+          Text(s.t('rc.store'), textAlign: TextAlign.center, style: disp(32, w: 800, color: K.ind, height: 1)),
           Padding(padding: const EdgeInsets.only(top: 6, bottom: 16), child: Text(s.t('rc.hello'), textAlign: TextAlign.center, style: _till)),
           section([
             row(s.t('rc.order'), o.id.toString().padLeft(6, '0')),
@@ -393,7 +383,7 @@ class ReceiptPanel extends StatelessWidget {
             row(s.t('rc.paid'), o.pay),
             row(s.t('rc.status'), s.t('status.${o.status}')),
           ]),
-          const Dashed(color: Color(0x992B2829)),
+          const Dashed(),
           const SizedBox(height: 10),
           Text(s.t('rc.thanks'), textAlign: TextAlign.center, style: _till.copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
           Text(s.t('rc.back'), textAlign: TextAlign.center, style: _till),
@@ -404,9 +394,9 @@ class ReceiptPanel extends StatelessWidget {
             child: Transform.rotate(
               angle: -4 * math.pi / 180,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 1, 12, 2),
-                decoration: BoxDecoration(border: Border.all(color: K.red.withValues(alpha: 0.86), width: 3), borderRadius: corners(8, 13)),
-                child: Text(s.t('rc.demo'), style: rb(25, w: 800, italic: true, color: K.red.withValues(alpha: 0.86), height: 1.2)),
+                padding: const EdgeInsets.fromLTRB(16, 3, 16, 4),
+                decoration: BoxDecoration(border: Border.all(color: K.mag.withValues(alpha: 0.88), width: 3), borderRadius: pill),
+                child: Text(s.t('rc.demo'), style: disp(20, w: 700, color: K.mag.withValues(alpha: 0.88), height: 1.2)),
               ),
             ),
           ),
@@ -414,7 +404,7 @@ class ReceiptPanel extends StatelessWidget {
       ),
     );
     final side = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(s.t('rc.thanks'), style: rb(34, w: 800, italic: true, color: Colors.white, height: 1.12)),
+      Text(s.t('rc.thanks'), style: disp(29, w: 700, color: Colors.white, height: 1.12)),
       const SizedBox(height: 22),
       Btn(s.t('rc.again'), icon: 'basket', large: true, onTap: app.close),
     ]);
@@ -428,14 +418,12 @@ class ReceiptPanel extends StatelessWidget {
       child: paper,
     );
     final slot = Container(
-      height: 20,
-      margin: const EdgeInsets.symmetric(horizontal: 0),
+      height: 22,
       width: 416,
-      decoration: const BoxDecoration(
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4B4B54), Color(0xFF232226), Color(0xFF0C0B0D)], stops: [0, 0.7, 1]),
-        boxShadow: [BoxShadow(color: Color(0x88000000), blurRadius: 12, offset: Offset(0, 5))],
-      ),
+      clipBehavior: Clip.antiAlias,
+      alignment: Alignment.bottomCenter,
+      decoration: const BoxDecoration(color: K.ind, borderRadius: BorderRadius.vertical(bottom: Radius.circular(12))),
+      child: const Selvedge(height: 6),
     );
     if (narrow) {
       return SingleChildScrollView(

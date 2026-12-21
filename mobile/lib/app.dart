@@ -57,8 +57,14 @@ class ShopApp extends ChangeNotifier {
   late final World world;
   final Toasts toasts = Toasts();
 
-  /// Repaints the minimap, the map panel and the stick every frame.
-  final ValueNotifier<int> frameTick = ValueNotifier(0);
+  /// Repaints the minimap and the map panel: a few times a second, and only after a move.
+  final ValueNotifier<int> miniTick = ValueNotifier(0);
+
+  /// Repaints the joystick while a finger moves it.
+  final ValueNotifier<int> stickTick = ValueNotifier(0);
+  double _miniAt = 0;
+  double _miniKey = 0;
+  int _frameN = 0;
 
   AppState state = AppState.loading;
   PanelName? view;
@@ -229,7 +235,7 @@ class ShopApp extends ChangeNotifier {
       final pr = world.parkedRect();
       p.extra = [for (final b in world.shopperBodies()) Rect(b.x - 0.22, b.z - 0.22, b.x + 0.22, b.z + 0.22), ?pr];
       if (view == null) p.update(dt);
-      _interact();
+      if (_frameN++ % 3 == 0) _interact();
       _followRoute(now);
       _where(now);
     } else {
@@ -238,7 +244,13 @@ class ShopApp extends ChangeNotifier {
       p.place(st.x - 1.5, st.z - 1, st.yaw + 0.35 + math.sin(_clock * 0.25) * 0.45);
     }
     world.update(dt, p.x, p.z, p.yaw, p.pitch, p.bob);
-    frameTick.value++;
+    final t = now;
+    final key = p.x * 31 + p.z * 17 + p.yaw * 7 + routePts.length;
+    if (t - _miniAt > 90 && (key - _miniKey).abs() > 0.02) {
+      _miniAt = t;
+      _miniKey = key;
+      miniTick.value++;
+    }
   }
 
   void _interact() {
@@ -347,6 +359,7 @@ class ShopApp extends ChangeNotifier {
     player.keys.clear();
     player.stickX = player.stickY = 0;
     stickKnob = null;
+    stickTick.value++;
     _stickId = _lookId = -1;
     world.showHighlight(null);
     hover = null;
@@ -485,7 +498,7 @@ class ShopApp extends ChangeNotifier {
       _stickId = -1;
       player.stickX = player.stickY = 0;
       stickKnob = null;
-      notifyListeners();
+      stickTick.value++;
     } else if (id == _lookId) {
       _lookId = -1;
       final tap = (pos - _look0).distance < 12 && now - _lookT < 350;
@@ -506,9 +519,8 @@ class ShopApp extends ChangeNotifier {
     if (d.distance > r) d = d / d.distance * r;
     player.stickX = d.dx / r;
     player.stickY = d.dy / r;
-    final was = stickKnob == null;
     stickKnob = d;
-    if (was) notifyListeners();
+    stickTick.value++;
   }
 
   static final _moveKeys = {
@@ -569,7 +581,8 @@ class ShopApp extends ChangeNotifier {
   @override
   void dispose() {
     world.dispose();
-    frameTick.dispose();
+    miniTick.dispose();
+    stickTick.dispose();
     super.dispose();
   }
 }

@@ -1,4 +1,6 @@
-// Shared pieces of the website's look (web: src/style.css and src/ui/dom.ts).
+// Shared pieces of the website's look (web: src/style.css): atlas (adras) ikat silk.
+// Night-indigo plates, a woven selvedge band, saffron for the next step, magenta for offers.
+// Unbounded for names and prices, Golos Text for reading.
 import 'dart:async';
 import 'dart:ui' as ui;
 
@@ -11,37 +13,112 @@ import '../world/textures.dart' as tx;
 import 'icons.dart';
 
 class K {
-  static const red = Color(0xFFD8232A);
-  static const redD = Color(0xFFB5161D);
-  static const redL = Color(0xFFFBE3DC);
-  static const yellow = Color(0xFFFFDF3A);
-  static const band = Color(0xFFFFE36B);
-  static const paper = Color(0xFFFFFDF8);
-  static const cream = Color(0xFFF6EFE2);
-  static const line = Color(0xFFDDD0BC);
-  static const ink = Color(0xFF2B2829);
-  static const dim = Color(0xFF655B58);
-  static const green = Color(0xFF25702C);
-  static const rail = Color(0xFF3B3B42);
-  static const railD = Color(0xFF2A2A30);
-  static const railL = Color(0xFF56565F);
-  static const onRail = Color(0xFFF4EFE6);
-  static const dash = Color(0xFFD9CCB8);
-  static const shade = [
-    BoxShadow(color: Color(0x47140A05), blurRadius: 1, offset: Offset(0, 1)),
-    BoxShadow(color: Color(0x42140A05), blurRadius: 14, offset: Offset(0, 6)),
-  ];
+  static const night = Color(0xFF0F0E2A);
+  static const ind = Color(0xFF17163F);
+  static const ind2 = Color(0xFF23215A);
+  static const ind3 = Color(0xFF322F78);
+  static const indLine = Color(0xFF4A4690);
+  static const mag = Color(0xFFC8126A);
+  static const magD = Color(0xFFA20D55);
+  static const magL = Color(0xFFFDE4F0);
+  static const magLine = Color(0xFFF4B6D3);
+  static const magText = Color(0xFFFFD9EA);
+  static const pink = Color(0xFFFF9BC8);
+  static const saf = Color(0xFFF6B512);
+  static const eme = Color(0xFF0A8A59);
+  static const emeD = Color(0xFF06704A);
+  static const silk = Color(0xFFFFFAFD);
+  static const silk2 = Color(0xFFF5EDF4);
+  static const line = Color(0xFFE2D3DE);
+  static const rule = Color(0xFFCDB9C9);
+  static const ink = Color(0xFF1C1A33);
+  static const dim = Color(0xFF5B5570);
+  static const onInd = Color(0xFFF4F1FF);
+  static const onIndDim = Color(0xFFBCB6E2);
+  static const mapBg = Color(0xFFD6CFE3);
+
+  /// `--lift`, kept light: big blurs are slow on a phone.
+  static const lift = [BoxShadow(color: Color(0x4D0B0A24), blurRadius: 10, offset: Offset(0, 4))];
 }
 
-/// Rubik text style (the website's font).
-TextStyle rb(double size, {int w = 400, bool italic = false, Color? color, double height = 1.3}) =>
-    tx.rubik(size, weight: w, italic: italic, color: color ?? K.ink).copyWith(height: height);
+/// Reading text (Golos Text).
+TextStyle body(double size, {int w = 400, Color? color, double height = 1.3}) => TextStyle(
+      fontFamily: 'GolosText',
+      fontFamilyFallback: const ['Rubik', 'Roboto', 'sans-serif'],
+      fontSize: size,
+      fontWeight: FontWeight.values[((w / 100).round() - 1).clamp(0, 8)],
+      fontVariations: [ui.FontVariation('wght', w.toDouble())],
+      color: color ?? K.ink,
+      height: height,
+    );
 
-/// The website's uneven button corners: `border-radius: a b`.
-BorderRadius corners(double a, double b) =>
-    BorderRadius.only(topLeft: Radius.circular(a), bottomRight: Radius.circular(a), topRight: Radius.circular(b), bottomLeft: Radius.circular(b));
+/// Names, headings and prices (Unbounded).
+TextStyle disp(double size, {int w = 600, Color? color, double height = 1.15}) => TextStyle(
+      fontFamily: 'Unbounded',
+      fontFamilyFallback: const ['GolosText', 'Rubik', 'sans-serif'],
+      fontSize: size,
+      fontWeight: FontWeight.values[((w / 100).round() - 1).clamp(0, 8)],
+      fontVariations: [ui.FontVariation('wght', w.toDouble())],
+      letterSpacing: -0.01 * size,
+      color: color ?? K.ink,
+      height: height,
+    );
 
-enum BtnKind { red, quiet }
+const pill = BorderRadius.all(Radius.circular(999));
+
+/// A strip of woven atlas along an edge. [tile] is the pattern's width on screen.
+class Selvedge extends StatelessWidget {
+  final double height;
+  final double tile;
+  const Selvedge({super.key, this.height = 8, this.tile = 84});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: height,
+        width: double.infinity,
+        child: DecoratedBox(decoration: atlas(tile)),
+      );
+}
+
+BoxDecoration atlas(double tile) => BoxDecoration(
+      color: K.mag,
+      image: DecorationImage(
+        image: const AssetImage('assets/img/atlas.png'),
+        repeat: ImageRepeat.repeat,
+        alignment: Alignment.topLeft,
+        scale: 192 / tile,
+        filterQuality: FilterQuality.low,
+      ),
+    );
+
+/// Gives a little under the finger, like the website's buttons.
+class Press extends StatefulWidget {
+  final VoidCallback? onTap;
+  final Widget child;
+  const Press({super.key, this.onTap, required this.child});
+  @override
+  State<Press> createState() => _PressState();
+}
+
+class _PressState extends State<Press> {
+  bool _down = false;
+  void _set(bool v) {
+    if (mounted && _down != v) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        enabled: widget.onTap != null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onTapDown: widget.onTap == null ? null : (_) => _set(true),
+          onTapUp: (_) => _set(false),
+          onTapCancel: () => _set(false),
+          child: AnimatedScale(scale: _down ? 0.96 : 1, duration: const Duration(milliseconds: 120), child: widget.child),
+        ),
+      );
+}
 
 class Btn extends StatelessWidget {
   final String label;
@@ -49,72 +126,58 @@ class Btn extends StatelessWidget {
   final VoidCallback? onTap;
   final bool large;
   final bool small;
-  final BtnKind kind;
   final Widget? trailing;
   final bool expand;
-  const Btn(this.label, {super.key, this.icon, this.onTap, this.large = false, this.small = false, this.kind = BtnKind.red, this.trailing, this.expand = false});
+  const Btn(this.label, {super.key, this.icon, this.onTap, this.large = false, this.small = false, this.trailing, this.expand = false});
 
   @override
   Widget build(BuildContext context) {
-    final r = large ? corners(17, 28) : small ? corners(11, 18) : corners(14, 23);
-    final quiet = kind == BtnKind.quiet;
-    final fg = quiet ? K.ink : Colors.white;
-    final off = onTap == null;
-    final body = Container(
-      constraints: BoxConstraints(minHeight: large ? 56 : small ? 38 : 46),
-      padding: EdgeInsets.symmetric(horizontal: large ? 26 : small ? 14 : 22, vertical: small ? 7 : 10),
-      decoration: BoxDecoration(
-        color: quiet ? Colors.white : K.red,
-        borderRadius: r,
-        border: quiet ? Border.all(color: K.ink, width: 2) : null,
-      ),
-      child: Row(
-        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (icon != null) ...[Ico(icon!, size: small ? 20 : 24, color: fg), SizedBox(width: small ? 7 : 10)],
-          Flexible(
-            child: Text(label,
-                textAlign: TextAlign.center,
-                style: rb(large ? 20 : small ? 15 : 17, w: 700, italic: true, color: fg, height: 1.15)),
-          ),
-          ?trailing,
-        ],
-      ),
-    );
     return Opacity(
-      opacity: off ? 0.55 : 1,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(onTap: onTap, borderRadius: r, child: body),
+      opacity: onTap == null ? 0.5 : 1,
+      child: Press(
+        onTap: onTap,
+        child: Container(
+          constraints: BoxConstraints(minHeight: large ? 60 : small ? 38 : 48),
+          padding: EdgeInsets.symmetric(horizontal: large ? 22 : small ? 14 : 24, vertical: small ? 7 : 10),
+          decoration: BoxDecoration(color: K.saf, borderRadius: pill, boxShadow: small ? null : K.lift),
+          child: Row(
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[Ico(icon!, size: small ? 18 : 24, color: K.ind), SizedBox(width: small ? 7 : 10)],
+              Flexible(child: Text(label, textAlign: TextAlign.center, style: disp(large ? 16 : small ? 12 : 15, color: K.ind))),
+              ?trailing,
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Underlined red text button (`.link`).
+/// Underlined text button (`.link`).
 class LinkBtn extends StatelessWidget {
   final String label;
   final String? icon;
   final VoidCallback? onTap;
   final bool small;
   final Color color;
-  const LinkBtn(this.label, {super.key, this.icon, this.onTap, this.small = false, this.color = K.redD});
+  const LinkBtn(this.label, {super.key, this.icon, this.onTap, this.small = false, this.color = K.magD});
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return Press(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: small ? 28 : 36),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Ico(icon!, size: 20, color: color), const SizedBox(width: 7)],
           Flexible(
             child: Text(label,
-                style: rb(small ? 14 : 15, w: 500, color: color, height: 1.2).copyWith(
+                style: body(small ? 14 : 15, w: 500, color: color, height: 1.2).copyWith(
                   decoration: TextDecoration.underline,
                   decorationColor: color.withValues(alpha: 0.35),
+                  decorationThickness: 2,
                 )),
           ),
         ]),
@@ -123,56 +186,7 @@ class LinkBtn extends StatelessWidget {
   }
 }
 
-/// A "ticket": a card with the four corners cut out in quarter circles (`.tk`).
-class Ticket extends StatelessWidget {
-  final Widget child;
-  final Color color;
-  final double notch;
-  final EdgeInsetsGeometry padding;
-  final List<BoxShadow> shadow;
-  const Ticket({super.key, required this.child, this.color = K.paper, this.notch = 7, this.padding = EdgeInsets.zero, this.shadow = const []});
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _TicketPainter(color, notch, shadow),
-      child: Padding(padding: padding, child: child),
-    );
-  }
-}
-
-Path ticketPath(Size s, double n) {
-  final r = Rect.fromLTWH(0, 0, s.width, s.height);
-  final p = Path()..addRect(r);
-  final cuts = Path()
-    ..addOval(Rect.fromCircle(center: Offset.zero, radius: n))
-    ..addOval(Rect.fromCircle(center: Offset(s.width, 0), radius: n))
-    ..addOval(Rect.fromCircle(center: Offset(0, s.height), radius: n))
-    ..addOval(Rect.fromCircle(center: Offset(s.width, s.height), radius: n));
-  return Path.combine(PathOperation.difference, p, cuts);
-}
-
-class _TicketPainter extends CustomPainter {
-  final Color color;
-  final double n;
-  final List<BoxShadow> shadow;
-  _TicketPainter(this.color, this.n, this.shadow);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = ticketPath(size, n);
-    for (final s in shadow) {
-      canvas.drawPath(path.shift(s.offset), Paint()
-        ..color = s.color
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, s.blurRadius / 2));
-    }
-    canvas.drawPath(path, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_TicketPainter o) => o.color != color || o.n != n;
-}
-
-/// "14,99 somoni" with the big italic figure and the small currency (`.price`).
+/// The big figure and the small currency (`.price`).
 class Price extends StatelessWidget {
   final Store store;
   final int uzs;
@@ -187,8 +201,8 @@ class Price extends StatelessWidget {
     final u = unit == 'kg' ? '${store.t('cur')}/${store.t('unit.kg')}' : store.t('cur');
     return Text.rich(
       TextSpan(children: [
-        TextSpan(text: money(uzs), style: rb(size, w: 700, italic: true, color: color, height: 1)),
-        TextSpan(text: ' $u', style: rb(13, w: 500, color: unitColor ?? color, height: 1)),
+        TextSpan(text: money(uzs), style: disp(size, color: color, height: 1)),
+        TextSpan(text: ' $u', style: body(13, w: 500, color: unitColor ?? color, height: 1)),
       ]),
       maxLines: 1,
       softWrap: false,
@@ -201,17 +215,27 @@ class ProductPic extends StatelessWidget {
   final Store store;
   final Product p;
   final double size;
-  const ProductPic(this.store, this.p, {super.key, this.size = 64});
+  final Color? plate;
+  const ProductPic(this.store, this.p, {super.key, this.size = 64, this.plate});
 
   @override
   Widget build(BuildContext context) {
     final ui.Image img = tx.thumb(p, tx.shapeOf(p, store.catById[p.categoryId]));
-    return SizedBox(width: size, height: size, child: RawImage(image: img, fit: BoxFit.contain, filterQuality: FilterQuality.medium));
+    final pic = RawImage(image: img, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
+    if (plate == null) return SizedBox(width: size, height: size, child: pic);
+    return Container(
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: plate, borderRadius: BorderRadius.circular(size > 50 ? 12 : 8)),
+      child: pic,
+    );
   }
 }
 
-/// Struck-through old price with a red line (`s` with red decoration).
-TextStyle struck(TextStyle s) => s.copyWith(decoration: TextDecoration.lineThrough, decorationColor: K.red, decorationThickness: 2);
+/// Struck-through old price.
+TextStyle struck(TextStyle s, [Color line = K.mag]) =>
+    s.copyWith(decoration: TextDecoration.lineThrough, decorationColor: line, decorationThickness: 2);
 
 /// One shared toast list (`.toasts`).
 class Toasts extends ChangeNotifier {
@@ -247,14 +271,9 @@ class ToastView extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 440),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-                decoration: BoxDecoration(
-                  color: K.railD,
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: const [BoxShadow(color: Color(0x66140A05), blurRadius: 20, offset: Offset(0, 6))],
-                  border: Border.all(color: const Color(0x30FFFFFF)),
-                ),
-                child: Text(t.msg, textAlign: TextAlign.center, style: rb(16, color: Colors.white)),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                decoration: BoxDecoration(color: K.ind, borderRadius: BorderRadius.circular(14), boxShadow: K.lift),
+                child: Text(t.msg, textAlign: TextAlign.center, style: body(15, color: K.onInd, height: 1.35)),
               ),
             ),
         ],
@@ -263,12 +282,20 @@ class ToastView extends StatelessWidget {
   }
 }
 
-/// Dashed separator line (`border-bottom: 1.5px dashed`).
+/// The 2 px rule between lines of a list.
+class Rule extends StatelessWidget {
+  final Color color;
+  const Rule({super.key, this.color = K.line});
+  @override
+  Widget build(BuildContext context) => Container(height: 2, color: color);
+}
+
+/// Dashed line, on the paper receipt only.
 class Dashed extends StatelessWidget {
   final Color color;
-  const Dashed({super.key, this.color = K.dash});
+  const Dashed({super.key, this.color = const Color(0x661C1A33)});
   @override
-  Widget build(BuildContext context) => SizedBox(height: 1.5, width: double.infinity, child: CustomPaint(painter: _DashPainter(color)));
+  Widget build(BuildContext context) => SizedBox(height: 2, width: double.infinity, child: CustomPaint(painter: _DashPainter(color)));
 }
 
 class _DashPainter extends CustomPainter {
@@ -279,8 +306,8 @@ class _DashPainter extends CustomPainter {
     final p = Paint()
       ..color = color
       ..strokeWidth = size.height;
-    for (var x = 0.0; x < size.width; x += 7) {
-      canvas.drawLine(Offset(x, size.height / 2), Offset(x + 4, size.height / 2), p);
+    for (var x = 0.0; x < size.width; x += 9) {
+      canvas.drawLine(Offset(x, size.height / 2), Offset(x + 5, size.height / 2), p);
     }
   }
 
@@ -296,32 +323,72 @@ class LangSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: light ? K.cream : K.railD,
-        borderRadius: BorderRadius.circular(12),
-        border: light ? Border.all(color: K.line, width: 1.5) : null,
+        color: light ? Colors.white : K.ind,
+        borderRadius: pill,
+        border: Border.all(color: light ? K.line : K.indLine, width: 2),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (id, label) in langs)
-            GestureDetector(
-              onTap: () => store.setLang(id),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 38),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                  color: store.lang == id ? (light ? K.rail : K.paper) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(9),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (id, label) in langs)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => store.setLang(id),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: store.lang == id ? (light ? K.ind : K.saf) : Colors.transparent,
+                    borderRadius: pill,
+                  ),
+                  child: Text(label,
+                      style: body(14,
+                          w: store.lang == id ? 700 : 500,
+                          color: store.lang == id ? (light ? K.onInd : K.ind) : (light ? K.ink : K.onInd))),
                 ),
-                child: Text(label,
-                    style: rb(15, w: 500, color: store.lang == id ? (light ? Colors.white : K.ink) : (light ? K.ink : K.onRail))),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Text box (`.field`).
+InputDecoration fieldDecoration({String? hint}) {
+  OutlineInputBorder b(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: c, width: 2));
+  return InputDecoration(
+    isDense: true,
+    filled: true,
+    fillColor: Colors.white,
+    hintText: hint,
+    hintStyle: body(16, color: const Color(0xFF7A738C)),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+    border: b(K.rule),
+    enabledBorder: b(K.rule),
+    focusedBorder: b(K.saf),
+  );
+}
+
+/// Asks for another server address; null when cancelled.
+Future<String?> askServer(BuildContext context, Store s) async {
+  final c = TextEditingController(text: s.api.baseUrl);
+  final v = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: K.silk,
+      title: Text(s.t('menu.server'), style: disp(18, color: K.ind)),
+      content: TextField(controller: c, keyboardType: TextInputType.url, style: body(16), decoration: fieldDecoration(hint: 'https://…')),
+      actions: [
+        LinkBtn(s.t('menu.cancel'), onTap: () => Navigator.pop(ctx)),
+        Btn(s.t('menu.save'), small: true, onTap: () => Navigator.pop(ctx, c.text)),
+      ],
+    ),
+  );
+  return v;
 }
