@@ -14,6 +14,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { AdminsModule } from './admins/admins.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { TelegramModule } from './telegram/telegram.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -30,6 +31,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     AdminsModule,
     DashboardModule,
+    ReportsModule,
     TelegramModule,
     CategoriesModule,
     ProductsModule,

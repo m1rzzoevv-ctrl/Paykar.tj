@@ -198,6 +198,7 @@ On **401**, delete the token and show the sign-in page. Use `admin.role` to show
 | Screen | Calls |
 |---|---|
 | Home | `GET /admin/dashboard?days=30&lowStock=10` |
+| Sales report | `GET /admin/reports/sales?from=2026-12-01&to=2026-12-21`: every order of the period (shop days, Asia/Dushanbe): totals, each day, product, category, and the orders. Cancelled ones are listed, not counted |
 | Categories | `GET /categories`, `POST /categories`, `PATCH /categories/:id`, `DELETE /categories/:id` |
 | Products | `GET /products?includeInactive=true`, `POST /products`, `PATCH /products/:id`, `PATCH /products/:id/stock` (`{ "delta": 10 }` or `-3`), `DELETE /products/:id` |
 | Customers | `GET /customers?search=`, `GET /customers/:id`, `GET /customers/:id/orders`, `PATCH /customers/:id`, `DELETE /customers/:id` |

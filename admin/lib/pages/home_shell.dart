@@ -15,6 +15,7 @@ import 'dashboard_page.dart';
 import 'orders_page.dart';
 import 'products_page.dart';
 import 'profile_page.dart';
+import 'reports_page.dart';
 
 class _Place {
   const _Place(this.section, this.title, this.about, this.icon, this.page);
@@ -34,6 +35,10 @@ const _daily = [
   _Place(AppSection.products, 'Маҳсулот', 'Нарх, сурат ва захира', Icons.shopping_basket_outlined, ProductsPage()),
   _Place(AppSection.customers, 'Мизоҷон', 'Телефон ва суроға', Icons.people_outline, CustomersPage()),
 ];
+
+/// Every sale counted. In the daily list on wide screens, under «Дигар» on phones.
+const _reports =
+    _Place(AppSection.reports, 'Ҳисобот', 'Ҳамаи фурӯшҳо ҳисоб', Icons.assessment_outlined, ReportsPage());
 
 const _categories =
     _Place(AppSection.categories, 'Категорияҳо', 'Бахшҳои мағоза', Icons.grid_view_outlined, CategoriesPage());
@@ -93,7 +98,7 @@ class _HomeShellState extends State<HomeShell> {
       child: ListenableBuilder(
         listenable: _changes,
         builder: (context, _) {
-          final places = [..._daily, ...setup];
+          final places = [..._daily, _reports, ...setup];
           final current = places.firstWhere((p) => p.section == _nav.section, orElse: () => _daily.first);
           final body = KeyedSubtree(key: ValueKey(current.section), child: current.page);
           return isNarrow(context) ? _phone(current, setup, body) : _wide(current, setup, body);
@@ -157,12 +162,14 @@ class _HomeShellState extends State<HomeShell> {
       body: Stack(children: [
         Positioned.fill(child: body),
         // The lights hang from the bar's atlas edge.
-        if (_festive) const Positioned(top: 0, left: 0, right: 0, child: Garland(onDark: false)),
+        // Only over the home poster's margin: on other pages it would cover the first line.
+        if (_festive && current.section == AppSection.home)
+          const Positioned(top: 0, left: 0, right: 0, child: Garland(onDark: false)),
         if (_snowing) const Positioned.fill(child: Snowfall(color: frost, heart: true, density: 0.9)),
       ]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index < 0 ? _daily.length : index,
-        onDestinationSelected: (i) => i < _daily.length ? _nav.go(_daily[i].section) : _more(setup),
+        onDestinationSelected: (i) => i < _daily.length ? _nav.go(_daily[i].section) : _more([_reports, ...setup]),
         destinations: [
           for (final p in _daily)
             NavigationDestination(
@@ -258,7 +265,7 @@ class _SideMenu extends StatelessWidget {
               Positioned.fill(
                 child: ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
                   heading('Ҳар рӯз'),
-                  for (final p in _daily) item(p),
+                  for (final p in [..._daily, _reports]) item(p),
                   heading('Танзимот'),
                   for (final p in setup) item(p),
                 ]),

@@ -39,6 +39,7 @@ async function bootstrap() {
     .addTag('Auth', 'Admin sign-in')
     .addTag('Customer account', 'Customer sign-up, sign-in, profile and own orders')
     .addTag('Admin: dashboard', 'Numbers for the admin home page')
+    .addTag('Admin: reports', 'Every sale of a period, counted')
     .addTag('Admin: admins', 'Managing admin accounts (super admin)')
     .addTag('Admin: telegram', 'New orders in Telegram (super admin)')
     .addTag('Categories', 'Shop sections')

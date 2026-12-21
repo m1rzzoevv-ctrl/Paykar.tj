@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'models.dart';
 
 /// The places of the panel, in menu order.
-enum AppSection { home, orders, products, customers, categories, staff, profile }
+enum AppSection { home, orders, products, customers, reports, categories, staff, profile }
 
 /// Where the admin is, and how many orders wait in each status. Any page can
 /// send the admin to another one: `context.nav.go(AppSection.orders, status: ...)`.

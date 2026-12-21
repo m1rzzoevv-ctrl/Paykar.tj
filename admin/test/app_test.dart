@@ -5,6 +5,7 @@ import 'package:paykar_admin/departments.dart';
 import 'package:paykar_admin/festive.dart';
 import 'package:paykar_admin/main.dart';
 import 'package:paykar_admin/models.dart';
+import 'package:paykar_admin/pages/reports_page.dart';
 import 'package:paykar_admin/session.dart';
 import 'package:paykar_admin/theme.dart';
 import 'package:paykar_admin/widgets.dart';
@@ -200,5 +201,25 @@ void main() {
     final again = Session();
     await again.restore();
     expect(again.snow, isFalse);
+  });
+
+  test('report periods cover whole days, months included', () {
+    final now = DateTime(2026, 12, 21, 15, 30);
+    expect(periodDays(ReportPeriod.today, now), (DateTime(2026, 12, 21), DateTime(2026, 12, 21)));
+    expect(periodDays(ReportPeriod.yesterday, now), (DateTime(2026, 12, 20), DateTime(2026, 12, 20)));
+    expect(periodDays(ReportPeriod.week, now), (DateTime(2026, 12, 15), DateTime(2026, 12, 21)));
+    expect(periodDays(ReportPeriod.month, now), (DateTime(2026, 12, 1), DateTime(2026, 12, 21)));
+    expect(periodDays(ReportPeriod.lastMonth, now), (DateTime(2026, 11, 1), DateTime(2026, 11, 30)));
+    // In January the month before is last year's December; on the 1st, yesterday too.
+    final jan = DateTime(2027, 1, 1, 9);
+    expect(periodDays(ReportPeriod.lastMonth, jan), (DateTime(2026, 12, 1), DateTime(2026, 12, 31)));
+    expect(periodDays(ReportPeriod.yesterday, jan), (DateTime(2026, 12, 31), DateTime(2026, 12, 31)));
+    expect(isoDay(DateTime(2027, 1, 5)), '2027-01-05');
+  });
+
+  test('report errors are shown in Tajik', () {
+    expect(inTajik('A report covers at most 366 days'),
+        'Ҳисобот на зиёда аз 366 рӯзро дар бар мегирад. Давраро кӯтоҳтар кунед.');
+    expect(inTajik('from must not be after to'), 'Санаи аввал набояд аз санаи охир дертар бошад.');
   });
 }

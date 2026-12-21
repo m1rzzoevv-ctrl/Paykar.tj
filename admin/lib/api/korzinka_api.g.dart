@@ -16,25 +16,6 @@ DateTime _date(Object? v) => DateTime.parse(v as String);
 DateTime? _dateOrNull(Object? v) =>
     v == null ? null : DateTime.parse(v as String);
 
-/// `super_admin`, `admin`, `manager`
-enum AdminRole {
-  superAdmin('super_admin'),
-  admin('admin'),
-  manager('manager');
-
-  const AdminRole(this.value);
-
-  /// What the API sends and expects.
-  final String value;
-
-  static AdminRole fromJson(Object? json) => values.firstWhere(
-    (e) => e.value == json,
-    orElse: () => throw FormatException('Unknown AdminRole: $json'),
-  );
-
-  String toJson() => value;
-}
-
 /// `new`, `confirmed`, `delivering`, `delivered`, `cancelled`
 enum OrderStatus {
   new_('new'),
@@ -51,6 +32,25 @@ enum OrderStatus {
   static OrderStatus fromJson(Object? json) => values.firstWhere(
     (e) => e.value == json,
     orElse: () => throw FormatException('Unknown OrderStatus: $json'),
+  );
+
+  String toJson() => value;
+}
+
+/// `super_admin`, `admin`, `manager`
+enum AdminRole {
+  superAdmin('super_admin'),
+  admin('admin'),
+  manager('manager');
+
+  const AdminRole(this.value);
+
+  /// What the API sends and expects.
+  final String value;
+
+  static AdminRole fromJson(Object? json) => values.firstWhere(
+    (e) => e.value == json,
+    orElse: () => throw FormatException('Unknown AdminRole: $json'),
   );
 
   String toJson() => value;
@@ -1115,6 +1115,354 @@ class DashboardDto {
   };
 }
 
+class SalesTotalsDto {
+  const SalesTotalsDto({
+    required this.orders,
+    required this.revenue,
+    required this.items,
+    required this.average,
+    required this.customers,
+    required this.delivered,
+    required this.deliveredRevenue,
+    required this.cancelled,
+    required this.cancelledRevenue,
+  });
+
+  factory SalesTotalsDto.fromJson(Json json) => SalesTotalsDto(
+    orders: _int(json['orders']),
+    revenue: _int(json['revenue']),
+    items: _int(json['items']),
+    average: _int(json['average']),
+    customers: _int(json['customers']),
+    delivered: _int(json['delivered']),
+    deliveredRevenue: _int(json['deliveredRevenue']),
+    cancelled: _int(json['cancelled']),
+    cancelledRevenue: _int(json['cancelledRevenue']),
+  );
+
+  /// Orders placed in the period, not cancelled
+  ///
+  /// Example: `42`.
+  final int orders;
+
+  /// Their sum, TJS
+  ///
+  /// Example: `15800`.
+  final int revenue;
+
+  /// Units sold
+  ///
+  /// Example: `230`.
+  final int items;
+
+  /// Average order, TJS
+  ///
+  /// Example: `376`.
+  final int average;
+
+  /// Different customers who bought
+  ///
+  /// Example: `31`.
+  final int customers;
+
+  /// Of the orders, delivered
+  ///
+  /// Example: `35`.
+  final int delivered;
+
+  /// Delivered, TJS
+  ///
+  /// Example: `13100`.
+  final int deliveredRevenue;
+
+  /// Cancelled in the period, not counted above
+  ///
+  /// Example: `3`.
+  final int cancelled;
+
+  /// Cancelled, TJS
+  ///
+  /// Example: `950`.
+  final int cancelledRevenue;
+
+  Json toJson() => {
+    'orders': orders,
+    'revenue': revenue,
+    'items': items,
+    'average': average,
+    'customers': customers,
+    'delivered': delivered,
+    'deliveredRevenue': deliveredRevenue,
+    'cancelled': cancelled,
+    'cancelledRevenue': cancelledRevenue,
+  };
+}
+
+class SalesDayDto {
+  const SalesDayDto({
+    required this.date,
+    required this.orders,
+    required this.items,
+    required this.revenue,
+  });
+
+  factory SalesDayDto.fromJson(Json json) => SalesDayDto(
+    date: json['date'] as String,
+    orders: _int(json['orders']),
+    items: _int(json['items']),
+    revenue: _int(json['revenue']),
+  );
+
+  /// Day in shop time
+  ///
+  /// Example: `2026-12-20`.
+  final String date;
+
+  /// Example: `6`.
+  final int orders;
+
+  /// Units sold
+  ///
+  /// Example: `31`.
+  final int items;
+
+  /// TJS
+  ///
+  /// Example: `2140`.
+  final int revenue;
+
+  Json toJson() => {
+    'date': date,
+    'orders': orders,
+    'items': items,
+    'revenue': revenue,
+  };
+}
+
+class SalesProductDto {
+  const SalesProductDto({
+    required this.productId,
+    required this.name,
+    required this.quantity,
+    required this.revenue,
+  });
+
+  factory SalesProductDto.fromJson(Json json) => SalesProductDto(
+    productId: _intOrNull(json['productId']),
+    name: json['name'] as String,
+    quantity: _int(json['quantity']),
+    revenue: _int(json['revenue']),
+  );
+
+  /// Null when the product was deleted
+  ///
+  /// Example: `12`.
+  final int? productId;
+
+  /// Name on the orders
+  ///
+  /// Example: `Шир 3,2% 1 л`.
+  final String name;
+
+  /// Units sold
+  ///
+  /// Example: `40`.
+  final int quantity;
+
+  /// TJS
+  ///
+  /// Example: `520`.
+  final int revenue;
+
+  Json toJson() => {
+    'productId': productId,
+    'name': name,
+    'quantity': quantity,
+    'revenue': revenue,
+  };
+}
+
+class SalesCategoryDto {
+  const SalesCategoryDto({
+    required this.categoryId,
+    required this.name,
+    required this.quantity,
+    required this.revenue,
+  });
+
+  factory SalesCategoryDto.fromJson(Json json) => SalesCategoryDto(
+    categoryId: _intOrNull(json['categoryId']),
+    name: json['name'] as String?,
+    quantity: _int(json['quantity']),
+    revenue: _int(json['revenue']),
+  );
+
+  /// Null for deleted products
+  ///
+  /// Example: `2`.
+  final int? categoryId;
+
+  /// Example: `Маҳсулоти ширӣ`.
+  final String? name;
+
+  /// Units sold
+  ///
+  /// Example: `95`.
+  final int quantity;
+
+  /// TJS
+  ///
+  /// Example: `1480`.
+  final int revenue;
+
+  Json toJson() => {
+    'categoryId': categoryId,
+    'name': name,
+    'quantity': quantity,
+    'revenue': revenue,
+  };
+}
+
+class SaleDto {
+  const SaleDto({
+    required this.id,
+    required this.createdAt,
+    required this.customerId,
+    required this.customerName,
+    required this.phone,
+    required this.items,
+    required this.total,
+    required this.status,
+  });
+
+  factory SaleDto.fromJson(Json json) => SaleDto(
+    id: _int(json['id']),
+    createdAt: _date(json['createdAt']),
+    customerId: _int(json['customerId']),
+    customerName: json['customerName'] as String?,
+    phone: json['phone'] as String?,
+    items: _int(json['items']),
+    total: _int(json['total']),
+    status: OrderStatus.fromJson(json['status']),
+  );
+
+  /// Example: `57`.
+  final int id;
+
+  /// Example: `2026-12-20T09:05:00.000Z`.
+  final DateTime createdAt;
+
+  /// Example: `3`.
+  final int customerId;
+
+  /// Example: `Фирӯза Раҳимова`.
+  final String? customerName;
+
+  /// Example: `+992931112233`.
+  final String? phone;
+
+  /// Units in the order
+  ///
+  /// Example: `4`.
+  final int items;
+
+  /// TJS
+  ///
+  /// Example: `132`.
+  final int total;
+
+  final OrderStatus status;
+
+  Json toJson() => {
+    'id': id,
+    'createdAt': createdAt.toIso8601String(),
+    'customerId': customerId,
+    'customerName': customerName,
+    'phone': phone,
+    'items': items,
+    'total': total,
+    'status': status.value,
+  };
+}
+
+class SalesReportDto {
+  const SalesReportDto({
+    required this.from,
+    required this.to,
+    required this.timeZone,
+    required this.totals,
+    required this.days,
+    required this.products,
+    required this.categories,
+    required this.sales,
+    required this.salesCount,
+  });
+
+  factory SalesReportDto.fromJson(Json json) => SalesReportDto(
+    from: json['from'] as String,
+    to: json['to'] as String,
+    timeZone: json['timeZone'] as String,
+    totals: SalesTotalsDto.fromJson(json['totals'] as Json),
+    days: [
+      for (final e0 in json['days'] as List) SalesDayDto.fromJson(e0 as Json),
+    ],
+    products: [
+      for (final e0 in json['products'] as List)
+        SalesProductDto.fromJson(e0 as Json),
+    ],
+    categories: [
+      for (final e0 in json['categories'] as List)
+        SalesCategoryDto.fromJson(e0 as Json),
+    ],
+    sales: [
+      for (final e0 in json['sales'] as List) SaleDto.fromJson(e0 as Json),
+    ],
+    salesCount: _int(json['salesCount']),
+  );
+
+  /// Example: `2026-12-01`.
+  final String from;
+
+  /// Example: `2026-12-21`.
+  final String to;
+
+  /// Days are counted in this time zone
+  ///
+  /// Example: `Asia/Dushanbe`.
+  final String timeZone;
+
+  final SalesTotalsDto totals;
+
+  /// Every day of the period, oldest first
+  final List<SalesDayDto> days;
+
+  /// Sold products, best first (up to 300)
+  final List<SalesProductDto> products;
+
+  /// Sold by category, best first
+  final List<SalesCategoryDto> categories;
+
+  /// Orders of the period, newest first (up to 500), cancelled too
+  final List<SaleDto> sales;
+
+  /// All orders of the period, cancelled too
+  ///
+  /// Example: `45`.
+  final int salesCount;
+
+  Json toJson() => {
+    'from': from,
+    'to': to,
+    'timeZone': timeZone,
+    'totals': totals.toJson(),
+    'days': [for (final e0 in days) e0.toJson()],
+    'products': [for (final e0 in products) e0.toJson()],
+    'categories': [for (final e0 in categories) e0.toJson()],
+    'sales': [for (final e0 in sales) e0.toJson()],
+    'salesCount': salesCount,
+  };
+}
+
 class CreateCategoryDto {
   const CreateCategoryDto({
     required this.slug,
@@ -1798,6 +2146,9 @@ class KorzinkaApi {
   /// Admin: dashboard
   late final dashboard = DashboardApi(client);
 
+  /// Admin: reports
+  late final reports = ReportsApi(client);
+
   /// Categories
   late final categories = CategoriesApi(client);
 
@@ -2144,6 +2495,32 @@ class DashboardApi {
       query: {'days': days, 'lowStock': lowStock},
     );
     return DashboardDto.fromJson(json as Json);
+  }
+}
+
+class ReportsApi {
+  ReportsApi(this._client);
+
+  final ApiClient _client;
+
+  /// Every sale of a period
+  ///
+  /// Counts every order placed between from and to (shop days, both included): totals, each day, each product, each category, and the list of orders. Cancelled orders are listed, not counted.
+  ///
+  /// `GET /admin/reports/sales` · needs the admin token
+  ///
+  /// * `from`: First day, shop time (Asia/Dushanbe)
+  /// * `to`: Last day, included. At most 366 days after from
+  Future<SalesReportDto> sales({
+    required String from,
+    required String to,
+  }) async {
+    final json = await _client.send(
+      'GET',
+      '/admin/reports/sales',
+      query: {'from': from, 'to': to},
+    );
+    return SalesReportDto.fromJson(json as Json);
   }
 }
 
