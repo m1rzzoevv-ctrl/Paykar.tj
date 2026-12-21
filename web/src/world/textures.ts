@@ -2,7 +2,7 @@
 import type { Category, Product } from '../api';
 import { money } from '../i18n';
 
-export type Shape = 'box' | 'carton' | 'bottle' | 'bag' | 'bar' | 'loaf' | 'flat' | 'fruit' | 'tray' | 'cake';
+export type Shape = 'box' | 'carton' | 'bottle' | 'bag' | 'bar' | 'loaf' | 'flat' | 'fruit' | 'tray' | 'cake' | 'spray' | 'jug' | 'flask';
 
 const has = (s: string, ...words: string[]) => words.some((w) => s.includes(w));
 
@@ -16,7 +16,7 @@ export function shapeOf(p: Product, cat?: Category): Shape {
   const slug = `${cat?.slug ?? ''} ${cat?.nameEn ?? ''}`.toLowerCase();
   const name = `${p.name} ${p.brand}`.toLowerCase();
   const size = p.size.toLowerCase();
-  const liquid = /\d\s*(l|ml|л|мл|litr)\b/.test(size);
+  const liquid = /\d\s*(l|ml|л|мл|litr)(?![a-zа-яё])/.test(size);
   if (has(slug, 'fruit', 'veg', 'meva', 'sabzavot', 'produce')) return 'fruit';
   if (has(slug, 'cake', 'tort', 'торт', 'dessert') || has(name, 'торт', 'cake')) return 'cake';
   if (has(slug, 'meat', 'goʻsht', "go'sht", 'мяс', 'fish', 'baliq')) return 'tray';
@@ -27,6 +27,13 @@ export function shapeOf(p: Product, cat?: Category): Shape {
   if (has(slug, 'dairy', 'sut', 'молоч')) {
     if (liquid || has(name, 'qatiq', 'kefir', 'sut', 'milk', 'молок', 'чакка', 'ҷурғот')) return 'carton';
     return 'bar';
+  }
+  // household chemicals: trigger sprays, canisters with a handle, soft flasks with a flip cap
+  if (has(slug, 'house', "ro'zg'or", 'бытов', 'household')) {
+    const l = parseFloat(size.replace(',', '.'));
+    if (has(name, 'спрей', 'шиша', 'тозакунанда', 'spray', 'ойна')) return 'spray';
+    if (liquid && (l >= 2 || has(name, 'гел', 'сафедкунанда', 'кондитсионер'))) return 'jug';
+    if (liquid) return 'flask';
   }
   if (liquid) return 'bottle';
   if (has(slug, 'sweet', 'shirin', 'слад') && !/kg|кг/.test(size)) {
@@ -65,6 +72,12 @@ export function dimsOf(shape: Shape, p: Product): [number, number, number] {
       return [0.24, 0.06, 0.17];
     case 'cake':
       return [0.24, 0.12, 0.24];
+    case 'spray':
+      return [0.095, 0.29, 0.06];
+    case 'jug':
+      return [0.17 * k, 0.3 * k, 0.1 * k];
+    case 'flask':
+      return [0.085 * k, 0.24 * k, 0.05 * k];
     default:
       return [0.16, 0.22, 0.06];
   }
@@ -79,6 +92,10 @@ export function productColor(p: Product): string {
 const FRUIT: [string[], string, number?][] = [
   [['banan', 'банан'], '#f1cf3b', 1.2],
   [['себи сабз'], '#8fbf3a'],
+  [['пиёзи сурх'], '#7a2a4a'],
+  [['қаламфури зард'], '#f2c21c', 1.1],
+  [['афлесун'], '#f08a1c'],
+  [['бодинҷон'], '#3b1f4a', 1.8],
   [['пиёзи сабз', 'кабудӣ', 'шибит'], '#4a8a3a', 1.6],
   [['ананас'], '#c99a2a', 2.0],
   [['авокадо'], '#3d5a24', 1.1],
@@ -204,14 +221,22 @@ export function drawLabel(ctx: CanvasRenderingContext2D, p: Product, x: number, 
   // then gloss and edge shading so the pack reads as a printed 3D box
   const hsh = hash(p.sku + p.name);
   const hue = hash(p.name + p.brand) % 360;
-  const sat = 52 + ((hsh >> 9) % 28);
-  const lit = 36 + ((hsh >> 15) % 14);
+  const sat = 66 + ((hsh >> 9) % 26); // bright, saturated print, as on real shelves
+  const lit = 46 + ((hsh >> 15) % 14);
   const accent = (hue + 150 + ((hsh >> 4) % 60)) % 360;
   const style = hsh % 3;
   ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
+  // six different pack designs, so neighbouring goods never look alike
+  const layout = (hsh >> 5) % 6;
+  if (layout > 0) {
+    altLabel(ctx, p, x, y, w, h, layout, hue, sat, lit, accent, hsh);
+    gloss(ctx, x, y, w, h);
+    ctx.restore();
+    return;
+  }
   const g = ctx.createLinearGradient(x, y, x, y + h);
   g.addColorStop(0, `hsl(${hue}, ${sat}%, ${lit + 12}%)`);
   g.addColorStop(0.55, `hsl(${hue}, ${sat}%, ${lit}%)`);
@@ -243,7 +268,7 @@ export function drawLabel(ctx: CanvasRenderingContext2D, p: Product, x: number, 
   // emblem: a lit disc with a ring
   const ex = x + w * (style === 2 ? 0.3 : 0.7);
   const ey = y + h * 0.36;
-  const er = w * 0.19;
+  const er = w * 0.23;
   const rg = ctx.createRadialGradient(ex - er * 0.3, ey - er * 0.3, er * 0.1, ex, ey, er);
   rg.addColorStop(0, `hsl(${accent}, 90%, 78%)`);
   rg.addColorStop(1, `hsl(${accent}, 75%, 46%)`);
@@ -251,6 +276,7 @@ export function drawLabel(ctx: CanvasRenderingContext2D, p: Product, x: number, 
   ctx.beginPath();
   ctx.arc(ex, ey, er, 0, Math.PI * 2);
   ctx.fill();
+  foodArt(ctx, p.name, ex, ey, er * 0.9, hsh);
   ctx.strokeStyle = 'rgba(255,255,255,.75)';
   ctx.lineWidth = Math.max(1.5, w * 0.02);
   ctx.beginPath();
@@ -281,6 +307,12 @@ export function drawLabel(ctx: CanvasRenderingContext2D, p: Product, x: number, 
     ctx.textBaseline = 'middle';
     ctx.fillText(p.size, x + w / 2, y + h * 0.872);
   }
+  gloss(ctx, x, y, w, h);
+  ctx.restore();
+}
+
+function gloss(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  barcode(ctx, x + w * 0.72, y + h * 0.925, w * 0.24, h * 0.055, Math.round(x * 31 + y * 17 + w));
   // gloss streak and darker edges
   const gl = ctx.createLinearGradient(x, 0, x + w, 0);
   gl.addColorStop(0, 'rgba(0,0,0,.28)');
@@ -291,7 +323,153 @@ export function drawLabel(ctx: CanvasRenderingContext2D, p: Product, x: number, 
   gl.addColorStop(1, 'rgba(0,0,0,.3)');
   ctx.fillStyle = gl;
   ctx.fillRect(x, y, w, h);
-  ctx.restore();
+}
+
+// A little food picture: a heap of round shapes, a sheaf of strokes or a cup, by the pack's hash.
+function picture(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, hue: number, hsh: number, name = '') {
+  if (name && foodArt(ctx, name, cx, cy, r * 1.15, hsh)) return;
+  const kind = (hsh >> 11) % 3;
+  if (kind === 0) {
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 + hsh;
+      const px = cx + Math.cos(a) * r * 0.45;
+      const py = cy + Math.sin(a) * r * 0.3;
+      const gg = ctx.createRadialGradient(px - r * 0.12, py - r * 0.12, r * 0.04, px, py, r * 0.42);
+      gg.addColorStop(0, `hsl(${(hue + 30) % 360}, 85%, 72%)`);
+      gg.addColorStop(1, `hsl(${(hue + 20) % 360}, 75%, 38%)`);
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(px, py, r * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 1) {
+    ctx.strokeStyle = `hsl(${(hue + 40) % 360}, 70%, 45%)`;
+    ctx.lineWidth = Math.max(2, r * 0.12);
+    ctx.lineCap = 'round';
+    for (let k = -3; k <= 3; k++) {
+      ctx.beginPath();
+      ctx.moveTo(cx + k * r * 0.12, cy + r * 0.8);
+      ctx.quadraticCurveTo(cx + k * r * 0.3, cy, cx + k * r * 0.45, cy - r * 0.8);
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + r * 0.55, r * 0.9, r * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `hsl(${hue}, 60%, 35%)`;
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.55, cy - r * 0.4);
+    ctx.lineTo(cx + r * 0.55, cy - r * 0.4);
+    ctx.lineTo(cx + r * 0.4, cy + r * 0.5);
+    ctx.lineTo(cx - r * 0.4, cy + r * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = `hsl(${(hue + 30) % 360}, 80%, 70%)`;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - r * 0.4, r * 0.55, r * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function altLabel(ctx: CanvasRenderingContext2D, p: Product, x: number, y: number, w: number, h: number, layout: number, hue: number, sat: number, lit: number, accent: number, hsh: number) {
+  const name = p.name;
+  const brand = (p.brand || '').toUpperCase();
+  const size = p.size;
+  const badge = (bg: string, fg: string, by: number) => {
+    if (!size) return;
+    ctx.font = `800 ${Math.round(w * 0.12)}px ${FONT}`;
+    const tw = ctx.measureText(size).width + w * 0.14;
+    ctx.fillStyle = bg;
+    rrect(ctx, x + w / 2 - tw / 2, by, tw, h * 0.09, h * 0.045);
+    ctx.fill();
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(size, x + w / 2, by + h * 0.047);
+  };
+  if (layout === 1) {
+    // white pack, a broad diagonal colour stripe, big name
+    ctx.fillStyle = '#fbfaf6';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = `hsl(${hue}, ${sat}%, ${lit}%)`;
+    ctx.beginPath();
+    ctx.moveTo(x, y + h * 0.42);
+    ctx.lineTo(x + w, y + h * 0.18);
+    ctx.lineTo(x + w, y + h * 0.5);
+    ctx.lineTo(x, y + h * 0.74);
+    ctx.closePath();
+    ctx.fill();
+    picture(ctx, x + w * 0.5, y + h * 0.42, w * 0.26, hue, hsh, name);
+    if (brand) fitText(ctx, brand, x + w / 2, y + h * 0.09, w * 0.86, h * 0.1, { size: Math.round(w * 0.16), min: 8, weight: 900, lines: 1, color: `hsl(${hue}, ${sat}%, ${Math.max(20, lit - 14)}%)` });
+    fitText(ctx, name, x + w / 2, y + h * 0.8, w * 0.88, h * 0.16, { size: Math.round(w * 0.17), min: 8, weight: 800, lines: 2, color: '#26221f' });
+    badge(`hsl(${hue}, ${sat}%, ${lit}%)`, '#fff', y + h * 0.89);
+  } else if (layout === 2) {
+    // dark premium pack: near-black, a gold frame and gold type
+    ctx.fillStyle = `hsl(${hue}, 30%, 12%)`;
+    ctx.fillRect(x, y, w, h);
+    const gold = '#d9b25a';
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = Math.max(1.5, w * 0.018);
+    ctx.strokeRect(x + w * 0.07, y + h * 0.04, w * 0.86, h * 0.92);
+    if (brand) fitText(ctx, brand, x + w / 2, y + h * 0.13, w * 0.76, h * 0.08, { size: Math.round(w * 0.13), min: 8, weight: 700, lines: 1, color: gold });
+    picture(ctx, x + w * 0.5, y + h * 0.4, w * 0.27, hue, hsh, name);
+    fitText(ctx, name, x + w / 2, y + h * 0.68, w * 0.76, h * 0.17, { size: Math.round(w * 0.15), min: 8, weight: 700, italic: true, lines: 2, color: '#f6eedd' });
+    badge(gold, '#221a10', y + h * 0.83);
+  } else if (layout === 3) {
+    // kraft paper with a printed stamp
+    ctx.fillStyle = '#c8a47a';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(90,60,30,.12)';
+    for (let k = 0; k < 60; k++) ctx.fillRect(x + ((hsh * (k + 3)) % 997) / 997 * w, y + ((hsh * (k + 7)) % 991) / 991 * h, 1.5, 1.5);
+    ctx.strokeStyle = `hsl(${hue}, 55%, 28%)`;
+    ctx.lineWidth = Math.max(1.5, w * 0.025);
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h * 0.33, w * 0.3, 0, Math.PI * 2);
+    ctx.stroke();
+    picture(ctx, x + w / 2, y + h * 0.33, w * 0.26, hue, hsh, name);
+    if (brand) fitText(ctx, brand, x + w / 2, y + h * 0.08, w * 0.86, h * 0.08, { size: Math.round(w * 0.14), min: 8, weight: 900, lines: 1, color: `hsl(${hue}, 55%, 24%)` });
+    ctx.fillStyle = `hsl(${hue}, 55%, 28%)`;
+    ctx.fillRect(x, y + h * 0.58, w, h * 0.2);
+    fitText(ctx, name, x + w / 2, y + h * 0.68, w * 0.88, h * 0.18, { size: Math.round(w * 0.16), min: 8, weight: 800, lines: 2, color: '#f7ecd9' });
+    badge('#2b2117', '#f7ecd9', y + h * 0.84);
+  } else if (layout === 4) {
+    // bright polka-dot pack with a rounded white panel
+    ctx.fillStyle = `hsl(${hue}, ${sat}%, ${lit + 6}%)`;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = `hsla(${accent}, 90%, 75%, .55)`;
+    for (let r = 0; r < 12; r++) for (let c = 0; c < 6; c++) {
+      ctx.beginPath();
+      ctx.arc(x + (c + (r % 2) * 0.5) * w / 5, y + r * h / 11, w * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    picture(ctx, x + w * 0.5, y + h * 0.3, w * 0.28, hue, hsh, name);
+    ctx.fillStyle = '#fff';
+    rrect(ctx, x + w * 0.08, y + h * 0.52, w * 0.84, h * 0.3, w * 0.1);
+    ctx.fill();
+    if (brand) fitText(ctx, brand, x + w / 2, y + h * 0.58, w * 0.76, h * 0.07, { size: Math.round(w * 0.12), min: 8, weight: 900, lines: 1, color: `hsl(${accent}, 70%, 40%)` });
+    fitText(ctx, name, x + w / 2, y + h * 0.71, w * 0.76, h * 0.15, { size: Math.round(w * 0.15), min: 8, weight: 800, lines: 2, color: `hsl(${hue}, 50%, 22%)` });
+    badge(`hsl(${accent}, 80%, 45%)`, '#fff', y + h * 0.86);
+  } else {
+    // two-tone split: colour top with the picture, white bottom with the name
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y, w, h);
+    const g = ctx.createLinearGradient(x, y, x + w, y + h * 0.6);
+    g.addColorStop(0, `hsl(${hue}, ${sat}%, ${lit + 10}%)`);
+    g.addColorStop(1, `hsl(${(hue + 25) % 360}, ${sat}%, ${lit - 6}%)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + w, y);
+    ctx.lineTo(x + w, y + h * 0.5);
+    ctx.quadraticCurveTo(x + w * 0.5, y + h * 0.64, x, y + h * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    if (brand) fitText(ctx, brand, x + w / 2, y + h * 0.08, w * 0.86, h * 0.1, { size: Math.round(w * 0.16), min: 8, weight: 900, italic: true, lines: 1, color: '#fff' });
+    picture(ctx, x + w * 0.5, y + h * 0.32, w * 0.27, hue, hsh, name);
+    fitText(ctx, name, x + w / 2, y + h * 0.72, w * 0.88, h * 0.18, { size: Math.round(w * 0.16), min: 8, weight: 800, lines: 2, color: `hsl(${hue}, 55%, 25%)` });
+    badge(`hsl(${hue}, ${sat}%, ${lit}%)`, '#fff', y + h * 0.86);
+  }
 }
 
 // Label texture for a pack face (power-of-two sizes for mipmaps).
@@ -375,7 +553,8 @@ export function thumb(p: Product, shape: Shape): string {
   const hit = thumbs.get(key);
   if (hit) return hit;
   const S = 128;
-  const [c, ctx] = canvas(S, S);
+  const [c, ctx] = canvas(S * 2, S * 2); // drawn at 2x so it stays sharp in big product cards
+  ctx.scale(2, 2);
   ctx.shadowColor = 'rgba(20,10,5,.28)';
   ctx.shadowBlur = 6;
   ctx.shadowOffsetY = 3;
@@ -918,4 +1097,498 @@ export function nonTopCanvas(sesame: boolean): HTMLCanvasElement {
   ctx.fillStyle = sh;
   ctx.fillRect(0, 0, 256, 256);
   return c;
+}
+
+// A carved wooden lattice for the front of the produce stands: oak with a dark geometric
+// fretwork of interlocking octagons.
+export function latticeCanvas(): HTMLCanvasElement {
+  const [c, ctx] = canvas(256, 128);
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, '#8c5a32');
+  g.addColorStop(1, '#6e4426');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = '#3a2414';
+  ctx.lineWidth = 5;
+  const oct = (cx: number, cy: number, r: number) => {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+      if (i) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  };
+  for (let x = 0; x <= 256; x += 64) for (let y = 0; y <= 128; y += 64) {
+    oct(x, y, 30);
+    oct(x + 32, y + 32, 18);
+  }
+  // fine grain
+  ctx.strokeStyle = 'rgba(255,230,190,.08)';
+  ctx.lineWidth = 1;
+  for (let y = 2; y < 128; y += 4) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(256, y + 2);
+    ctx.stroke();
+  }
+  return c;
+}
+
+// ---- food pictures: what is inside, drawn on the pack (as real packs show their contents) ----
+type G = CanvasRenderingContext2D;
+function rnd(seed: number) {
+  let a = (Math.abs(seed | 0) % 2147483646) + 1;
+  return () => ((a = (a * 16807) % 2147483647) / 2147483647);
+}
+function blob(g: G, x: number, y: number, rx: number, ry: number, col: string, rot = 0, shine = true) {
+  const gr = g.createRadialGradient(x - rx * 0.35, y - ry * 0.35, Math.min(rx, ry) * 0.1, x, y, Math.max(rx, ry));
+  gr.addColorStop(0, shine ? '#ffffffcc' : col);
+  gr.addColorStop(0.3, col);
+  gr.addColorStop(1, shade(col, -0.35));
+  g.fillStyle = gr;
+  g.beginPath();
+  g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+  g.fill();
+}
+function shade(hex: string, k: number) {
+  const n = parseInt(hex.slice(1, 7), 16);
+  const f = (c: number) => Math.max(0, Math.min(255, Math.round(c + (k > 0 ? (255 - c) * k : c * k))));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+function heap(g: G, cx: number, cy: number, r: number, n: number, size: number, cols: string[], seed: number, ry = 0.7) {
+  const R = rnd(seed);
+  for (let i = 0; i < n; i++) {
+    const a = R() * Math.PI * 2;
+    const d = Math.sqrt(R()) * r;
+    const x = cx + Math.cos(a) * d;
+    const y = cy + Math.sin(a) * d * 0.55 + (d / r) * r * 0.1;
+    blob(g, x, y, size, size * ry, cols[i % cols.length], R() * 3);
+  }
+}
+function bowl(g: G, cx: number, cy: number, r: number) {
+  g.fillStyle = '#f4f1ea';
+  g.beginPath();
+  g.ellipse(cx, cy, r, r * 0.3, 0, 0, Math.PI);
+  g.lineTo(cx - r, cy);
+  g.fill();
+  g.beginPath();
+  g.moveTo(cx - r, cy);
+  g.quadraticCurveTo(cx, cy + r * 1.05, cx + r, cy);
+  g.fill();
+  g.strokeStyle = '#c9c2b4';
+  g.lineWidth = Math.max(1, r * 0.04);
+  g.beginPath();
+  g.ellipse(cx, cy, r, r * 0.3, 0, 0, Math.PI * 2);
+  g.stroke();
+}
+function bubbles(g: G, cx: number, cy: number, r: number, seed: number) {
+  const R = rnd(seed);
+  for (let i = 0; i < 9; i++) {
+    const x = cx + (R() - 0.5) * r * 2;
+    const y = cy + (R() - 0.5) * r * 1.6;
+    const s = r * (0.1 + R() * 0.18);
+    g.fillStyle = 'rgba(255,255,255,.55)';
+    g.beginPath();
+    g.arc(x, y, s, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = 'rgba(120,190,255,.8)';
+    g.lineWidth = Math.max(1, s * 0.12);
+    g.stroke();
+  }
+}
+function sparkle(g: G, x: number, y: number, s: number) {
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const d = k % 2 ? s * 0.25 : s;
+    g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  g.fill();
+}
+function drop(g: G, x: number, y: number, s: number, col: string) {
+  const gr = g.createLinearGradient(x - s, y - s, x + s, y + s);
+  gr.addColorStop(0, '#ffffff');
+  gr.addColorStop(0.4, col);
+  gr.addColorStop(1, shade(col, -0.4));
+  g.fillStyle = gr;
+  g.beginPath();
+  g.moveTo(x, y - s * 1.5);
+  g.quadraticCurveTo(x + s, y, x + s * 0.8, y + s * 0.5);
+  g.arc(x, y + s * 0.4, s * 0.8, 0.1, Math.PI - 0.1);
+  g.quadraticCurveTo(x - s, y, x, y - s * 1.5);
+  g.fill();
+}
+function cup(g: G, cx: number, cy: number, r: number, drink: string) {
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.moveTo(cx - r * 0.7, cy - r * 0.3);
+  g.lineTo(cx + r * 0.7, cy - r * 0.3);
+  g.quadraticCurveTo(cx + r * 0.65, cy + r * 0.6, cx, cy + r * 0.6);
+  g.quadraticCurveTo(cx - r * 0.65, cy + r * 0.6, cx - r * 0.7, cy - r * 0.3);
+  g.fill();
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = r * 0.12;
+  g.beginPath();
+  g.arc(cx + r * 0.75, cy, r * 0.22, -1.4, 1.4);
+  g.stroke();
+  g.fillStyle = drink;
+  g.beginPath();
+  g.ellipse(cx, cy - r * 0.3, r * 0.66, r * 0.14, 0, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.7)';
+  g.lineWidth = r * 0.06;
+  for (const k of [-1, 0, 1]) {
+    g.beginPath();
+    g.moveTo(cx + k * r * 0.25, cy - r * 0.5);
+    g.bezierCurveTo(cx + k * r * 0.25 + r * 0.15, cy - r * 0.7, cx + k * r * 0.25 - r * 0.15, cy - r * 0.85, cx + k * r * 0.25, cy - r * 1.0);
+    g.stroke();
+  }
+}
+function leaf(g: G, x: number, y: number, s: number, rot: number, col = '#3f9a3a') {
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  g.fillStyle = col;
+  g.beginPath();
+  g.moveTo(0, -s);
+  g.quadraticCurveTo(s * 0.6, 0, 0, s);
+  g.quadraticCurveTo(-s * 0.6, 0, 0, -s);
+  g.fill();
+  g.strokeStyle = shade(col, -0.3);
+  g.lineWidth = Math.max(1, s * 0.06);
+  g.beginPath();
+  g.moveTo(0, -s);
+  g.lineTo(0, s);
+  g.stroke();
+  g.restore();
+}
+function wheat(g: G, cx: number, cy: number, r: number) {
+  g.strokeStyle = '#c9963a';
+  g.lineWidth = Math.max(1, r * 0.05);
+  for (const k of [-1, 0, 1]) {
+    const bx = cx + k * r * 0.3;
+    g.beginPath();
+    g.moveTo(bx, cy + r);
+    g.quadraticCurveTo(bx + k * r * 0.1, cy, bx + k * r * 0.25, cy - r * 0.3);
+    g.stroke();
+    for (let i = 0; i < 5; i++) {
+      const y = cy - r * 0.3 - i * r * 0.15;
+      const x = bx + k * r * 0.25 + k * i * r * 0.03;
+      blob(g, x - r * 0.07, y, r * 0.07, r * 0.12, '#e3b04f', -0.5, false);
+      blob(g, x + r * 0.07, y, r * 0.07, r * 0.12, '#e3b04f', 0.5, false);
+    }
+  }
+}
+function fruitArt(g: G, n: string, cx: number, cy: number, r: number, seed: number) {
+  const col = has(n, 'анор') ? '#b0182c' : has(n, 'шафтол', 'зардол') ? '#f29a4a' : has(n, 'лимон', 'лимӯ') ? '#f2d43a' : has(n, 'ангур') ? '#6d2f6d' : has(n, 'олу', 'гилос') ? '#8e1730' : '#cf2f2f';
+  heap(g, cx, cy + r * 0.1, r * 0.55, 5, r * 0.32, [col, shade(col, 0.15), shade(col, -0.1)], seed, 0.95);
+  leaf(g, cx + r * 0.35, cy - r * 0.45, r * 0.22, 0.8);
+  if (has(n, 'лимон')) for (let k = 0; k < 4; k++) sparkle(g, cx - r * 0.5 + k * r * 0.35, cy - r * 0.6, r * 0.06);
+}
+// Returns false when it has nothing for this product (the caller then draws its own emblem).
+export function foodArt(g: G, name: string, cx: number, cy: number, r: number, seed: number): boolean {
+  const n = name.toLowerCase();
+  g.save();
+  let ok = true;
+  if (has(n, 'биринҷ', 'guruch', 'рис')) {
+    bowl(g, cx, cy, r * 0.85);
+    heap(g, cx, cy - r * 0.05, r * 0.6, 60, r * 0.06, ['#fbfaf4', '#efe9da'], seed, 0.45);
+  } else if (has(n, 'макарон', 'вермишел', 'makaron')) {
+    const R = rnd(seed);
+    g.lineCap = 'round';
+    for (let i = 0; i < 14; i++) {
+      const x = cx + (R() - 0.5) * r * 1.4;
+      const y = cy + (R() - 0.5) * r * 0.9;
+      g.strokeStyle = i % 2 ? '#e8b64a' : '#f3c962';
+      g.lineWidth = r * (has(n, 'вермишел') ? 0.06 : 0.14);
+      g.beginPath();
+      g.arc(x, y, r * 0.22, R() * 6, R() * 6 + 1.8);
+      g.stroke();
+    }
+  } else if (has(n, 'орд', 'un ')) {
+    wheat(g, cx, cy, r * 0.95);
+  } else if (has(n, 'шакар', 'shakar', 'сахар')) {
+    const R = rnd(seed);
+    for (let i = 0; i < 7; i++) {
+      const x = cx + (i % 3 - 1) * r * 0.45 + (R() - 0.5) * r * 0.1;
+      const y = cy + Math.floor(i / 3) * r * 0.4 - r * 0.2;
+      g.fillStyle = '#ffffff';
+      g.fillRect(x - r * 0.18, y - r * 0.18, r * 0.36, r * 0.36);
+      g.fillStyle = '#dfe3ea';
+      g.fillRect(x - r * 0.18, y + r * 0.1, r * 0.36, r * 0.08);
+    }
+  } else if (has(n, 'нахӯд')) {
+    bowl(g, cx, cy + r * 0.1, r * 0.85);
+    heap(g, cx, cy, r * 0.6, 26, r * 0.12, ['#e2c27c', '#d4ae62'], seed, 0.9);
+  } else if (has(n, 'ловия')) {
+    bowl(g, cx, cy + r * 0.1, r * 0.85);
+    heap(g, cx, cy, r * 0.6, 24, r * 0.14, ['#9c2d2a', '#b5433a', '#7d2220'], seed, 0.6);
+  } else if (has(n, 'гречка', 'ярма', 'ҷав')) {
+    bowl(g, cx, cy + r * 0.1, r * 0.85);
+    heap(g, cx, cy, r * 0.6, 50, r * 0.07, ['#8a5a32', '#a06a3c', '#6f4628'], seed, 0.8);
+  } else if (has(n, 'равған', 'yog')) {
+    for (let k = 0; k < 12; k++) leaf(g, cx + Math.cos((k / 12) * 6.28) * r * 0.5, cy + Math.sin((k / 12) * 6.28) * r * 0.5, r * 0.25, (k / 12) * 6.28 + 1.57, '#f2c21c');
+    blob(g, cx, cy, r * 0.35, r * 0.35, '#5a3a1a', 0, false);
+    drop(g, cx + r * 0.6, cy + r * 0.45, r * 0.2, '#f0c23a');
+  } else if (has(n, 'намак')) {
+    bowl(g, cx, cy + r * 0.1, r * 0.8);
+    heap(g, cx, cy, r * 0.55, 40, r * 0.06, ['#ffffff', '#e8eef5'], seed, 1);
+    sparkle(g, cx + r * 0.5, cy - r * 0.4, r * 0.15);
+  } else if (has(n, 'ширчой')) {
+    cup(g, cx, cy + r * 0.1, r * 0.8, '#d9b48a');
+  } else if (has(n, 'чой', 'choy')) {
+    cup(g, cx - r * 0.1, cy + r * 0.15, r * 0.75, '#8a3d12');
+    leaf(g, cx + r * 0.65, cy - r * 0.35, r * 0.25, 0.6);
+    leaf(g, cx + r * 0.75, cy + r * 0.05, r * 0.2, 1.6);
+  } else if (has(n, 'кофе', 'qahva')) {
+    cup(g, cx, cy + r * 0.15, r * 0.75, '#3a1f10');
+    heap(g, cx, cy + r * 0.75, r * 0.5, 6, r * 0.12, ['#4a2a14'], seed, 0.7);
+  } else if (has(n, 'шоколад', 'shokolad')) {
+    g.translate(cx, cy);
+    g.rotate(-0.25);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+      const x = -r * 0.6 + i * r * 0.42;
+      const y = -r * 0.4 + j * r * 0.42;
+      g.fillStyle = has(n, 'талх') ? '#3a1d10' : has(n, 'ширин', 'шир') ? '#7a4a2a' : '#5a2e18';
+      g.fillRect(x, y, r * 0.38, r * 0.38);
+      g.fillStyle = 'rgba(255,255,255,.18)';
+      g.fillRect(x, y, r * 0.38, r * 0.06);
+    }
+  } else if (has(n, 'конфет')) {
+    const cols = ['#d6243a', '#f2b11c', '#2a7bd6', '#2fa35a', '#8a3fb8'];
+    const R = rnd(seed);
+    for (let i = 0; i < 6; i++) {
+      const x = cx + (R() - 0.5) * r * 1.2;
+      const y = cy + (R() - 0.5) * r * 0.9;
+      const c = cols[i % cols.length];
+      g.fillStyle = c;
+      for (const e of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(x + e * r * 0.15, y);
+        g.lineTo(x + e * r * 0.35, y - r * 0.1);
+        g.lineTo(x + e * r * 0.35, y + r * 0.1);
+        g.fill();
+      }
+      blob(g, x, y, r * 0.17, r * 0.12, c);
+    }
+  } else if (has(n, 'вафли')) {
+    for (let k = 0; k < 3; k++) {
+      const y = cy - r * 0.4 + k * r * 0.33;
+      g.fillStyle = '#d9a95c';
+      g.fillRect(cx - r * 0.75, y, r * 1.5, r * 0.26);
+      g.strokeStyle = '#b8843c';
+      g.lineWidth = Math.max(1, r * 0.03);
+      for (let i = 1; i < 8; i++) {
+        g.beginPath();
+        g.moveTo(cx - r * 0.75 + (i * r * 1.5) / 8, y);
+        g.lineTo(cx - r * 0.75 + (i * r * 1.5) / 8, y + r * 0.26);
+        g.stroke();
+      }
+      g.fillStyle = '#6b3a1c';
+      g.fillRect(cx - r * 0.75, y + r * 0.26, r * 1.5, r * 0.05);
+    }
+  } else if (has(n, 'печене', 'pechen', 'крекер', 'сухорӣ')) {
+    const R = rnd(seed);
+    for (let i = 0; i < 4; i++) {
+      const x = cx + (i - 1.5) * r * 0.42;
+      const y = cy + (i % 2) * r * 0.2;
+      blob(g, x, y, r * 0.33, r * 0.33, has(n, 'овёс') ? '#b8894f' : '#d8a560', 0, false);
+      g.fillStyle = has(n, 'овёс') ? '#8a6234' : '#4a2a14';
+      for (let k = 0; k < 5; k++) g.fillRect(x + (R() - 0.5) * r * 0.4, y + (R() - 0.5) * r * 0.4, r * 0.05, r * 0.05);
+    }
+  } else if (has(n, 'мармелад')) {
+    heap(g, cx, cy, r * 0.55, 9, r * 0.2, ['#e63950', '#f5a623', '#7ed321', '#bd10e0', '#f8e71c'], seed, 1);
+  } else if (has(n, 'ҳалво', 'holva', 'халва')) {
+    g.fillStyle = '#c9a26a';
+    g.fillRect(cx - r * 0.7, cy - r * 0.35, r * 1.4, r * 0.7);
+    g.fillStyle = '#b48a52';
+    for (let k = 0; k < 30; k++) g.fillRect(cx - r * 0.7 + ((k * 37) % 100) / 100 * r * 1.4, cy - r * 0.35 + ((k * 61) % 100) / 100 * r * 0.7, r * 0.05, r * 0.03);
+    for (let k = 0; k < 6; k++) leaf(g, cx - r * 0.5 + k * r * 0.2, cy - r * 0.55, r * 0.08, 0, '#f2c21c');
+  } else if (has(n, 'зефир')) {
+    for (let i = 0; i < 3; i++) {
+      blob(g, cx + (i - 1) * r * 0.5, cy, r * 0.3, r * 0.3, i % 2 ? '#ffffff' : '#f7b5c8');
+    }
+  } else if (has(n, 'ирис', 'карамел')) {
+    heap(g, cx, cy, r * 0.5, 8, r * 0.2, ['#c88a3a', '#e0a654'], seed, 0.8);
+  } else if (has(n, 'панир', 'pishloq', 'сыр')) {
+    g.fillStyle = '#f4c542';
+    g.beginPath();
+    g.moveTo(cx - r * 0.7, cy + r * 0.4);
+    g.lineTo(cx + r * 0.7, cy + r * 0.4);
+    g.lineTo(cx + r * 0.7, cy - r * 0.1);
+    g.lineTo(cx - r * 0.7, cy + r * 0.05);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#d9a52a';
+    for (const [x, y, s] of [[-0.3, 0.2, 0.1], [0.2, 0.25, 0.07], [0.45, 0.05, 0.08]]) {
+      g.beginPath();
+      g.arc(cx + x * r, cy + y * r, s * r, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (has(n, 'маска', 'sariyog')) {
+    g.fillStyle = '#f6dc7a';
+    g.fillRect(cx - r * 0.6, cy - r * 0.2, r * 1.2, r * 0.5);
+    g.fillStyle = '#fbe9a6';
+    g.fillRect(cx - r * 0.6, cy - r * 0.3, r * 1.2, r * 0.12);
+    leaf(g, cx + r * 0.6, cy - r * 0.5, r * 0.2, 0.8);
+  } else if (has(n, 'шир', 'кефир', 'қатиқ', 'йогурт', 'чакка', 'творог', 'қаймоқ', 'sut', 'qatiq')) {
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.moveTo(cx - r * 0.35, cy - r * 0.6);
+    g.lineTo(cx + r * 0.35, cy - r * 0.6);
+    g.lineTo(cx + r * 0.28, cy + r * 0.6);
+    g.lineTo(cx - r * 0.28, cy + r * 0.6);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,.9)';
+    for (let k = 0; k < 7; k++) {
+      g.beginPath();
+      g.arc(cx + Math.cos(k) * r * 0.55, cy - r * 0.65 + Math.sin(k * 2) * r * 0.15, r * (0.08 + (k % 3) * 0.04), 0, Math.PI * 2);
+      g.fill();
+    }
+    if (has(n, 'йогурт')) heap(g, cx + r * 0.55, cy + r * 0.4, r * 0.15, 4, r * 0.12, ['#c4243a'], seed, 1);
+  } else if (has(n, 'нон', 'кулча', 'батон', 'булочка', 'фатир', 'non', 'хлеб')) {
+    blob(g, cx, cy, r * 0.75, r * 0.45, '#c9873e', 0, true);
+    g.strokeStyle = '#8a5424';
+    g.lineWidth = r * 0.05;
+    for (let k = -2; k <= 2; k++) {
+      g.beginPath();
+      g.moveTo(cx + k * r * 0.22 - r * 0.08, cy - r * 0.2);
+      g.lineTo(cx + k * r * 0.22 + r * 0.08, cy + r * 0.15);
+      g.stroke();
+    }
+  } else if (has(n, 'ҳасиб', 'сосиска', 'kolbasa')) {
+    for (let k = 0; k < 3; k++) blob(g, cx, cy - r * 0.35 + k * r * 0.33, r * 0.75, r * 0.14, '#c0604f', 0.1);
+  } else if (has(n, 'мурғ', 'tovuq')) {
+    blob(g, cx, cy, r * 0.65, r * 0.45, '#d58a3e');
+    blob(g, cx - r * 0.55, cy + r * 0.25, r * 0.22, r * 0.12, '#b8692a', 0.5);
+    blob(g, cx + r * 0.55, cy + r * 0.25, r * 0.22, r * 0.12, '#b8692a', -0.5);
+  } else if (has(n, 'гӯшт', 'қийма', "go'sht")) {
+    blob(g, cx, cy, r * 0.7, r * 0.45, '#9e2a2e', 0.2);
+    g.strokeStyle = 'rgba(255,240,230,.7)';
+    g.lineWidth = r * 0.05;
+    g.beginPath();
+    g.ellipse(cx + r * 0.1, cy, r * 0.45, r * 0.25, 0.2, 0.4, 2.6);
+    g.stroke();
+  } else if (has(n, 'ҷомашӯӣ', 'кондитсионер', 'сафедкунанда')) {
+    // a clean shirt in suds
+    g.fillStyle = has(n, 'кондитсионер') ? '#f7c6dc' : '#ffffff';
+    g.beginPath();
+    g.moveTo(cx - r * 0.3, cy - r * 0.55);
+    g.lineTo(cx - r * 0.75, cy - r * 0.3);
+    g.lineTo(cx - r * 0.55, cy - r * 0.05);
+    g.lineTo(cx - r * 0.4, cy - r * 0.15);
+    g.lineTo(cx - r * 0.4, cy + r * 0.6);
+    g.lineTo(cx + r * 0.4, cy + r * 0.6);
+    g.lineTo(cx + r * 0.4, cy - r * 0.15);
+    g.lineTo(cx + r * 0.55, cy - r * 0.05);
+    g.lineTo(cx + r * 0.75, cy - r * 0.3);
+    g.lineTo(cx + r * 0.3, cy - r * 0.55);
+    g.quadraticCurveTo(cx, cy - r * 0.35, cx - r * 0.3, cy - r * 0.55);
+    g.fill();
+    bubbles(g, cx, cy + r * 0.4, r * 0.8, seed);
+    sparkle(g, cx + r * 0.6, cy - r * 0.6, r * 0.15);
+  } else if (has(n, 'шампун', 'бальзам')) {
+    for (let k = 0; k < 5; k++) leaf(g, cx + Math.cos(k * 1.256) * r * 0.32, cy + Math.sin(k * 1.256) * r * 0.32, r * 0.3, k * 1.256 + 1.57, k % 2 ? '#f6a5c0' : '#fbd0de');
+    blob(g, cx, cy, r * 0.16, r * 0.16, '#f2c21c', 0, false);
+    leaf(g, cx + r * 0.6, cy + r * 0.5, r * 0.25, 2.2);
+    bubbles(g, cx - r * 0.5, cy + r * 0.5, r * 0.3, seed);
+  } else if (has(n, 'зарфшӯй', 'собуни моеъ')) {
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.ellipse(cx - r * 0.1, cy + r * 0.2, r * 0.7, r * 0.25, 0, 0, Math.PI * 2);
+    g.fill();
+    blob(g, cx + r * 0.5, cy - r * 0.3, r * 0.3, r * 0.22, has(n, 'собун') ? '#f29ac0' : '#f2d43a');
+    leaf(g, cx + r * 0.75, cy - r * 0.55, r * 0.18, 0.8);
+    bubbles(g, cx - r * 0.3, cy - r * 0.2, r * 0.5, seed);
+  } else if (has(n, 'спрей', 'шиша', 'ойна')) {
+    g.fillStyle = 'rgba(190,230,255,.9)';
+    g.fillRect(cx - r * 0.6, cy - r * 0.6, r * 1.2, r * 1.2);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = r * 0.08;
+    g.strokeRect(cx - r * 0.6, cy - r * 0.6, r * 1.2, r * 1.2);
+    g.beginPath();
+    g.moveTo(cx, cy - r * 0.6);
+    g.lineTo(cx, cy + r * 0.6);
+    g.stroke();
+    for (const [x, y, s] of [[-0.3, -0.3, 0.2], [0.3, 0.2, 0.15], [0.35, -0.35, 0.1]]) sparkle(g, cx + x * r, cy + y * r, s * r);
+  } else if (has(n, 'тозакунанда', 'ҳаммом', 'фарш', 'ошхона')) {
+    drop(g, cx - r * 0.2, cy, r * 0.4, has(n, 'ҳаммом') ? '#3a8ee6' : has(n, 'фарш') ? '#6cc04a' : '#f28c28');
+    for (const [x, y, s] of [[0.45, -0.45, 0.2], [0.55, 0.2, 0.13], [-0.6, -0.5, 0.1]]) sparkle(g, cx + x * r, cy + y * r, s * r);
+  } else if (has(n, 'коғази ҳоҷатхона', 'салфетка', 'qog')) {
+    for (let k = 0; k < 3; k++) {
+      const x = cx + (k - 1) * r * 0.48;
+      g.fillStyle = '#ffffff';
+      g.fillRect(x - r * 0.22, cy - r * 0.35, r * 0.44, r * 0.7);
+      g.fillStyle = '#e9edf2';
+      g.beginPath();
+      g.ellipse(x, cy - r * 0.35, r * 0.22, r * 0.08, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#b8c2cc';
+      g.beginPath();
+      g.ellipse(x, cy - r * 0.35, r * 0.07, r * 0.03, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    leaf(g, cx + r * 0.7, cy + r * 0.5, r * 0.18, 2.4);
+  } else if (has(n, 'хамираи дандон')) {
+    g.lineCap = 'round';
+    for (const [c, o] of [['#ffffff', 0], ['#d6243a', -0.08], ['#2a7bd6', 0.08]] as const) {
+      g.strokeStyle = c;
+      g.lineWidth = r * 0.1;
+      g.beginPath();
+      g.moveTo(cx - r * 0.6, cy + o * r);
+      g.bezierCurveTo(cx - r * 0.2, cy - r * 0.4 + o * r, cx + r * 0.2, cy + r * 0.4 + o * r, cx + r * 0.6, cy + o * r);
+      g.stroke();
+    }
+    sparkle(g, cx + r * 0.5, cy - r * 0.5, r * 0.15);
+  } else if (has(n, 'собун')) {
+    blob(g, cx, cy, r * 0.6, r * 0.38, '#f6d2e2');
+    bubbles(g, cx, cy - r * 0.5, r * 0.5, seed);
+  } else if (has(n, 'шарбат', 'компот', 'sharbat', 'juice')) {
+    fruitArt(g, n, cx, cy, r, seed);
+  } else if (has(n, 'лимонад')) {
+    blob(g, cx - r * 0.25, cy + r * 0.1, r * 0.38, r * 0.3, '#f2d43a');
+    leaf(g, cx + r * 0.3, cy - r * 0.3, r * 0.25, 0.6);
+    bubbles(g, cx + r * 0.3, cy + r * 0.3, r * 0.4, seed);
+  } else if (has(n, 'газдор', 'кола')) {
+    bubbles(g, cx, cy, r * 0.7, seed);
+  } else if (has(n, 'об', 'suv', 'вода')) {
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.moveTo(cx - r * 0.8, cy + r * 0.4);
+    g.lineTo(cx - r * 0.2, cy - r * 0.5);
+    g.lineTo(cx + r * 0.1, cy - r * 0.1);
+    g.lineTo(cx + r * 0.35, cy - r * 0.35);
+    g.lineTo(cx + r * 0.8, cy + r * 0.4);
+    g.fill();
+    g.fillStyle = '#9dc9ea';
+    g.beginPath();
+    g.moveTo(cx - r * 0.8, cy + r * 0.4);
+    g.lineTo(cx - r * 0.45, cy - r * 0.1);
+    g.lineTo(cx - r * 0.2, cy + r * 0.1);
+    g.lineTo(cx + r * 0.2, cy + r * 0.05);
+    g.lineTo(cx + r * 0.8, cy + r * 0.4);
+    g.fill();
+    drop(g, cx + r * 0.55, cy - r * 0.55, r * 0.15, '#4aa3e6');
+  } else ok = false;
+  g.restore();
+  return ok;
+}
+
+// A barcode in the corner, as on every real pack.
+export function barcode(g: G, x: number, y: number, w: number, h: number, seed: number) {
+  g.fillStyle = '#ffffff';
+  g.fillRect(x, y, w, h);
+  const R = rnd(seed);
+  g.fillStyle = '#111';
+  let px = x + w * 0.08;
+  while (px < x + w * 0.92) {
+    const bw = Math.max(0.6, (w / 40) * (1 + Math.floor(R() * 3)));
+    g.fillRect(px, y + h * 0.1, bw, h * 0.8);
+    px += bw + Math.max(0.6, (w / 40) * (1 + Math.floor(R() * 2)));
+  }
 }
